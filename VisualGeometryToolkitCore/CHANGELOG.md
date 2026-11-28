@@ -27,6 +27,29 @@ implementation spec `docs/design/core-0.14-spec.md`. Every removed name below is
   `iteration_budget(stops)` (the least `StopAfterIteration`'s `n`; the same refusal when there is none).
 - **R13: `StopWhenIncrementLess`'s guard is `max(T(1e-300), floatmin(T))`**: 1e-300 in Float64 (bits unchanged), the
   smallest normal in Float32, where 1e-300 underflows to 0 (a zero model's 0/0 was NaN, a run that never converged).
+### Quality gates: every allow-list derived
+- **The dependency allow-list names its paper projects**: `configs/stack_dependencies.toml`'s `[paper_projects]`
+  table holds accv2026, neurips2026, bmvc2026 and icra2026 (new), and the new public `paper_projects()` names them;
+  `stack_dependencies()` still returns every row as one dictionary. CaliBlobs, which icra2026 builds on, has its row.
+  An `extra` row that repeats a table row is accepted when it is that row (the same packages, in any order) and is
+  then redundant; a differing one is the `ArgumentError` it was.
+- `check_naming` R22 skips a paper project's tree by `paper_projects()` (a file whose FIRST path component is one;
+  was a hand list matched at any depth). Its contract runners are read from the Test extension's contracts.jl
+  methods (was a hand list). The `# R22: contract test — …` marker is checked: it stands only in a file under
+  `test/`, and only on a test that calls a contract runner, or calls solver hooks each of which the package implements (a
+  method in its `src/` or `ext/`); elsewhere (a stale marker on a file that calls no hook included) it is an R22 finding.
+- `check_naming`'s stack packages are the allow-list's projects and every loaded package whose Project.toml depends on
+  VisualGeometryToolkitCore (was a hand list that also named five downstream packages).
+- `SOLVER_HOOKS ⊆ CONTRACT_GENERICS`, tested: `sweep!` (the Student-t scorer's own sweep, which no other package
+  implements) is no hook.
+- `check_duplication`'s LM gate: its home is the adapter (lm_core.jl, refine.jl) and Core's own tests (`test/`), the
+  package testing its own internals (was five named test files).
+- `TASK_VERBS`' `find_boards_python` is registered as BlobBoards' Python FFI entry to `find_boards` (naming.md).
+- `project_owner(dir)` (public): the stack package a project's code belongs to — its name, or a nameless workspace
+  tooling member's one stack package. `private_name_violations(dir, name; exclude)` skips the paths `exclude` names.
+  Core's suite scans the monorepo's `ci/` as its own (`project_owner(ci) == "VisualGeometryToolkitCore"`), its golden
+  record side (`record.jl`, `record/`: the pre-migration tree's code) excluded, and pins that the replay side never
+  includes the record side.
 
 ### Conformance hygiene (the stack reaches no `Cameras._x` internal)
 - **The LM record's `cost` is `objective`** (decision 9, SciML's name for the minimized value; spec §7): every

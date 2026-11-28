@@ -175,11 +175,11 @@ end
 
 # The registered stack packages, identified by their Manifest `git-tree-sha1` when the environment loads a released
 # version (a package loaded from a path, `[sources]` or `Pkg.develop`, is identified by its own repository's trees,
-# whatever its name). The published packages of VisualGeometryToolkitCore's configs/stack_dependencies.toml, whose
-# paper projects are never a dependency; a test holds the two lists together.
+# whatever its name). The published packages of VisualGeometryToolkitCore's configs/stack_dependencies.toml (its rows
+# but the `paper_projects()`, which are never a dependency); a test holds the two lists together.
 const _STACK_PACKAGES = ("VisualGeometryToolkitCore", "VisualGeometryToolkitIO", "VisualGeometryToolkitFeatures",
                          "VisualGeometryToolkitEstimation", "VisualGeometryToolkitEval", "PoseLib", "RANSACScoringDoneRight",
-                         "LocalOptimizationDoneRight", "BlobBoards", "PanoramaStitching")
+                         "LocalOptimizationDoneRight", "BlobBoards", "CaliBlobs", "PanoramaStitching")
 
 # What of a package loaded from a path is its code: what `using` reads. Its docs, tests and paper are not.
 const _PACKAGE_CODE = ("src", "ext", "Project.toml")

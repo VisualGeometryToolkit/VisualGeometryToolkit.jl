@@ -146,7 +146,8 @@ package that embeds it:
   `JSON.lift(style, Trajectory, body)`);
 - `body_spec(FitResult)`: a fit's termination record, `{retcode, stop_rule,
   iterations, rms, n}` (`JSON.lower(style, result)`, `JSON.lift(style,
-  FitResult, body)`; `iterations` is the result's `stats.nsteps`);
+  FitResult, body)`; `iterations` is the result's `stats.nsteps`; `rms` is
+  `null` for a fit that reports none, a NaN `rms`, and reads back NaN);
 - `body_spec(PixelFrame)`: a pair of pixel coordinates `[x, y]`, in the file's
   `units.pixel`.
 """

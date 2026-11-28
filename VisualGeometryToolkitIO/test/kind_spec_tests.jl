@@ -6,7 +6,7 @@
 
 @testitem "kind spec: a toy kind's table checks what is written and what is read" setup = [VGIoFixtures] begin
     import VisualGeometryToolkitIO as VgtkIO
-    using VisualGeometryToolkitCore: FitResult, SolveStats, ReturnCode, StopRule, thrown_message, Trajectory, CameraFrame, WorldFrame
+    using VisualGeometryToolkitCore: FitResult, SolveStats, ReturnCode, StopRule, ClosedForm, thrown_message, Trajectory, CameraFrame, WorldFrame
     # the table: every combinator, a body of this package's (a camera, a trajectory, a fit), a cross-field check
     tone(self) = ["flat" => VgtkIO.object_spec(:type => VgtkIO.token_spec("flat"), :level => VgtkIO.real_spec()),
                   "log" => VgtkIO.object_spec(:type => VgtkIO.token_spec("log"), :of => self)]
@@ -58,6 +58,14 @@
         @test d["fit"] == Dict("retcode" => "Success", "stop_rule" => String(Symbol(fit.stop_rule)), "iterations" => 12,
                                "rms" => 0.41, "n" => 31580)
         @test back.stats == SolveStats(; nsteps = 12) && back.rms === 0.41 && back.n == 31580 && back.u === nothing
+        # a fit that reports no residual (a closed form's NaN rms) stores `"rms": null` and reads back NaN; a record that
+        # holds a number (every one written before null was allowed) reads as before
+        closed = FitResult(nothing, ReturnCode.Success, ClosedForm, SolveStats(), NaN, 4, nothing)
+        pn = joinpath(dir, "closed.json")
+        @test VgtkIO.write_kind(pn, SWEEP, body(; fit = closed); style) === nothing
+        @test JSON.parse(read(pn, String))["fit"]["rms"] === nothing
+        rn = JSON.lift(VgtkIO.VgioStyle(VgtkIO.read_kind(pn, SWEEP)), FitResult, VgtkIO.read_kind(pn, SWEEP).fit)
+        @test isnan(rn.rms) && rn.retcode === ReturnCode.Success && rn.stop_rule === ClosedForm && rn.n == 4
         # the writer checks the very bytes: a record its reader would refuse is not written, the refusal names the key
         q = joinpath(dir, "refused.json")
         refusal(f) = try f(); "" catch e; e isa ArgumentError ? e.msg : rethrow() end
@@ -67,6 +75,8 @@
         @test occursin("gains[1]", refusal(() -> VgtkIO.write_kind(q, SWEEP, body(; gains = [[1.0, 1.0]]); style)))
         @test occursin("the toy's own message", refusal(() -> VgtkIO.write_kind(q, SWEEP, body(; tone = (type = "gamma",)); style)))
         @test occursin("window", refusal(() -> VgtkIO.write_kind(q, SWEEP, body(; window = (center = [1.0, 2.0], radius = "wide")); style)))
+        negative = FitResult(nothing, ReturnCode.Success, ClosedForm, SolveStats(), -1.0, 4, nothing)
+        @test occursin("rms", refusal(() -> VgtkIO.write_kind(q, SWEEP, body(; fit = negative); style)))   # a number stays ≥ 0
         @test occursin("unknown key", refusal(() -> VgtkIO.write_kind(q, SWEEP, merge(body(), (extra = 1,)); style)))
         @test occursin("envelope", refusal(() -> VgtkIO.write_kind(q, SWEEP, merge(body(), (units = 1,)); style)))
         @test !isfile(q)

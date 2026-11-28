@@ -40,10 +40,13 @@ VisualGeometryToolkitCore has one row per project: the stack packages its
 Project.toml may name in `[deps]`, `[weakdeps]`, `[extras]` or the test target.
 A *stack package* is any key of that table, and a project missing from it is an
 error. `stack_dependency_violations(project_toml_path, name)` checks one
-project. The table lists the published packages and paper projects only; a
-project kept elsewhere supplies its own row through the `extra` keyword (a TOML
-file in the same format, or a dictionary), and the quality gate's
-`stack_extra`. An extra row adds a project and never replaces a published one.
+project. The table lists the published packages (its top-level rows) and the
+paper projects (its `[paper_projects]` rows, `paper_projects()`: the trees
+check_naming's R22 leaves to the project); a project kept elsewhere supplies
+its own row through the `extra` keyword (a TOML file in the same format, or a
+dictionary), and the quality gate's `stack_extra`. An extra row adds a project
+and never replaces a published one: a row it repeats must be the published row
+(the same packages), and is then redundant.
 
 **Public names only, across a package boundary.** A name imported from, or
 accessed qualified in, another package is public there (ExplicitImports'

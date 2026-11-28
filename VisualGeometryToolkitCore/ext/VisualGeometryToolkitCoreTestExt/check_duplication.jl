@@ -38,13 +38,13 @@ const _RETIRED_PATTERNS = (
     # increment solve), and Core's internal kernels and drivers (R22: `_lmsolve_chart!`, `_LmProblem`, `_chart_refit`,
     # `_triggs_refit`). Every package solves through the front end, `solve`/`init` on a `RefineProblem` with
     # `LevenbergMarquardt` or `StaticLevenbergMarquardt`. Every own file is scanned — src/, ext/, test/, benchmark/,
-    # scripts — the home alone excepted: Core's lm_core.jl and refine.jl and the adapter's own tests.
+    # scripts — the home alone excepted: the adapter itself (Core's lm_core.jl and refine.jl) and Core's own tests (a
+    # package testing its own internals; every other package's tests solve through the front end).
     (:lm_primitive, Regex("\\bNLLS" * "Options\\s*\\(|\\bNLLSsolver\\.(optimize!|NLLS" * "Problem|Optimize" * "Cache)\\s*\\(|" *
             "(?<![\\p{L}\\p{N}_!])(_?nlls_" * "options|nlls_" * "termination|nlls_" * "stop_code|_lm_" * "run!|_static_lm_" * "increment)\\s*\\(|" *
             "(?<![\\p{L}\\p{N}!])(_lmsolve" * "_chart!|_Lm" * "Problem|_chart" * "_refit|_triggs" * "_refit)\\s*\\("),
         "VisualGeometryToolkitCore's one LM front end: `solve`/`init` on a `RefineProblem` with `LevenbergMarquardt` (under `LmStops`), or with `StaticLevenbergMarquardt` (under `StaticLmStops`) on a device",
-        ("VisualGeometryToolkitCore", ("src/robust/lm_core.jl", "src/robust/refine.jl", "test/lm_driver_tests.jl", "test/static_lm_tests.jl",
-                                       "test/manifold_nlls_tests.jl", "test/hoisted_helpers_tests.jl", "test/lo_refit_front_end_tests.jl"))),
+        ("VisualGeometryToolkitCore", ("src/robust/lm_core.jl", "src/robust/refine.jl", r"^test/"))),
     (:rotation_angle, Regex("\\ba" * "cos\\s*\\(\\s*clamp\\s*\\(\\s*\\(\\s*(LinearAlgebra\\.)?(tr|sum)\\s*\\("),
         "Rotations' `rotation_angle` (as VisualGeometryToolkitCore's stereo.jl): exact near 0 and π", ("", ())),
     (:srgb_transfer, Regex("\\b0\\.00" * "31308\\b|\\b0\\.0" * "4045\\b"),

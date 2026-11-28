@@ -203,9 +203,15 @@ end
         "accv2026" => ["LocalOptimizationDoneRight", "RANSACScoringDoneRight", "VisualGeometryToolkitEval", "VisualGeometryToolkitEstimation", "VisualGeometryToolkitCore", "VisualGeometryToolkitIO", "PoseLib"],
         "neurips2026" => ["RANSACScoringDoneRight", "VisualGeometryToolkitEval", "VisualGeometryToolkitEstimation", "VisualGeometryToolkitCore", "VisualGeometryToolkitIO"],
         "bmvc2026" => vcat(bb[1:3], "VisualGeometryToolkitEval", bb[4:end], "BlobBoards"),
+        "CaliBlobs" => vcat(bb[1:4], "LocalOptimizationDoneRight", "BlobBoards"),
+        "icra2026" => vcat("CaliBlobs", bb[1:3], "VisualGeometryToolkitEval", bb[4], "LocalOptimizationDoneRight", "BlobBoards"),
     )
     # every row names stack packages only, never itself
     @test all(all(p -> haskey(t, p) && p != k, v) for (k, v) in t)
+    # the paper projects are the [paper_projects] rows, sorted; the rest are the packages
+    using VisualGeometryToolkitCore: paper_projects
+    @test paper_projects() == ["accv2026", "bmvc2026", "icra2026", "neurips2026"]
+    @test all(p -> haskey(t, p), paper_projects())
 
     proj = joinpath(mktempdir(), "Project.toml")
     write(proj, """
@@ -231,10 +237,61 @@ end
     write(rows, "SomeProject = [\"VisualGeometryToolkitCore\", \"PoseLib\", \"RANSACScoringDoneRight\"]\n")
     @test isempty(stack_dependency_violations(proj, "SomeProject"; extra = rows))
     @test stack_dependencies(; extra = rows) == merge(t, Dict("SomeProject" => ["VisualGeometryToolkitCore", "PoseLib", "RANSACScoringDoneRight"]))
-    # an extra row adds a project, never replaces a published row
+    # an extra row adds a project, never replaces a published row: a repeated row must be the published one (in any
+    # order), and is then redundant; a differing one is refused
     @test_throws ArgumentError stack_dependencies(; extra = Dict("VisualGeometryToolkitEstimation" => String[]))
+    @test stack_dependencies(; extra = Dict("CaliBlobs" => reverse(t["CaliBlobs"]))) == t
+    @test_throws ArgumentError stack_dependencies(; extra = Dict("CaliBlobs" => t["CaliBlobs"][1:2]))
     # this package
     @test isempty(stack_dependency_violations(joinpath(pkgdir(VisualGeometryToolkitCore), "Project.toml"), "VisualGeometryToolkitCore"))
+end
+
+# A project's owner for the private-name scan (project_owner), and the monorepo's ci/ as Core's own: the ci tooling member
+# names VisualGeometryToolkitCore as its one stack package, so the golden replay harness's reaches of Core's `_` names
+# (the recorded closures it rebuilds) are Core testing its own internals. Its record side (record.jl, record/) is the
+# pre-migration tree's code, run once at its SOURCE_COMMIT, never this tree's: not scanned, and never loaded by the
+# replay side (pinned below, so the boundary cannot drift).
+@testitem "stack contracts: project owner, and ci/ is Core's own" begin
+    using Test
+    using VisualGeometryToolkitCore: project_owner, private_name_violations
+    dir = mktempdir()
+    named = mkpath(joinpath(dir, "named")); write(joinpath(named, "Project.toml"), "name = \"MyPkg\"\n")
+    @test project_owner(named) == "MyPkg"
+    tool = mkpath(joinpath(dir, "tool"))
+    write(joinpath(tool, "Project.toml"), "[deps]\nTOML = \"fa267f1f-6049-4f14-aa54-33bafae1ed76\"\nVisualGeometryToolkitCore = \"96820d6b-1dad-4e77-ad4a-8276f2ec1ce7\"\n")
+    @test project_owner(tool) == "VisualGeometryToolkitCore"
+    two = mkpath(joinpath(dir, "two"))
+    write(joinpath(two, "Project.toml"), "[deps]\nVisualGeometryToolkitCore = \"96820d6b-1dad-4e77-ad4a-8276f2ec1ce7\"\nPoseLib = \"a8c7e0b4-3d2f-4f1c-9a1e-7b2d9c8f4a3b\"\n")
+    @test_throws ArgumentError project_owner(two)
+    none = mkpath(joinpath(dir, "none")); write(joinpath(none, "Project.toml"), "[deps]\n")
+    @test_throws ArgumentError project_owner(none)
+    # `exclude`: a file, or a directory and everything under it, is not scanned
+    mkpath(joinpath(tool, "old")); reach = "x = VisualGeometryToolkitEstimation._y(1)\n"
+    write(joinpath(tool, "a.jl"), reach); write(joinpath(tool, "b.jl"), reach); write(joinpath(tool, "old", "c.jl"), reach)
+    @test length(private_name_violations(tool, "VisualGeometryToolkitCore")) == 3
+    @test private_name_violations(tool, "VisualGeometryToolkitCore"; exclude = ("b.jl", "old")) == ["a.jl:1: VisualGeometryToolkitEstimation._y"]
+
+    ci = joinpath(dirname(pkgdir(VisualGeometryToolkitCore)), "ci")
+    if isfile(joinpath(ci, "golden", "replay.jl"))   # the monorepo checkout (a registry install has no ci/)
+        @test project_owner(ci) == "VisualGeometryToolkitCore"
+        record_side = (joinpath("golden", "record.jl"), joinpath("golden", "record"))
+        @test isempty(private_name_violations(ci, project_owner(ci); exclude = record_side))
+        # the replay side never loads the record side: no include of record.jl or of a file under record/
+        loads_record(x) = x isa String && (x in ("record", "record.jl") || startswith(x, "record/"))
+        function includes_record(ex)
+            ex isa Expr || return false
+            ex.head === :call && (ex.args[1] in (:include, :(Base.include))) &&
+                any(a -> loads_record(a) || (a isa Expr && includes_record_path(a)), ex.args[2:end]) && return true
+            return any(includes_record, ex.args)
+        end
+        includes_record_path(ex) = ex isa Expr ? any(a -> loads_record(a) || includes_record_path(a), ex.args) : loads_record(ex)
+        for (root, _, files) in walkdir(ci), f in files
+            path = joinpath(root, f)
+            r = relpath(path, ci)
+            endswith(f, ".jl") && !(r == record_side[1] || startswith(r, record_side[2] * "/")) || continue
+            @test !includes_record(Meta.parseall(read(path, String)))
+        end
+    end
 end
 
 @testitem "stack contracts: contract generics" begin

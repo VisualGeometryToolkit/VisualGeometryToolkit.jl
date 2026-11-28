@@ -119,9 +119,10 @@
         @test uses(call) == ["lm_primitive"]
         @test uses(call; file = "test/fit_tests.jl") == ["lm_primitive"]
         @test uses(call; file = "benchmark/bench.jl") == ["lm_primitive"]
-        @test uses(call; name = "VisualGeometryToolkitCore", file = "test/other_tests.jl") == ["lm_primitive"]
+        @test uses(call; name = "VisualGeometryToolkitCore", file = "src/robust/other.jl") == ["lm_primitive"]
+        @test uses(call; name = "VisualGeometryToolkitEstimation", file = "test/lm_driver_tests.jl") == ["lm_primitive"]
         @test isempty(uses(call; name = "VisualGeometryToolkitCore", file = "src/robust/lm_core.jl"))   # the home
-        @test isempty(uses(call; name = "VisualGeometryToolkitCore", file = "test/lm_driver_tests.jl"))  # its own tests
+        @test isempty(uses(call; name = "VisualGeometryToolkitCore", file = "test/other_tests.jl"))     # Core's own tests
     end
     # Core's internal kernels are primitives too (R22: the C1 allowance is gone), outside their home
     lk = "_lmsolve" * "_chart!("; lp = "_Lm" * "Problem("; cr = "_chart" * "_refit("; tr = "_triggs" * "_refit("

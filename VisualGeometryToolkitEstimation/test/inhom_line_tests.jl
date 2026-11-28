@@ -1,4 +1,3 @@
-# R22: contract test — the scoring contract's workspace (`scoring_workspace`)
 @testitem "inhom_line" begin
     using VisualGeometryToolkitCore: inlier_mask, noise_scale
     import VisualGeometryToolkitEstimation as VgtkEstimation
@@ -11,8 +10,8 @@ using StableRNGs
 using ForwardDiff
 using VisualGeometryToolkitCore
 
-using VisualGeometryToolkitCore: codimension, solver_covariance, scoring_workspace, whitened_residuals!
-using VisualGeometryToolkitCore: MsacScoring, ThresholdScoringWorkspace
+using VisualGeometryToolkitCore: codimension, solver_covariance, whitened_residuals!
+using VisualGeometryToolkitCore: MsacScoring
 using VisualGeometryToolkitEstimation: RansacMetadata
 using VisualGeometryToolkitEstimation
 using VisualGeometryToolkitCore: decision_boundary
@@ -128,17 +127,13 @@ _g_of_y(pts, model, y, i) = constraint(
         pts = [SA[Float64(i), 2.0 + 3.0 * i] for i in 1:50]
         prob = InhomLineFittingProblem(pts)
 
-        # MsacScoring(problem; threshold) reads the problem's codimension.
-        # Scoring is spec-only; the workspace is allocated separately by the
-        # contract's `scoring_workspace(scoring, n, d_g)`.
+        # MsacScoring(problem; threshold) reads the problem's codimension. Scoring is spec-only; the workspace Core's
+        # `scoring_workspace(scoring, n, d_g)` allocates for it is Core's own test (threshold_scoring_tests.jl).
         mq = MsacScoring(prob; threshold = 1.5)
         mq_manual = MsacScoring(1; threshold = 1.5)
         @test mq === mq_manual
         @test decision_boundary(mq, nothing) == 1.5
         @test codimension(mq) == codimension(prob) == 1
-        mq_ws = scoring_workspace(mq, data_size(prob), codimension(prob))
-        @test mq_ws isa ThresholdScoringWorkspace
-        @test length(mq_ws.order) == 50
 
         # Homography problem has different codimension
         src = [SA[1.0, 2.0], SA[5.0, 6.0], SA[9.0, 10.0], SA[13.0, 14.0], SA[17.0, 18.0]]
@@ -147,8 +142,6 @@ _g_of_y(pts, model, y, i) = constraint(
         hmq = MsacScoring(hprob; threshold = 3.0)
         @test codimension(hmq) == codimension(hprob) == 2
         @test minimal_sample_size(hprob) == 4
-        hmq_ws = scoring_workspace(hmq, data_size(hprob), codimension(hprob))
-        @test length(hmq_ws.order) == 5
     end
 
     @testset "constraint_with_jacobians — return verification" begin

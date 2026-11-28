@@ -6,6 +6,14 @@ Breaking: on VisualGeometryToolkitCore 0.14 (`[compat]` `"0.14"`), whose `FitRes
 four public names are removed, each in RETIRED_NAMES with its replacement and none aliased. The fixtures a writer
 reproduces byte for byte name their generator 0.12.0.
 
+### Changed
+- **A fit's termination record stores a fit that reports no residual**: `body_spec(FitResult)`'s `rms` is a number
+  ≥ 0 or `null`. `JSON.lower(style, r::FitResult)` writes `"rms": null` for a NaN `r.rms` (a closed form's result, Core
+  0.14 spec §2; JSON has no NaN, and the record refused one before), and `JSON.lift` reads `null` back as NaN. A record
+  that holds a number — every one written before — reads as before. The record is embedded by other packages' kinds
+  (PanoramaStitching's panorama, CaliBlobs' session): a reader before this release refuses `null`, so a kind that may
+  now write it steps its own minor version (an addition its older files never hold).
+
 ### Changed (breaking)
 - **`fit_record_json` and `fit_record_from_json` are removed**: a `FitResult`'s termination record goes through this
   package's style, as every other value a kind embeds (a camera, a trajectory). `JSON.lower(style::VgioStyle,

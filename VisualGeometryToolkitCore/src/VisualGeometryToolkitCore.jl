@@ -876,7 +876,7 @@ public manifold_parts,
 public snake_case, TagRegistry, tag_of, expected_tag, tag_rule_violations, SCALE_INTERFACE_TAGS, TARGET_CALIBRATION_TAGS, PLANAR_MAP_TAGS, calibration_tag, length_mask,
     tag_family, tag_paths, retired_tags, tag_registries,
     tag_table_violations, config_tag_violations
-public stack_dependencies, stack_dependency_violations, private_name_violations,
+public stack_dependencies, paper_projects, stack_dependency_violations, private_name_violations, project_owner,
     CONTRACT_GENERICS, contract_generic_violations, CORE_INTERNAL_DRIVERS, SOLVER_HOOKS
 # What the agent instruction files may not carry (quality/agent_docs.jl).
 public AGENT_DOC_FORBIDDEN, agent_doc_violations

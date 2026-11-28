@@ -3,9 +3,11 @@
 # target alike. A "stack package" is any key of this table; a project absent
 # from it is an error. Read by `VisualGeometryToolkitCore.stack_dependency_violations`
 # (the quality gate runs it in every stack package; a paper project's own suite
-# calls it with the project's name). It lists the published packages and paper
-# projects only: a project kept elsewhere supplies its own row through the
-# `extra` keyword (a TOML file in this format), never by adding it here.
+# calls it with the project's name). It lists the published packages, at the top
+# level, and the paper projects, in `[paper_projects]` (`paper_projects()`; the
+# naming gate skips a paper project's tree, check_naming R22). A project kept
+# elsewhere supplies its own row through the `extra` keyword (a TOML file in this
+# format); a row it repeats must be identical to the row here.
 
 VisualGeometryToolkitCore = []
 VisualGeometryToolkitIO = ["VisualGeometryToolkitCore"]
@@ -20,6 +22,12 @@ RANSACScoringDoneRight = ["VisualGeometryToolkitCore", "VisualGeometryToolkitEst
 # PoseLib is a weak dependency here.
 LocalOptimizationDoneRight = ["VisualGeometryToolkitCore", "VisualGeometryToolkitEstimation", "PoseLib"]
 BlobBoards = ["VisualGeometryToolkitCore", "VisualGeometryToolkitIO", "VisualGeometryToolkitFeatures", "VisualGeometryToolkitEstimation", "RANSACScoringDoneRight", "LocalOptimizationDoneRight"]
+# CaliBlobs, the package icra2026 builds on (its own test/stack_dependencies.toml states the same row).
+CaliBlobs = ["VisualGeometryToolkitCore", "VisualGeometryToolkitIO", "VisualGeometryToolkitFeatures", "VisualGeometryToolkitEstimation", "LocalOptimizationDoneRight", "BlobBoards"]
+
+# The paper projects: a research project beside a package (its own directory, at the root of the package's repository).
+[paper_projects]
 accv2026 = ["LocalOptimizationDoneRight", "RANSACScoringDoneRight", "VisualGeometryToolkitEval", "VisualGeometryToolkitEstimation", "VisualGeometryToolkitCore", "VisualGeometryToolkitIO", "PoseLib"]
 neurips2026 = ["RANSACScoringDoneRight", "VisualGeometryToolkitEval", "VisualGeometryToolkitEstimation", "VisualGeometryToolkitCore", "VisualGeometryToolkitIO"]
 bmvc2026 = ["VisualGeometryToolkitCore", "VisualGeometryToolkitIO", "VisualGeometryToolkitFeatures", "VisualGeometryToolkitEval", "VisualGeometryToolkitEstimation", "RANSACScoringDoneRight", "LocalOptimizationDoneRight", "BlobBoards"]
+icra2026 = ["CaliBlobs", "VisualGeometryToolkitCore", "VisualGeometryToolkitIO", "VisualGeometryToolkitFeatures", "VisualGeometryToolkitEval", "VisualGeometryToolkitEstimation", "LocalOptimizationDoneRight", "BlobBoards"]

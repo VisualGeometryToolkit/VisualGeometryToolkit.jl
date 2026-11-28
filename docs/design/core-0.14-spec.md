@@ -72,7 +72,10 @@ Built.
     would break the runtime gate.
 - **Closed forms return a `FitResult`** (`closed_form_result`, `src/geometry/solvers/closed_forms.jl`):
   - success: `(Success, ClosedForm)`, `n` the data used, `rms` NaN;
-  - degenerate: `u = nothing`, `(InitialFailure, NoRule)`, `n = 0`;
+  - degenerate (no solution): `(InitialFailure, NoRule)`, `n = 0` — the retcode is the no-solution signal, read by
+    `successful_retcode(r)`, never by inspecting `u`. `u` is `nothing` (the result's model type `Union{M, Nothing}`),
+    with one exception: `Triangulation` keeps `u` a concrete `Point3` (the inner loops' type, the golden mapping of
+    `u`), and its no-solution value is the kernel's NaN point (parallel rays; `metadata.depths` NaN too);
   - malformed input: the old `ArgumentError`, unchanged.
 
 ## 3. Core's estimators: old → new
@@ -1336,3 +1339,54 @@ These are done in Core 0.14, each with its own commit:
     it; `u` is the state's posterior after the EM); `DivisionCameraFit`'s legs re-seed one cache — `:median` (the
     first leg), `:refresh` (an audited leg: distances, the likelihood's nuisance and E-step at the audited guess),
     `:kept` (a continued leg) — its verbose trace the cache's `trace`.
+- 2026-11-28 (coordinator rulings, gates): **R8.** `ci/golden/` is Core's own test harness: it rebuilds the recorded
+  closures, so its reaches of Core's `_` names are a package testing its own internals. Structurally: `project_owner(dir)`
+  is a project's `name`, or, for a nameless workspace tooling member, the one stack package its `[deps]` name; `ci/`
+  names only VisualGeometryToolkitCore, so Core's suite runs the private-name scan over `ci/` with Core as owner. The
+  record side (`record.jl`, `record/`) is the pre-migration tree's code, run once at its `SOURCE_COMMIT`, never this
+  tree's: it is excluded (`private_name_violations(…; exclude)`; it reaches Estimation 0.12's `_dflt` and
+  `_msac_best_over`), and a test pins that no replay-side file includes it. **R14**, every gate allow-list derived:
+  check_naming's stack packages are the allow-list's projects and every loaded package whose Project.toml depends on
+  Core; R22's paper projects are the allow-list's `[paper_projects]` table (`paper_projects()`, icra2026 added), matched
+  as a file's FIRST path component; its contract runners are the functions with a method in the Test extension's
+  contracts.jl; the `# R22: contract test` marker is accepted only under `test/` on a contract test (a runner call, or
+  hook calls, each of a hook the package implements in `src/`/`ext/`); `SOLVER_HOOKS ⊆ CONTRACT_GENERICS` is tested (`sweep!` is no
+  hook); the LM gate's home is the adapter and Core's own `test/`; `find_boards_python` is registered as BlobBoards'
+  Python FFI entry. An `extra` allow-list row identical to a table row is redundant, a differing one an error. The
+  marker check's two in-tree findings were resolved with results unchanged: Estimation's inhom_line test lost its
+  direct `scoring_workspace` calls (Core's default workspace is pinned in Core's threshold_scoring test now), and Eval's
+  evaluation_engine test selects through `solve(EnsembleProblem(SelectionGrid(…)), ScoreSelection(…))`, compared
+  against the per-pair pool selection (Core's suite pins `select_on_grid!`); both stale markers are gone.
+  Triangulation's NaN point is §2's one stated exception to `u = nothing`; the retcode is the no-solution signal.
+  **R15**: IO's termination record stores a NaN `rms` as `null` (read back NaN); numbers stay ≥ 0, old records read
+  as before.
+- 2026-11-28 (R5, by design): the ReturnCode record and the FitResult's `prob`/`alg`/`original` (§2) make
+  `ensemble_10k` 18 allocations / 480 KB against OLD's 15 / 450 KB (five output arrays; a ReturnCode is 4 B where the old
+  bench stored a Bool) and the poselib batch row 19 against 18 allocations (the bench's `Vector{FitResult}` crosses the
+  inline-Memory size; a single call is 2 / 3880 B against 2 / 4064 B). No storage change.
+- 2026-11-28 (R6(ii)): the `cp_l2` and `rw_*` reuse allocations (`cp_l2` ~15 MB per reuse, not `@inferred`: the
+  ForwardDiff-Dual camera models are boxed) are below OLD's; the type-stable Dual path is a 0.14.x follow-up.
+- 2026-11-28 (R7): Eval keeps `found_model(r)`: a budget-capped LO refit's model counts; no number moves. (R16) A
+  throwing NATIVE strategy aborts an evaluation by design: native strategies report failure through retcodes, so an
+  exception is a bug and must surface (Eval's `guarded_refit` docstring says so); only an external refiner's throw is a
+  fallback.
+- 2026-11-28 (R10): RadiometricCamera's stops table is `[levenberg_marquardt.stops]` (C16).
+- 2026-11-28 (R17, deferred to 0.14.x): `RowsWithJacobian` keeps its dense `J`.
+- 2026-11-28 (D5 and the design follow-ups, 0.14.x; the reviewers' upstream-gap list and design notes), none
+  blocking 0.14.0:
+  - loss-width conventions: a native LO refuses a width, an external LO requires one, a fit refuses a strategy
+    `LossWidth` — three conventions to unify;
+  - `LocalOptimization` holds two algorithms (native and external) under one type;
+  - bounds: `RefineProblem`'s `lb`/`ub` refused where a box is written into `f`;
+  - class defaults reached two ways; the score guard spelled two ways (and a Core `inner_strategy` trait);
+  - `p` serves as a run knob and as start values;
+  - retired-keyword refusals implemented four ways (Core's `RetiredKeyword`/`refuse_retired_keyword` the one owner);
+  - R20 aliases wanted for long private types;
+  - possibly dead public API: the type-form `RansacWorkspace`, `RansacResultBuffers`, `with_extent`;
+  - relative pose has two bundle paths;
+  - `with_problem(x, prob, alg) = x` is defined on `Any`; the 3-argument ensemble `solve` skips `check_kind`;
+  - `BackendRefit`'s `cheirality_vote_points` is PoseLib-only; Core's backend fallbacks force PoseLib re-throws;
+  - a TOML form for stopping criteria; Estimation's `_tagged_from_toml` hoisted to Core;
+  - `fixed_variables` should see `stated`; a bracketed root-finding problem; `recorded_scale(::FitResult)`;
+  - a pkgimage-safe typed task buffer (`promote_op` is not folded at precompile);
+  - upstream: NLLSsolver's `Int`-flag `computeresjac` path has no `updatevars` method (a MethodError).

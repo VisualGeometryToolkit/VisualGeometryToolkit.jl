@@ -1,4 +1,3 @@
-# R22: contract test — the evaluator's selection hooks on a grid (`select_on_grid!`, `stage_selection`), the external-refit contract
 # =============================================================================
 # evaluation_engine_tests.jl — the composition evaluator (src/evaluation/
 # engine/*: the pair geometry, the one refit layer, the post-LO matrices, the
@@ -57,7 +56,7 @@
     using VisualGeometryToolkitCore: AbstractScoring, AbstractOptimizationStrategy, ExternalRefit, NativeRefit, RefitFamily,
         MsacScoring, TLSShape, EfficiencyConstant, LossWidth, OutlierHalfwidth, EssentialMat, FundMat,
         width_axis_name, with_width, outlier_halfwidth, outlier_halfwidth_to_loss_width, loss_width,
-        select_on_grid!, stage_selection, selection_staging, scoring_workspace, EstimationProblem
+        stage_selection, selection_staging, scoring_workspace, EstimationProblem
     using VisualGeometryToolkitCore.Pools: PoolPair, num_models, num_points, pool_imc
 
     # ------------------------------------------------------------------------
@@ -510,7 +509,9 @@
         grids = Dict(:outlier_halfwidth => halfwidths, :efficiency_constant => [1.0, 2.0, 3.0],
                      :loss_width => [0.001, 0.002, 0.004])
         idxs = Matrix{Int32}(undef, 4, 4)
-        select_on_grid!(idxs, P, template(), halfwidths, stage_selection(selection_staging(template()), pairs, Rs))
+        idxs .= reshape(solve(VgtkCore.EnsembleProblem(SelectionGrid(P, halfwidths, stage_selection(selection_staging(template()), pairs, Rs)),
+                                                       4 * length(halfwidths)), ScoreSelection(template()),
+                              VgtkCore.EnsembleKernel(VgtkCore.default_device())).u, 4, length(halfwidths))
         idxs_of = Dict(:hw => idxs)
         arms = [ComposedSpec("HW +Irls", :hw, OutlierHalfwidth(), OutlierHalfwidth(), _ -> irls()) => 0.03,
                 ComposedSpec("HW +Irls@a*", :hw, OutlierHalfwidth(), OutlierHalfwidth(), _ -> irls();
@@ -638,20 +639,16 @@
             end
             @test all(isfinite, M["HW sel"][si])
         end
-        # the generic method is the :pool staging's, column by column
-        idxs = Matrix{Int32}(undef, 3, length(loss_widths))
         st = stage_selection(:pool, pairs, Rs)
         @test st == (; pairs, residuals = Rs, backend = VgtkCore.default_device())   # GPU-first: the staging names its device
-        @test select_on_grid!(idxs, P, msac, loss_widths, st) === idxs
-        @test idxs == Int32[pool_best(MsacScoring(1; threshold = w), pairs[p], Rs[p]) for p in 1:3, w in loss_widths]
         # V3: the stream's selection IS the ensemble solve of `ScoreSelection` over a `SelectionGrid` (Estimation's),
         # every (pair, width) cell in column-major order, its record per cell, on the staging's device — for the
-        # residual-quality MSAC's exact kernels and the test-local half-width scorer's per-column argmax alike
-        for (sc, widths) in ((msac, loss_widths), (hwsc, halfwidths))
+        # residual-quality MSAC's exact kernels and the test-local half-width scorer's per-column argmax alike: each
+        # cell the pair's pool selection at that width (Core's own suite pins its `select_on_grid!` on the :pool staging)
+        for (sc, widths, ref) in ((msac, loss_widths, Int32[pool_best(MsacScoring(1; threshold = w), pairs[p], Rs[p]) for p in 1:3, w in loss_widths]),
+                                  (hwsc, halfwidths, Int32[pool_best(with_width(hwsc, OutlierHalfwidth(w)), pairs[p], Rs[p]) for p in 1:3, w in halfwidths]))
             r = solve(VgtkCore.EnsembleProblem(SelectionGrid(P, widths, st), 3 * length(widths)), ScoreSelection(sc),
                       VgtkCore.EnsembleKernel(st.backend))
-            ref = Matrix{Int32}(undef, 3, length(widths))
-            select_on_grid!(ref, P, sc, widths, st)
             @test reshape(r.u, 3, length(widths)) == ref
             @test all(r.retcode .== ifelse.(r.u .== 0, VgtkCore.ReturnCode.Failure, VgtkCore.ReturnCode.Success))
         end

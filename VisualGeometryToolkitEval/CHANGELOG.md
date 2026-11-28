@@ -8,6 +8,10 @@ VisualGeometryToolkitEstimation `"0.13"`). The scale-prior fit is an algorithm o
 unchanged: the golden records of the prior fit (`ci/golden/`, group `eval_noise`) replay bit for bit.
 
 ### Conformance hygiene
+- A registered CaliBlobs is identified by its Manifest tree in a run's code identity (`_STACK_PACKAGES`, the published
+  rows of Core's dependency allow-list, which now lists it), as every other published stack package.
+- A native local-optimization strategy that throws aborts an evaluation, by design (native strategies report failure
+  through their retcodes; an exception is a bug and surfaces). Only an external refiner's throw is a fallback.
 - **A `SoloSpec`'s role is a type**: `SoloSpec(base, role::ArmRole, axis, ctor)` with `SelectionRole()` or
   `RefinementRole()` (was the `Symbol` `:selection` / `:refinement`); a roster's `solo(problem; role)` takes the same.
 - Every `[tuning]` strategy type takes its fields as keywords too (`@kwdef`): a tuning table builds its type by keyword

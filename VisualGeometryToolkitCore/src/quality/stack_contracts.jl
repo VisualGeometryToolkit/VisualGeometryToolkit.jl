@@ -5,6 +5,7 @@
 #   * `stack_dependencies`          — the allow-list, configs/stack_dependencies.toml.
 #   * `stack_dependency_violations` — a Project.toml checked against its row.
 #   * `private_name_violations`     — `_`-prefixed names reached across a package boundary.
+#   * `project_owner`               — the stack package a project's code belongs to.
 #   * `CONTRACT_GENERICS`           — the generic functions of VisualGeometryToolkitCore
 #                                     another package may add methods to.
 #   * `contract_generic_violations` — a package's methods on other stack
@@ -24,22 +25,49 @@ The stack's dependency allow-list (`configs/stack_dependencies.toml` in
 VisualGeometryToolkitCore): each project's name → the stack packages its Project.toml
 may name. A *stack package* is any key of this table.
 
-The table lists the published packages and paper projects only. A project kept
-elsewhere supplies its own row as `extra`: a path to a TOML file of rows in the
-same format, or a dictionary name → packages. Extra rows add projects; one that
-repeats a row of the table is an `ArgumentError`.
+The table lists the published packages (its top-level rows) and the paper
+projects (its `[paper_projects]` rows, named by [`paper_projects`](@ref)), one
+dictionary. A project kept elsewhere supplies its own row as `extra`: a path to
+a TOML file of rows in the same format, or a dictionary name → packages. Extra
+rows add projects; one that repeats a row of the table must be that row (the
+same packages, in any order) and is then redundant; a differing one is an
+`ArgumentError`.
 """
 function stack_dependencies(; extra = nothing)
-    table = Dict{String, Vector{String}}(k => String.(v) for (k, v) in TOML.parsefile(_STACK_DEPENDENCIES_FILE))
+    table = _stack_rows(TOML.parsefile(_STACK_DEPENDENCIES_FILE))
     extra === nothing && return table
     rows = extra isa AbstractString ? TOML.parsefile(extra) : extra
     for (k, v) in rows
-        haskey(table, k) &&
-            throw(ArgumentError("extra stack dependency row \"$k\" repeats a row of $_STACK_DEPENDENCIES_FILE"))
+        if haskey(table, k)
+            Set(String.(v)) == Set(table[k]) && continue
+            throw(ArgumentError("extra stack dependency row \"$k\" differs from the row of $_STACK_DEPENDENCIES_FILE"))
+        end
         table[String(k)] = String.(v)
     end
     return table
 end
+
+# The rows of the allow-list's file: the top level's and its `[paper_projects]` table's, one dictionary.
+function _stack_rows(t::AbstractDict)
+    rows = Dict{String, Vector{String}}(k => String.(v) for (k, v) in t if k != _PAPER_PROJECTS_TABLE)
+    for (k, v) in get(t, _PAPER_PROJECTS_TABLE, Dict{String, Any}())
+        haskey(rows, k) && throw(ArgumentError("$k is both a package and a paper project in $_STACK_DEPENDENCIES_FILE"))
+        rows[k] = String.(v)
+    end
+    return rows
+end
+const _PAPER_PROJECTS_TABLE = "paper_projects"
+
+"""
+    paper_projects() -> Vector{String}
+
+The stack's paper projects, sorted: the `[paper_projects]` rows of the dependency
+allow-list ([`stack_dependencies`](@ref)). A paper project is a research project
+kept in its own directory at the root of the repository of the package it builds
+on (`accv2026/` beside LocalOptimizationDoneRight); its tree is the project's own,
+outside the package's naming scope for check_naming's rule R22.
+"""
+paper_projects() = sort!(collect(keys(get(TOML.parsefile(_STACK_DEPENDENCIES_FILE), _PAPER_PROJECTS_TABLE, Dict{String, Any}()))))
 
 """
     stack_dependency_violations(project_toml_path, name; extra = nothing) -> Vector{String}
@@ -78,7 +106,13 @@ package (a key of [`stack_dependencies`](@ref) other than `name`): imported
 (`using Pkg: _x`, `import Pkg.Sub: _x`) or accessed qualified (`Pkg._x`,
 `Pkg.Sub._x`, also through a `const P = Pkg` or `import Pkg as P` alias).
 Comments and string literals are not scanned. Each finding is
-`"file:line: Pkg._x"`, relative to `dir`.
+`"file:line: Pkg._x"`, relative to `dir`. `exclude` names paths relative to
+`dir` (a file, or a directory and everything under it) that are not scanned:
+a tree the scanned project does not run (`ci/golden`'s record side, the
+pre-migration tree's code).
+
+The owner `name` of a project is [`project_owner`](@ref)'s: its own name, or, for
+a nameless workspace tooling member, the one stack package it builds on.
 
 The aliases are the PACKAGE's, not a file's: a binding made once in the module file
 (`import VisualGeometryToolkitCore as VgtkCore`) reaches every file it `include`s, so
@@ -87,10 +121,11 @@ directory of a package (its `src/`, `ext/`, `test/`: the parent holds a
 `Project.toml`), every file under that package — is resolved in every file scanned
 (`VgtkCore.Cameras._x` in an included file is found).
 """
-function private_name_violations(dir::AbstractString, name::AbstractString)
+function private_name_violations(dir::AbstractString, name::AbstractString; exclude = ())
     pkgs = setdiff(keys(stack_dependencies()), (name,))
     out = String[]
     isdir(dir) || return out
+    skipped(path) = any(e -> (r = relpath(path, dir); r == e || startswith(r, rstrip(e, '/') * "/")), exclude)
     # the aliases of a stack package, learned once over the whole package: a module file's binding reaches the files it
     # includes, which never rebind it
     alias = Dict{String, String}(p => p for p in pkgs)
@@ -100,6 +135,7 @@ function private_name_violations(dir::AbstractString, name::AbstractString)
     for (root, _, files) in walkdir(dir), f in sort(files)
         endswith(f, ".jl") || continue
         path = joinpath(root, f)
+        skipped(path) && continue
         src = _blank_spans(read(path, String); strings = true)
         lines = split(src, '\n')
         # `using/import Pkg[.Sub]: a, _b, …` — the list may span lines
@@ -118,6 +154,26 @@ function private_name_violations(dir::AbstractString, name::AbstractString)
         end
     end
     return out
+end
+
+"""
+    project_owner(dir) -> String
+
+The stack package a project directory's code belongs to, for the private-name
+scan ([`private_name_violations`](@ref)): its Project.toml's `name`, or, for a
+nameless project (a workspace's tooling member, such as the monorepo's `ci/`),
+the one stack package (a key of [`stack_dependencies`](@ref)) its `[deps]` name —
+the package whose own tests and tooling it is. A nameless project that names no
+stack package, or several, is an `ArgumentError`.
+"""
+function project_owner(dir::AbstractString)
+    proj = TOML.parsefile(joinpath(dir, "Project.toml"))
+    haskey(proj, "name") && return String(proj["name"])
+    stack = keys(stack_dependencies())
+    owners = sort!([String(p) for p in keys(get(proj, "deps", Dict{String, Any}())) if p in stack])
+    length(owners) == 1 ||
+        throw(ArgumentError("project $(repr(dir)) has no name and names $(isempty(owners) ? "no stack package" : join(owners, ", ")) in [deps]: no one owner"))
+    return only(owners)
 end
 
 # The package a scanned directory belongs to: its parent when that holds the package's Project.toml (`dir` is its
@@ -293,8 +349,8 @@ const CORE_INTERNAL_DRIVERS = (initialize_solver!, step_solver!, stop_solver!)
 """
     SOLVER_HOOKS
 
-The hooks of VisualGeometryToolkitCore's solvers (extension points, as [`CONTRACT_GENERICS`](@ref) lists them): what an
-author IMPLEMENTS for a problem, a scorer or a strategy, and what Core's solvers call. User-level code — experiments,
+The hooks of VisualGeometryToolkitCore's solvers (extension points: every one is in [`CONTRACT_GENERICS`](@ref), a
+test holds the inclusion): what an author IMPLEMENTS for a problem, a scorer or a strategy, and what Core's solvers call. User-level code — experiments,
 scripts, examples, benchmarks, a README or a docs page, a test that is not a contract test — calls none of them; it
 solves through `solve`, `init`, `solve!` and `reinit!` (check_naming R22). Implementing one (a method definition) or
 forwarding one (a call inside such a definition) is allowed everywhere. By group: the block-coordinate hooks; the
@@ -315,7 +371,7 @@ const SOLVER_HOOKS = (
     # the local-optimization contract (robust/lo_contract.jl, robust/problem.jl)
     lo_workspace, locally_optimize!, external_refit!, external_workspace, prepare_external!, refine!, refit_workspace,
     # the scoring contract and pool selection (robust/scoring_contract.jl, robust/partition_sweep.jl, robust/pool_selection.jl)
-    scoring_workspace, score!, sweep!, select_on_grid!,
+    scoring_workspace, score!, select_on_grid!,
     # the chart-rows (lift) contract (robust/rows.jl)
     rows_provider, lift_init, lift_refresh!, lift_jacobian!, lift_retract, lift_model, lift_valid, lift_rows,
     lift_residuals, lift_size,

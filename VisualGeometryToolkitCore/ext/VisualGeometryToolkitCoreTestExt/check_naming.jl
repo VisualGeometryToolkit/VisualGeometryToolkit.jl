@@ -924,15 +924,23 @@ const _MANOPT_CYCLE_NAMES = ("step" * "_solver!",)
 # binding (a field, a keyword, a local, a quoted symbol), because SciML's spelling is the point of it.
 const _SCIML_COUNTER_NAMES = ("n" * "steps",)
 
-# The stack's packages: a qualified definition `M.f(…)` whose `M` is one of
-# these (or a module or alias of the scanned package) binds a stack name.
-const _STACK_PACKAGES = Set([
-    :VisualGeometryToolkitCore, :VisualGeometryToolkitEstimation, :VisualGeometryToolkitEval,
-    :RANSACScoringDoneRight, :BlobBoards, :VisualGeometryToolkitFeatures, :VisualGeometryToolkitIO,
-    :PoseLib, :LocalOptimizationDoneRight,
-    # the downstream packages that follow the conventions (a name imported from one is the stack's, never foreign)
-    :RadiometricCamera, :CaliBlobs, :PanoramaStitching, :VisualRadiometryToolkitCore, :VisualRadiometryToolkitIO,
-])
+# The stack's packages: a qualified definition `M.f(…)` whose `M` is one of these (or a module or alias of the scanned
+# package) binds a stack name, and a name imported from one is the stack's, never foreign. Derived, never listed: the
+# allow-list's projects (`_stack_roots()`, configs/stack_dependencies.toml) and every loaded package whose Project.toml
+# depends on VisualGeometryToolkitCore — a package built on Core follows its conventions (RadiometricCamera,
+# PanoramaStitching, the Visual Radiometry Toolkit), wherever its own allow-list row lives.
+function _stack_packages()
+    out = _stack_roots()
+    core = string(Base.PkgId(VisualGeometryToolkitCore).uuid)
+    for M in Base.loaded_modules_array()
+        Base.moduleroot(M) === M || continue
+        dir = pkgdir(M)
+        dir === nothing && continue
+        p = joinpath(dir, "Project.toml")
+        isfile(p) && core in values(get(TOML.parsefile(p), "deps", Dict{String, Any}())) && push!(out, nameof(M))
+    end
+    return out
+end
 
 # -----------------------------------------------------------------------------
 # Scope: the stack text of a package directory
@@ -1909,7 +1917,7 @@ function check_naming(pkgdir::AbstractString; stack_roots = _stack_roots())
     jl = filter(f -> endswith(f, ".jl"), files)
     parsed = Dict(f => Meta.parseall(sources[f]; filename = f) for f in jl)
 
-    stack = _stack_modules!(copy(_STACK_PACKAGES), values(parsed))
+    stack = _stack_modules!(_stack_packages(), values(parsed))
     modules = Dict(f => _foreign_modules(parsed[f], union(stack, keys(_PACKAGE_ALIASES))) for f in jl)   # R9's foreign functions
     names = Dict{String, Vector{Tuple{Symbol, Int, Symbol}}}()
     quoted = Dict{String, Vector{Tuple{Symbol, Int}}}()
@@ -2383,26 +2391,65 @@ end
 # (b) In its user-level files — experiments/, scripts/, examples/, benchmark/, dev/, a README or a docs page's julia
 #     blocks, a test that is no contract test — no CALL of a `SOLVER_HOOKS` name. A method definition (implementing a
 #     hook) is never flagged, nor a call inside one (forwarding a hook).
-# A contract test carries `# R22: contract test — <the contract it tests>` in its first 20 lines, or calls one of Core's
-# conformance helpers; a docs page that teaches a contract carries `<!-- R22: contract guide -->`. The paper projects
-# are skipped by path.
-const _R22_PAPER_PROJECTS = ("accv2026", "neurips2026", "bmvc2026", "icra2026")
+# A contract test is a test file (under `test/`) that calls one of Core's contract runners — the conformance helpers
+# whose methods the Test extension's contracts.jl defines (`test_scoring_contract`, `test_constraint_problem`, …:
+# `_r22_contract_runners()`, read from the loaded methods, never listed) — or that carries `# R22: contract test —
+# <the contract it tests>` in its first 20 lines. The marker is checked: it stands only in a file under `test/` and
+# only on a contract test by the structure — one that calls a contract runner, or that calls solver hooks, each one
+# the package itself implements (a method of it in `src/` or `ext/`: the package testing its own implementation); a
+# marker elsewhere (outside test/, on a file that calls no hook, or a hook the package does not implement) is a finding. A docs page that teaches a contract carries
+# `<!-- R22: contract guide -->`. A paper project's tree is skipped: the first path component a `[paper_projects]`
+# row of the allow-list names (`paper_projects()`, a whole component, never a prefix or a nested directory).
 const _R22_USER_DIRS = ("experiments", "scripts", "examples", "benchmark", "dev")
-const _R22_CONTRACT_HELPERS = (:test_scoring_contract, :test_local_optimization_contract, :test_constraint_problem,
-    :test_manifold_contract, :test_termination_record)
 const _R22_TEST_MARKER = "# R22: contract test — "
 const _R22_GUIDE_MARKER = "<!-- R22: contract guide -->"
 _r22_names(fs) = Set{Symbol}(nameof(g) for g in fs)
-_r22_paper(f) = any(in(_R22_PAPER_PROJECTS), splitpath(f))
-
-# Whether a test file is a contract test: the marker in its first 20 lines, or a call of a conformance helper.
-function _r22_contract_test(src::AbstractString, ex)
-    any(l -> startswith(lstrip(l), _R22_TEST_MARKER), first(split(src, '\n'), 20)) && return true
-    found = Ref(false)
-    _visit_lines(ex, Ref(0)) do x
-        x.head === :call && _type_symbol(x.args[1]) in _R22_CONTRACT_HELPERS && (found[] = true)
+_r22_paper(f, papers = VisualGeometryToolkitCore.paper_projects()) = (p = splitpath(f); length(p) > 1 && first(p) in papers)
+# The contract runners: Core's functions with a method in the Test extension's contracts.jl.
+function _r22_contract_runners()
+    here(m) = (p = splitpath(String(m.file)); length(p) >= 2 && p[end] == "contracts.jl" && p[end - 1] == basename(@__DIR__))
+    out = Set{Symbol}()
+    for n in names(VisualGeometryToolkitCore; all = true)
+        isdefined(VisualGeometryToolkitCore, n) && (f = getfield(VisualGeometryToolkitCore, n)) isa Function || continue
+        any(here, methods(f)) && push!(out, n)
     end
-    return found[]
+    return out
+end
+
+_r22_marked(src::AbstractString) = any(l -> startswith(lstrip(l), _R22_TEST_MARKER), first(split(src, '\n'), 20))
+_r22_calls_runner(ex, runners) = (found = Ref(false); _visit_lines(x -> x.head === :call && _type_symbol(x.args[1]) in runners && (found[] = true), ex, Ref(0)); found[])
+# Whether a test file is a contract test: the marker in its first 20 lines, or a call of a contract runner.
+_r22_contract_test(src::AbstractString, ex, runners) = _r22_marked(src) || _r22_calls_runner(ex, runners)
+# The hooks a package's own code (`src/`, `ext/`) defines a method of.
+function _r22_implemented(parsed, hooks)
+    out = Set{Symbol}()
+    for (f, ex) in parsed
+        first(splitpath(f)) in ("src", "ext") || continue
+        _visit_lines(ex, Ref(0)) do x
+            _is_definition(x) && _is_signature(x.args[1]) || return
+            n = _type_symbol(_unwrap_signature(x.args[1]).args[1])
+            n in hooks && push!(out, n)
+        end
+    end
+    return out
+end
+# The marker check: a marked file outside `test/`, or a marked test that is no contract test by the structure.
+function _r22_marker_rules!(out, f, src, ex, runners, hooks, implemented)
+    _r22_marked(src) || return out
+    line = findfirst(l -> startswith(lstrip(l), _R22_TEST_MARKER), split(src, '\n'))
+    if first(splitpath(f)) != "test"
+        push!(out, NamingViolation(f, line, "R22: contract test marker outside test/", :R22))
+    elseif !_r22_calls_runner(ex, runners)
+        called = Set{Symbol}()
+        _r22_hook_rules!(NamingViolation[], f, ex, hooks; calls = called)
+        if isempty(called)
+            push!(out, NamingViolation(f, line, "R22: contract test marker on no contract test (it calls no solver hook and no contract runner)", :R22))
+        elseif !issubset(called, implemented)
+            push!(out, NamingViolation(f, line, "R22: contract test marker on no contract test (it calls " *
+                join(sort!(collect(setdiff(called, implemented))), ", ") * ", which the package does not implement, and no contract runner)", :R22))
+        end
+    end
+    return out
 end
 _r22_user_file(f) = first(splitpath(f)) in _R22_USER_DIRS
 
@@ -2444,7 +2491,7 @@ function _r22_driver_rules!(out, f, ex, drivers)
 end
 
 # (b): a call of a solver hook outside a definition of one, `offset` added to the parsed line (a docs page's block).
-function _r22_hook_rules!(out, f, ex, hooks; offset::Int = 0)
+function _r22_hook_rules!(out, f, ex, hooks; offset::Int = 0, calls::Union{Nothing, Set{Symbol}} = nothing)
     line = Ref(0)
     function walk(x, inside::Bool)
         if x isa LineNumberNode
@@ -2455,8 +2502,10 @@ function _r22_hook_rules!(out, f, ex, hooks; offset::Int = 0)
                 foreach(a -> walk(a, inside || implements), x.args)
                 return nothing
             end
-            x.head === :call && !inside && _type_symbol(x.args[1]) in hooks &&
+            if x.head === :call && !inside && _type_symbol(x.args[1]) in hooks
                 push!(out, NamingViolation(f, line[] + offset, string(_type_symbol(x.args[1]), "(…)"), :R22))
+                calls === nothing || push!(calls, _type_symbol(x.args[1]))
+            end
             foreach(a -> walk(a, inside), x.args)
         end
         return nothing
@@ -2470,20 +2519,24 @@ function _r22_rules!(out, pkgdir, pkg, files, sources, parsed)
     drivers = _r22_names(VisualGeometryToolkitCore.CORE_INTERNAL_DRIVERS)
     hooks = _r22_names(VisualGeometryToolkitCore.SOLVER_HOOKS)
     # (a) the `_` reaches, by the one scan of them, kept to the checker's scope
-    inscope = Set(f for f in keys(parsed) if !_r22_paper(f))
+    papers = VisualGeometryToolkitCore.paper_projects()
+    inscope = Set(f for f in keys(parsed) if !_r22_paper(f, papers))
     for v in VisualGeometryToolkitCore.private_name_violations(pkgdir, isempty(pkg) ? "<unnamed>" : pkg)
         m = match(r"^(.*?):(\d+): (VisualGeometryToolkitCore\..*)$", v)
         (m === nothing || !(m[1] in inscope)) && continue
         push!(out, NamingViolation(m[1], parse(Int, m[2]), m[3], :R22))
     end
+    runners = _r22_contract_runners()
+    implemented = _r22_implemented(parsed, hooks)
     for f in sort!(collect(inscope))
         _r22_driver_rules!(out, f, parsed[f], drivers)
-        user = _r22_user_file(f) || (startswith(f, "test/") && !_r22_contract_test(sources[f], parsed[f]))
+        _r22_marker_rules!(out, f, sources[f], parsed[f], runners, hooks, implemented)
+        user = _r22_user_file(f) || (startswith(f, "test/") && !_r22_contract_test(sources[f], parsed[f], runners))
         user && _r22_hook_rules!(out, f, parsed[f], hooks)
     end
     # (b) a README's and a docs page's julia blocks, unless the page teaches a contract
     for f in files
-        endswith(f, ".md") && (basename(f) == "README.md" || startswith(f, "docs/src/")) && !_r22_paper(f) || continue
+        endswith(f, ".md") && (basename(f) == "README.md" || startswith(f, "docs/src/")) && !_r22_paper(f, papers) || continue
         src = sources[f]
         occursin(_R22_GUIDE_MARKER, src) && continue
         for m in eachmatch(r"^```julia\n(.*?)^```"ms, src)
@@ -2517,7 +2570,9 @@ const TASK_VERBS = Dict{String, String}(
     "find" * "_boards" => "BlobBoards: every board of a gallery in an image — detection, matching and a per-board find composed; the answer per board IS a RANSAC's model and inliers",
     "find" * "_board" => "BlobBoards: one board of a gallery in an image, the same pipeline for one board",
     "find" * "_board_cameras" => "CaliBlobs: the camera of every frame of a capture from its boards — detection and the per-board finds composed",
-    "find" * "_boards_python" => "BlobBoards: `find_boards`'s entry for Python callers (juliacall), the same task verb behind a Python-friendly signature",
+    # the Python package's FFI entry (BlobBoards' Python extension, called through juliacall): a task verb's foreign-call
+    # surface, registered as the task verb it wraps (conventions/naming.md, R15)
+    "find" * "_boards_python" => "BlobBoards: the Python package's FFI entry to `find_boards` (juliacall), the same task verb behind a Python-friendly signature",
 )
 _r15_name(n::AbstractString) = any(p -> startswith(n, p), _KIND_PREFIXES) && !haskey(TASK_VERBS, n)
 function _r15_publications!(out, f, ex)

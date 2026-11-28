@@ -46,7 +46,9 @@ prior fit) are outside this rule.
 - R15: `fit_`, `find_` and `refine_` name kinds, never functions: no function a
   package's own code (`src/`, `ext/`) defines, exports or declares public begins
   with one, except a task verb listed in `TASK_VERBS` with its reason
-  (`find_boards`); a name beginning `_` is an internal step and exempt.
+  (`find_boards`; BlobBoards' `find_boards_python` is the Python package's FFI
+  entry to it, through juliacall, registered as one); a name beginning `_` is
+  an internal step and exempt.
 - R16: Core owns the front end: no package but VisualGeometryToolkitCore adds a
   method to `solve` or `init`; a package adds `__solve`/`__init` methods only for
   algorithm types it owns.
@@ -86,13 +88,24 @@ prior fit) are outside this rule.
   protocol, the chart, block and row contracts, the local-optimization and
   scoring contracts, the lift contract, `lm_backend_refine`, `__solve`,
   `__init`). Implementing a hook (a method definition) or forwarding one (a call
-  inside such a definition) is allowed everywhere. A contract test says so in
-  its first 20 lines, `# R22: contract test — <the contract it tests>`, or calls
-  one of Core's conformance helpers (`test_scoring_contract`,
+  inside such a definition) is allowed everywhere. A contract test calls one of
+  Core's contract runners — the conformance helpers the Test extension's
+  contracts.jl defines (`test_scoring_contract`,
   `test_local_optimization_contract`, `test_constraint_problem`,
-  `test_manifold_contract`, `test_termination_record`); a docs page that teaches
-  a contract carries `<!-- R22: contract guide -->`. The paper projects are
-  skipped by path. The retired drivers are in RETIRED_NAMES with their front-end
+  `test_manifold_contract`, `test_termination_record`), read from their loaded
+  methods — or says so in its first 20 lines, `# R22: contract test — <the
+  contract it tests>`. The marker is checked: it stands only in a file under
+  `test/`, and only on a test that calls a contract runner, or calls solver
+  hooks each of which the package itself implements (a method in its `src/` or
+  `ext/`: the package testing its own implementation); a stale marker, on a
+  file that calls no hook, is a finding too. A docs page that teaches a contract carries
+  `<!-- R22: contract guide -->`. A paper project's tree is skipped: a file
+  whose first path component is a `[paper_projects]` row of the dependency
+  allow-list (`paper_projects()`). Core's own tests include the workspace's
+  replay harness, `ci/golden/` (the `ci` tooling member names Core as its one
+  stack package, so its reaches of Core's `_` names are Core's own); its record
+  side (`record.jl`, `record/`) is the pre-migration tree's code, run at its
+  `SOURCE_COMMIT`, and is not scanned. The retired drivers are in RETIRED_NAMES with their front-end
   replacement. Signature notes (Core 0.14): `stop_reason(criterion, state,
   method, prob, θ, θ_old, iter)` returns `(ReturnCode.T, StopRule)` (`CONTINUE`
   while a run goes on), and `block_coordinate_result(state, method, prob, θ,

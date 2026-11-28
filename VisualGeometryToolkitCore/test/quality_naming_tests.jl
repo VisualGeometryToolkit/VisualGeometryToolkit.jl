@@ -115,8 +115,13 @@ end
         @test quiet("src/a.jl" => "import DelaunayTriangulation as DT\nt = DT.$(tri)(nodes)\n")
         @test quiet("src/a.jl" => "for pkg in (:A, :B)\n    @eval import \$pkg\nend\n")   # an interpolated import parses
         sc = "start" * "_calibration"
-        @test rules("src/a.jl" => "using RadiometricCamera: $(sc)\n") == [:R9]
-        @test rules("src/a.jl" => "import RadiometricCamera\nc = RadiometricCamera.$(sc)(g, p)\n") == [:R9]
+        # a stack package: a row of the allow-list (loaded or not), or a loaded package built on Core (its Project.toml
+        # depends on VisualGeometryToolkitCore); a package that is neither is foreign
+        @test rules("src/a.jl" => "using BlobBoards: $(sc)\n") == [:R9]
+        @test rules("src/a.jl" => "import BlobBoards\nc = BlobBoards.$(sc)(g, p)\n") == [:R9]
+        X = Base.get_extension(VisualGeometryToolkitCore, :VisualGeometryToolkitCoreTestExt)
+        @test issubset(X._stack_roots(), X._stack_packages())
+        any(m -> nameof(m) === :RadiometricCamera, Base.loaded_modules_array()) || @test !(:RadiometricCamera in X._stack_packages())
         # a file importing it from a foreign package does not excuse another file
         @test rules("src/a.jl" => "using DelaunayTriangulation: $(tri)\n", "src/b.jl" => "t = $(tri)(x)\n") == [:R9]
     end
@@ -938,10 +943,22 @@ end
     @test isempty(r22("src/a.jl" => "r = solve(RefineProblem(f, u0), LevenbergMarquardt())\n"))
     @test isempty(r22("src/a.jl" => imp * "VgtkCore.locally_optimize!(L, lo::MyLO, p, m, cs, buf, sc) = VgtkCore.locally_optimize!(L, lo.inner, p, m, cs, buf, sc)\n"))
     @test isempty(r22("experiments/lo.jl" => imp * "VgtkCore.score!(ws, sc::MySc, args...) = VgtkCore.score!(ws, sc.inner, args...)\n"))
-    @test isempty(r22("test/contract_tests.jl" => "# R22: contract test — the scoring contract\ns = score!(buf, sc, p, m)\n"))
+    # a marked test of the package's own implementation (its src/ defines the hook it calls)
+    mine = "src/a.jl" => imp * "VgtkCore.score!(ws, sc::MySc, args...) = 0.0\n"
+    @test isempty(r22(mine, "test/contract_tests.jl" => "# R22: contract test — the scoring contract\ns = score!(buf, sc, p, m)\n"))
     @test isempty(r22("test/helper_tests.jl" => "test_scoring_contract(sc, p)\ns = score!(buf, sc, p, m)\n"))
     @test isempty(r22("docs/src/extending.md" => "<!-- R22: contract guide -->\n```julia\nscore!(buf, sc, p, m)\n```\n"))
     @test isempty(r22("accv2026/src/x.jl" => imp * "f(x) = VgtkCore.$(lk)(x)\n"))
+    @test isempty(r22("icra2026/scripts/x.jl" => "s = score!(buf, sc, p, m)\n"))   # every [paper_projects] row (paper_projects())
+    # a paper project is a whole FIRST path component: no prefix, no nested directory of that name
+    @test r22("accv2026x/src/x.jl" => imp * "f(x) = VgtkCore.$(lk)(x)\n") == [("accv2026x/src/x.jl", :R22)]
+    @test r22("src/accv2026/x.jl" => imp * "f(x) = VgtkCore.$(lk)(x)\n") == [("src/accv2026/x.jl", :R22)]
+    # the marker is checked: only under test/, only on a contract test (a runner call, or only hooks the package implements)
+    marked = "# R22: contract test — the scoring contract\ns = score!(buf, sc, p, m)\n"
+    @test r22("test/contract_tests.jl" => marked) == [("test/contract_tests.jl", :R22)]
+    @test r22(mine, "scripts/contract.jl" => marked) == [("scripts/contract.jl", :R22), ("scripts/contract.jl", :R22)]   # the marker, and the call
+    @test r22("test/stale_tests.jl" => "# R22: contract test — the scoring contract\ny = project(cam, X)\n") == [("test/stale_tests.jl", :R22)]   # no hook, no runner
+    @test isempty(r22("test/runner_tests.jl" => "# R22: contract test — the scoring contract\ntest_scoring_contract(sc, p)\ns = score!(buf, sc, p, m)\n"))
     @test isempty(r22("src/a.jl" => "y = project(cam, X)\n"))   # an accessor is no hook
     # Core itself: no R22 finding, and the internal drivers are neither public nor exported
     @test !any(v -> v.rule === :R22, check_naming(pkgdir(VgtkCore)))
@@ -953,4 +970,7 @@ end
         @test isdefined(VgtkCore, n) && !Base.ispublic(VgtkCore, n)
     end
     @test all(g -> g isa Function, VgtkCore.SOLVER_HOOKS) && VgtkCore.score! in VgtkCore.SOLVER_HOOKS
+    # every hook is an extension point: SOLVER_HOOKS ⊆ CONTRACT_GENERICS (the scorer's own `sweep!` is no hook: no other
+    # package adds a method of it)
+    @test isempty([h for h in VgtkCore.SOLVER_HOOKS if !any(c -> c === h, VgtkCore.CONTRACT_GENERICS)])
 end

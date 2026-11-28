@@ -115,9 +115,12 @@ The seed-fallback + timing bracket.
 
 - `opt() -> Union{Nothing, M}` — the bracketed optimizer call (data-in →
   result-out); `nothing` signals bail / no consensus / no model (the refit's
-  record is read inside `opt`). A refit failure is its record, never an
-  exception: only an external refiner, a third-party solver, may throw, and
-  its own `opt` catches it (`refit_imc!`'s external path).
+  record is read inside `opt`: `found_model(r)`, so a budget-capped refit's
+  model counts). A refit failure is its record, never an exception: only an
+  external refiner, a third-party solver, may throw, and its own `opt` catches
+  it (`refit_imc!`'s external path). A NATIVE strategy that throws aborts the
+  evaluation, by design: native strategies report failure through their
+  retcodes, so an exception is a bug and must surface.
 - `score(m::M) -> Float64` — GT scoring of the refined model, NOT timed.
   A non-finite score falls back to `on_fail` (a GT-free decision: the refit
   produced an unusable model).
@@ -212,7 +215,7 @@ end
 
 # The bracketed call: the pair's cache pointed at this seed and algorithm, solved; the model read before the cache's
 # next solve! overwrites what its result aliases. A native local optimization records its failures (no model: its
-# record), so nothing is caught.
+# record), so nothing is caught: a native strategy's throw is a bug and aborts the evaluation.
 function _native_refit_imc(cache, seed, alg, imcf::F, fallback::Float64, lo) where {F}
     opt = () -> (r = solve!(reinit!(cache, seed; alg)); found_model(r) ? r.u : nothing)
     guarded_refit(opt, imcf, fallback)

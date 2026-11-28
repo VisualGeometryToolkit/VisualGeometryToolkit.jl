@@ -14,6 +14,13 @@
         CauchyShape, residual_quality, scoring_workspace, score!, inlier_count, consensus_order, decision_boundary,
         has_decision_boundary, score_bound, test_scoring_contract
 
+    # The workspace the contract allocates for a threshold scorer: `scoring_workspace(scoring, n, d_g)` holds an order of
+    # the n data, at any codimension (moved here from Estimation's inhom_line test: Core's default implementation)
+    for (d_g, n) in ((1, 50), (2, 5))
+        ws = scoring_workspace(MsacScoring(d_g; threshold = 1.5), n, d_g)
+        @test ws isa ThresholdScoringWorkspace && length(ws.order) == n
+    end
+
     # A family of the test's own: the Cauchy cost as a quality, 1 − ρ/τ², which
     # goes below 0 past the threshold and so has no score bound.
     struct CauchyCostScoring{T} <: AbstractThresholdScoring{T}

@@ -449,25 +449,29 @@ end
 # THE TERMINATION RECORD of a FitResult, `{"retcode", "stop_rule", "iterations", "rms", "n"}`: its return code and stop
 # rule by name, its loop count `r.stats.nsteps` (persisted as `iterations`), its RMS and residual count. The one record
 # a kind that stores a fit's outcome embeds, by `body_spec(FitResult)` (kind_spec.jl); the estimate, the metadata and
-# the other work counters are not part of it. A change of its keys is a version step.
+# the other work counters are not part of it. A change of its keys is a version step. A result that reports no
+# residual (a closed form's, `rms` NaN: core-0.14-spec §2) stores `"rms": null` — JSON has no NaN — and reads back NaN;
+# a number is ≥ 0, as every record written before null was allowed holds (they read as before).
 const _RETCODES = instances(VgtkCore.ReturnCode.T)
 const _STOP_RULES = instances(VgtkCore.StopRule)
 const _RETCODE_NAMES = map(c -> String(Symbol(c)), _RETCODES)
 const _STOP_RULE_NAMES = map(r -> String(Symbol(r)), _STOP_RULES)
 const _FIT_RECORD = _CheckedSpec(
     _Obj(:retcode => _Named(in(_RETCODE_NAMES), "a ReturnCode name"), :stop_rule => _Named(in(_STOP_RULE_NAMES), "a StopRule name"),
-         :iterations => _Int(), :rms => _Real(), :n => _Int()),
-    x -> (x[:iterations] >= 0 && x[:n] >= 0 && x[:rms] >= 0) ? nothing : "a fit's iterations, rms and n are ≥ 0";
-    rule = "iterations, rms and n are ≥ 0",
+         :iterations => _Int(), :rms => _OrNull(_Real()), :n => _Int()),
+    x -> (x[:iterations] >= 0 && x[:n] >= 0 && (x[:rms] === nothing || x[:rms] >= 0)) ? nothing :
+        "a fit's iterations, rms and n are ≥ 0 (rms null: none reported)";
+    rule = "iterations, rms and n are ≥ 0; rms is null when the fit reports none (NaN)",
     schema = [Dict("properties" => Dict("iterations" => Dict("minimum" => 0), "n" => Dict("minimum" => 0), "rms" => Dict("minimum" => 0)))],
 )
 JSON.lower(::VgioStyle, r::FitResult) = (retcode = String(Symbol(r.retcode)), stop_rule = String(Symbol(r.stop_rule)),
-                                         iterations = r.stats.nsteps, rms = r.rms, n = r.n)
-# …and back, a `FitResult{Nothing, Nothing}`: `stats` is `SolveStats(; nsteps = iterations)` (the other counters `0`).
+                                         iterations = r.stats.nsteps, rms = isnan(r.rms) ? nothing : r.rms, n = r.n)
+# …and back, a `FitResult{Nothing, Nothing}`: `stats` is `SolveStats(; nsteps = iterations)` (the other counters `0`),
+# a null `rms` NaN.
 JSON.lift(::VgioStyle, ::Type{<:FitResult}, x::Record) =
     FitResult(nothing, _named_instance(_RETCODES, _RETCODE_NAMES, x.retcode::String, "ReturnCode"),
               _named_instance(_STOP_RULES, _STOP_RULE_NAMES, x.stop_rule::String, "StopRule"),
-              SolveStats(; nsteps = x.iterations::Integer), x.rms::Real, x.n::Integer, nothing)
+              SolveStats(; nsteps = x.iterations::Integer), x.rms === nothing ? NaN : x.rms::Real, x.n::Integer, nothing)
 
 # THE stored-format reader of a termination written before FitResult carried a record: the legacy spelling a record of
 # Core ≤ 0.13 stores (a session's `"retcode": "converged"`), its row of Core 0.13's one table, verbatim. `nothing` in

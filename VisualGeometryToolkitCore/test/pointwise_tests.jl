@@ -219,22 +219,27 @@ end
     import KernelAbstractions as KA
     import VisualGeometryToolkitCore
     using VisualGeometryToolkitCore: pointwise!, pointwise_kernel, device_resident_threads, OnBackend
-    struct Affine{A, B}      # splattable: its fields reach the kernel as arguments
+    struct Affine{A, B}      # splattable: on a device its fields reach the kernel as arguments
         a::A
         b::B
     end
     (f::Affine)(x) = f.a * x + f.b
-    struct VecAffine         # not splattable (a Vector field): given whole
+    struct VecAffine         # not splattable (a Vector field): given whole on a device
         w::Vector{Float64}
     end
     (f::VecAffine)(x) = f.w[1] * x + f.w[2]
     x = collect(range(-2.0, 3.0; length = 1001))
+    launch(k, a, n) = k(a...; ndrange = n)
+    launch_allocations(k, a, n) = @allocations launch(k, a, n)
     for f in (Affine(1.5, -0.25), VecAffine([1.5, -0.25]))
         y = pointwise!(f, similar(x), x)
-        k, a, n = pointwise_kernel(f, similar(x), x)
+        out = similar(x)
+        k, a, n = pointwise_kernel(f, out, x)
         @test k isa KA.Kernel && n == size(x)
         k(a...; ndrange = n)
-        @test a[1] == y && a[1] == f.(x)                    # the same bits as pointwise! and the per-point map
+        @test out == y && out == f.(x)                      # the same bits as pointwise! and the per-point map
+        launch_allocations(k, a, n)
+        @test launch_allocations(k, a, n) == 0              # the CPU launch takes one job tuple: nothing boxed
         @test device_resident_threads(k, a...; ndrange = n) == Threads.nthreads()
     end
     @test_throws DimensionMismatch pointwise_kernel(Affine(1.0, 0.0), zeros(3), zeros(4))

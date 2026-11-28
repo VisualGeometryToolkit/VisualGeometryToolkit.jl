@@ -28,6 +28,12 @@ docs/design/core-0.14-spec.md in the monorepo). Numerics are unchanged: the gold
   `DivisionCameraFit`'s legs re-seed one cache (the first at the median residual, an audited leg refreshed at the
   audited guess, a continued leg on the posterior the last run left), its verbose trace the cache's `trace`.
   Bit-identical (the golden records in both modes).
+### Reuse: a cached camera-regression refine allocates nothing (lead's ruling R6, 2026-11-28)
+- The camera-regression refine's per-sample errors and their norms (`metadata.residuals`) are its workspace's buffers
+  (the chart problem's `chart_workspace`), so `solve!(reinit!(c, guess))` allocates nothing (bench014 `camreg_kb4`
+  28 → 0 allocations); the result's `residuals` alias them until the cache's next solve. The edge-band maximum is reduced
+  without an intermediate array, and a physical K's symmetry residual (NaN) maps no offsets (the same values). It reads Core's `stationary` as the
+  value it now is.
 
 ### Conformance hygiene
 - The relative-pose bundle reads Core's LM record as `metadata.objective` (was `metadata.cost`, Core 0.14's rename).

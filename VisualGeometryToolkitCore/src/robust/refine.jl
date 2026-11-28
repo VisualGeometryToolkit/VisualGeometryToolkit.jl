@@ -305,8 +305,10 @@ positive width; a zero (or NaN) width gives 0/0 = NaN (the strategies refuse suc
 THE loss weights of a robust refine (the chart refines and the bundles) from the squared residual norms `sq`:
 [`normalized_loss_weight`](@ref) at the squared width `c²`, and a weight below `eps` an exact 0 (out of the support).
 """
-loss_weights(shape, c², sq) =
-    [(x = Float64(normalized_loss_weight(shape, Float64(s), Float64(c²))); x < eps(Float64) ? 0.0 : x) for s in sq]
+loss_weights(shape, c², sq) = _loss_weights!(Vector{Float64}(undef, length(sq)), shape, c², sq)
+# … into `w`, one entry per squared norm (a cached refine's kept buffer).
+_loss_weights!(w::Vector{Float64}, shape, c², sq) =
+    map!(s -> (x = Float64(normalized_loss_weight(shape, Float64(s), Float64(c²))); x < eps(Float64) ? 0.0 : x), w, sq)
 
 """
     weighted_support(w, sq) -> (n, Σw, Σw·sq)
@@ -447,12 +449,31 @@ _refine_spec(f, alg::LevenbergMarquardt, d::Integer; scale, width, caller::Abstr
     bundle_loss(_resolved_strategy(f, alg.optimization_strategy); scale, width, codimension = d, caller)
 # A cache's `reinit!` with a new algorithm configuration or scale input (any of them given): the refine re-parsed by
 # `parse(f, alg; scale, width)` (the cache's parse), `alg` defaulting to the cache's own strategy and damping; `nothing`
-# when none is given (the kept parse stands).
-@inline _respec(parse::P, f, strategy, damping, ::Nothing, ::Nothing, ::Nothing) where {P} = nothing
-@inline function _respec(parse::P, f, strategy, damping, alg, scale, width) where {P}
-    a = something(alg, LevenbergMarquardt(strategy, damping, NativeSolver()))
+# when none is given (the kept parse `kept` stands). A new algorithm of a robust cache with neither `scale` nor `width`
+# keeps the cache's scale input (`_kept_scale_spec`); either given re-parses as given.
+@inline _respec(parse::P, f, kept, damping, ::Nothing, ::Nothing, ::Nothing) where {P} = nothing
+@inline function _respec(parse::P, f, kept, damping, alg, scale, width) where {P}
+    a = something(alg, LevenbergMarquardt(kept.strategy, damping, NativeSolver()))
+    kept.input === nothing || scale !== nothing || width !== nothing || return _kept_scale_spec(f, a, kept), a.damping
     return parse(f, a; scale, width), a.damping
 end
+# The robust refine of the new algorithm `a` at the kept parse's scale input, as if it were restated: a scale (given or
+# an upstream result's) deployed by the new strategy (its efficiency constant at the problem's codimension), a width
+# under the same shape as the kept loss runs (its squared width unchanged), under another shape as the absolute width
+# it was. A new algorithm of plain least squares changes the kind of scale input: refused (restate the refine in a new
+# cache; a robust strategy of another type is refused by the cache's types, its caller's check).
+function _kept_scale_spec(f, a::LevenbergMarquardt, kept)
+    lo = _resolved_strategy(f, a.optimization_strategy)
+    lo === nothing && throw(ArgumentError(string("reinit!: the new algorithm is plain least squares, the cache's refine ",
+        "is robust (", lo_label(kept.strategy), "): init a new cache")))
+    input = kept.input
+    !isnan(input.width) && lo isa Triggs && kept.loss.value isa strategy_loss(lo) && return _deployed_refine(lo, nothing, kept.loss)
+    strategy = _refine_strategy(lo)::Triggs   # a robust refine's one strategy (an Irls, any other, refused there)
+    return (; strategy, input, loss = _refine_loss(strategy, input, codimension(f)))
+end
+# A chart or row cache's parse of the new configuration, of the cache's own spec type `S` (fixed at `init`), refused otherwise.
+_kept_spec_type(::Type{S}, spec) where {S} = spec isa S ? spec : throw(ArgumentError(string("reinit!: the new strategy or ",
+    "scale input parses to another loss type than the cache's: init a new cache")))
 
 """
     recorded_scale(input) -> Float64
@@ -521,7 +542,9 @@ any setting the solve does not take; a seeded local optimization's `p = (; exten
 
 The one-shot solve runs the cache on the task's kept chart workspace (a repeated solve rebuilds no NLLSsolver problem);
 `init(RefineProblem(f, u0), LevenbergMarquardt(…); stops, scale | width, weights, callback, summary)` gives the cache a
-workspace of its own (`reinit!(c, u0′; f, stops, weights)` re-points it). `summary = nothing` (the default is
+workspace of its own (`reinit!(c, u0′; f, stops, weights)` re-points it), and a warm `solve!(reinit!(c, u0′))` allocates
+nothing: its result's `resid` and `metadata.weights` (a robust strategy's) are the cache's own buffers, which they
+alias until the cache's next `solve!` (spec §2; copy them to keep them). `summary = nothing` (the default is
 `CodimensionRows()`, the refine above) is a LOCAL OPTIMIZATION's refit: under least squares the chart
 [`refit_chart`](@ref)`(f, θ, weights)` (`nothing`: the refit declines, `u = nothing`, `(InitialFailure, NoRule)`) and
 ONE chart LM on [`refit_rows`](@ref); under a `Triggs{K}` strategy ONE robustified chart LM on the refine's own
@@ -544,26 +567,27 @@ __init(prob::RefineProblem{<:AbstractConstraintProblem, <:Any, NullParameters}, 
         kwargs...) = _chart_refine_cache(prob, alg, false; kwargs...)
 
 
-function _refine_pipeline(f, spec::NamedTuple, θ₀, stops::LmStops, damping::LmDamping, ews, weights, callback)
+# `r` the result's distances (length `data_size(f)`), `lw` its loss weights' buffer (`nothing` under L2), the cache's.
+function _refine_pipeline(f, spec::NamedTuple, θ₀, stops::LmStops, damping::LmDamping, ews, weights, callback, r, lw)
     L = typeof(spec.strategy)
     M = model_type(f)
     θ = guess_model(f, θ₀)
     θ̂, (code, rule), iters = _refine_run(spec.strategy, f, θ, spec, stops, damping, ews, weights, callback)
     θ̂ = convert(M, θ̂)::M   # the problem's model type on every path (a failed LM returns its seed), so the result is inferred
-    n = data_size(f)
-    r = Vector{Float64}(undef, n)
     mahalanobis_distances!(r, f, θ̂)
     sq = MappedColumn(abs2, r)   # the squared distances, read lazily (no buffer of their own)
-    w = _refine_weights(spec.strategy, spec, sq)
+    w = _refine_weights(spec.strategy, spec, sq, lw)
     support, rms = weighted_support_rms(w, sq)   # n the support, rms weighted
     rs = _mad_scale_norms(; norms = r, codimension = codimension(f))   # the residual norms (mahalanobis_distances!)
     md = RefineMetadata{L}(w, scale_record(spec)..., rs)
     return FitResult(solution_model(f, θ̂, θ₀), code, rule, SolveStats(; nsteps = iters), rms, support, md; resid = r)
 end
 
-# The weights at the estimate from the squared residuals `sq`: the loss's, or L2's lazy all ones.
-_refine_weights(::Nothing, _spec, sq) = unit_weights(Float64, length(sq))
-_refine_weights(lo, spec, sq) = loss_weights(strategy_loss(lo)(), sq_loss_width(spec.loss), sq)
+# The weights at the estimate from the squared residuals `sq`: the loss's (into `buf`, one entry per residual; a new
+# vector by default), or L2's lazy all ones.
+_refine_weights(::Nothing, _spec, sq, _buf = nothing) = unit_weights(Float64, length(sq))
+_refine_weights(lo, spec, sq, buf = Vector{Float64}(undef, length(sq))) =
+    _loss_weights!(buf, strategy_loss(lo)(), sq_loss_width(spec.loss), sq)
 
 # Too few data for a minimal sample: the guess, unrefined, with no residual.
 function _refine_too_few(f, spec::NamedTuple, θ₀, n::Int)
@@ -767,8 +791,9 @@ chart point `u0` (the zero chart, typically). Its author implements the row prot
 [`codimension`](@ref)`(f)` rows, at the solve's `scale` or `width`.
 
 The result's `u` is the solution chart point (an `SVector{N}`), its record the LM's; `metadata = (; objective, stationary)`
-the final objective (the minimized cost) and `stationary()`, a call that runs the chart LM's stationarity postcondition on the plain rows at `u`
-([`is_stationary`](@ref); the chart-problem refine's form); no residual summary (`rms` NaN, `n` 0).
+the final objective (the minimized cost) and `stationary`, a `Bool`: the chart LM's stationarity postcondition on the
+plain rows at `u` ([`is_stationary`](@ref)), computed once at the end of the solve (`false` at a non-finite `u`; the
+chart-problem refine's form); no residual summary (`rms` NaN, `n` 0).
 """
 abstract type AbstractRowProblem{N} end
 
@@ -781,7 +806,7 @@ units or labels) — without being a RANSAC constraint problem: its rows may be 
 state among them. Solved by `solve(RefineProblem(f, u0), LevenbergMarquardt(; damping); stops, callback)`: the chart at
 the guess, ONE chart LM from its origin, the model at the solution; the result assembled by its author's
 [`chart_result`](@ref). A chart of no coordinates (`chart_size` `(rows, Val(0))`: every parameter held) has nothing
-to solve: the model at the guess, `(Success, ClosedForm)`, no step, `objective` the rows' `‖r‖²` there, `stationary()` true.
+to solve: the model at the guess, `(Success, ClosedForm)`, no step, `objective` the rows' `‖r‖²` there, `stationary` true.
 """
 abstract type AbstractChartProblem end
 
@@ -790,9 +815,10 @@ abstract type AbstractChartProblem end
 
 The result of a refine of the chart problem `f` from the guess `u0`, from the chart LM's: `r.u` the refined model (the
 caller's form, [`solution_model`](@ref); the guess when the solve went non-finite, `(Failure, NonFinite)`), `r`'s record
-and `stats.nsteps` the LM's, and `r.metadata = (; objective, chart, x, rows, stationary)`: the final `‖r‖²` (the minimized objective), the chart and
-its solution point `x`, the row state the LM descended, and `stationary()`, a call that runs the chart LM's
-stationarity postcondition at `x` ([`is_stationary`](@ref)). A contract generic: the default returns `r` with its
+and `stats.nsteps` the LM's, and `r.metadata = (; objective, chart, x, stationary)`: the final `‖r‖²` (the minimized objective), the chart and
+its solution point `x`, and `stationary`, a `Bool`: the chart LM's stationarity
+postcondition at `x` ([`is_stationary`](@ref)), computed once at the end of the solve (`false` at a non-finite `x`).
+A contract generic: the default returns `r` with its
 metadata `(; objective)`; a family returns its own (a residual summary, its validity gate).
 """
 function chart_result end
@@ -820,6 +846,10 @@ mutable struct _ChartRefineCache{F <: AbstractConstraintProblem, U, S, D <: LmDa
     weights::W   # the type `init` was given, fixed (a Union field would box an immutable array: a view)
     const callback::C
     const summary::Y
+    # the summary refine's result buffers, its `resid` and (a robust strategy) its loss weights: the cache's own, built
+    # at its first solve and re-sized to new data — a result aliases them until the cache's next `solve!` (spec §2)
+    resid::Union{Nothing, Vector{Float64}}
+    loss_weights::Union{Nothing, Vector{Float64}}
 end
 function _chart_refine_cache(prob::RefineProblem, alg::LevenbergMarquardt{NativeSolver}, shared::Bool;
         scale = nothing, width = nothing, stops::LmStops = default_stops(prob.f), weights = nothing, callback = nothing,
@@ -831,13 +861,19 @@ function _chart_refine_cache(prob::RefineProblem, alg::LevenbergMarquardt{Native
     spec = _refine_spec(f, alg; scale, width)
     rows, dof = chart_size(f)
     ews = shared ? _lm_workspace(nothing, rows, dof) : _ManifoldLmWorkspace(rows, dof)
-    return _ChartRefineCache(f, prob.u0, spec, stops, alg.damping, ews, weights, callback, summary)
+    return _ChartRefineCache(f, prob.u0, spec, stops, alg.damping, ews, weights, callback, summary, nothing, nothing)
 end
 solve!(c::_ChartRefineCache) = _chart_solve!(c.summary, c)
 function _chart_solve!(::CodimensionRows, c::_ChartRefineCache)
     _too_few(c.f) && return _refine_too_few(c.f, c.spec, c.u0, data_size(c.f))
-    return _refine_pipeline(c.f, c.spec, c.u0, c.stops, c.damping, c.ews, c.weights, c.callback)
+    n = data_size(c.f)
+    resid = c.resid = _sized(c.resid, n)
+    lw = c.spec.strategy === nothing ? nothing : (c.loss_weights = _sized(c.loss_weights, n))   # L2's are lazy ones
+    return _refine_pipeline(c.f, c.spec, c.u0, c.stops, c.damping, c.ews, c.weights, c.callback, resid, lw)
 end
+# A cache's result buffer of length `n`: the kept one, re-sized to it, or (none yet) a new one.
+_sized(::Nothing, n::Int) = Vector{Float64}(undef, n)
+_sized(v::Vector{Float64}, n::Int) = length(v) == n ? v : resize!(v, n)
 # The summary-free refine, a local optimization's refit: the problem's refit chart at the weights (none: declined), ONE
 # chart LM on its refit rows — robustified at the cache's loss under a `Triggs{K}` strategy — and the model at the
 # solution, `nothing` on a non-finite solve (`(Failure, NonFinite)`). No residual sweep: `rms` NaN, `n` 0, no metadata.
@@ -865,8 +901,8 @@ function reinit!(c::_ChartRefineCache, u0 = c.u0; f = c.f, p = NullParameters(),
     rows, dof = chart_size(f)
     rows == length(sqrt_weights(c.ews)) || throw(DimensionMismatch(string("reinit!: the cache holds ",
         length(sqrt_weights(c.ews)), " chart-LM rows, the new problem ", rows, " (init a new cache for data of another size)")))
-    re = _respec(_refine_spec, f, c.spec.strategy, c.damping, alg, scale, width)
-    re === nothing || ((c.spec, c.damping) = re)
+    re = _respec(_refine_spec, f, c.spec, c.damping, alg, scale, width)
+    re === nothing || ((c.spec, c.damping) = (_kept_spec_type(typeof(c.spec), first(re)), last(re)))
     c.f = f; c.u0 = u0; c.stops = stops; c.weights = weights
     return c
 end
@@ -905,8 +941,8 @@ function solve!(c::_RowRefineCache)
     k = _spec_robustifier(c.spec)
     r = k === nothing ? _lmsolve_chart!(c.ews, c.f, c.stops, c.damping; callback = c.callback, u0 = c.u0) :
         _lmsolve_chart!(c.ews, c.f, k, Val(codimension(c.f)), c.stops, c.damping; callback = c.callback, u0 = c.u0)
-    ews, f, x, stops = c.ews, c.f, r.u, c.stops
-    stationary = () -> is_stationary(ews, f, x, stops)   # the chart-problem cache's form: the postcondition on demand
+    # the stationarity postcondition at the solution, a value: run here, on the cache's workspace, before the next solve
+    stationary = _stationary_at(c.ews, c.f, r.u, c.stops)
     return FitResult(r.u, r.retcode, r.stop_rule, r.stats, r.rms, r.n, (; objective = r.metadata.objective, stationary))
 end
 function reinit!(c::_RowRefineCache{F, N}, u0 = c.u0; f = c.f, p = NullParameters(), stops::LmStops = c.stops,
@@ -914,8 +950,8 @@ function reinit!(c::_RowRefineCache{F, N}, u0 = c.u0; f = c.f, p = NullParameter
     p isa NullParameters || throw(ArgumentError("reinit!: a LevenbergMarquardt refine reads no context `p`"))
     f === c.f || _check_kept_chart(c.ews, chart_size(f)...)   # new data: their chart must be the kept workspace's
     u = SVector{N, Float64}(u0)
-    re = _respec(_row_spec, f, c.spec.strategy, c.damping, alg, scale, width)
-    re === nothing || ((c.spec, c.damping) = re)
+    re = _respec(_row_spec, f, c.spec, c.damping, alg, scale, width)
+    re === nothing || ((c.spec, c.damping) = (_kept_spec_type(typeof(c.spec), first(re)), last(re)))
     c.f = f; c.u0 = u; c.stops = stops
     return c
 end
@@ -957,8 +993,7 @@ function solve!(c::_ChartProblemCache)
     return _chart_problem_solve(c, θ, model_chart(c.f, θ, c.cws))
 end
 # A function barrier at the chart: a family may decide its chart's type at run time (the camera regression's, by its
-# moving parameters), so the solve at it runs specialized on it — the record's NamedTuple and its `stationary` closure
-# typed at compile time, none built per call.
+# moving parameters), so the solve at it runs specialized on it — the record's NamedTuple typed at compile time.
 function _chart_problem_solve(c::_ChartProblemCache, θ, ch)
     f, ews, stops = c.f, c.ews, c.stops
     fill!(sqrt_weights(ews), 1.0)
@@ -968,9 +1003,9 @@ function _chart_problem_solve(c::_ChartProblemCache, θ, ch)
     finite = !any(isnan, x)
     model = finite ? chart_model(f, recenter(ch, x)) : θ
     code, rule = finite ? (r.retcode, r.stop_rule) : (ReturnCode.Failure, NonFinite)
-    stationary = _chart_problem_stationary(ews, lm, x, stops)
+    stationary = _stationary_at(ews, lm, x, stops)
     res = FitResult(solution_model(f, model, c.u0), code, rule, r.stats, NaN, 0,
-                    (; objective = r.metadata.objective, chart = ch, x, rows = lm, stationary))
+                    (; objective = r.metadata.objective, chart = ch, x, stationary))
     return chart_result(f, c.u0, res)
 end
 # The chart LM of a chart problem; a ZERO-dimensional chart (every parameter held: `chart_size` `(rows, Val(0))`) has
@@ -982,20 +1017,24 @@ function _chart_problem_lm(ews::_ManifoldLmWorkspace{0}, lm, _stops, _damping, _
     x = SVector{0, Float64}()
     return closed_form_result(x, 0; metadata = (; objective = 2 * residual_cost!(ews.r, lm, x)))
 end
-_chart_problem_stationary(ews::_ManifoldLmWorkspace, lm, x, stops) = () -> is_stationary(ews, lm, x, stops)
-_chart_problem_stationary(::_ManifoldLmWorkspace{0}, _lm, _x, _stops) = () -> true
+# THE `stationary` of a row or chart-problem refine's result: the chart LM's stationarity postcondition
+# (`is_stationary`) on the rows `lm` at the solution `x`, computed once at the end of the solve (it reads the rows'
+# reduction at `x` into the workspace's buffers); a point with a non-finite coordinate is not stationary, and a chart of no
+# coordinates is (its one point is the solution).
+_stationary_at(ews::_ManifoldLmWorkspace, lm, x, stops) = all(isfinite, x) && is_stationary(ews, lm, x, stops)
+_stationary_at(::_ManifoldLmWorkspace{0}, _lm, _x, _stops) = true
 
 function reinit!(c::_ChartProblemCache, u0 = c.u0; f = c.f, p = NullParameters(), stops::LmStops = c.stops, alg = nothing)
     p isa NullParameters || throw(ArgumentError("reinit!: a LevenbergMarquardt refine reads no context `p`"))
     # every refusal before any field moves: the problem's own workspace follows its data, and the chart of new data
     # must be the cache's (its LM workspace was built at `init`'s; the same data keep their workspace and chart)
-    cws = c.cws
     if f !== c.f
         cws = chart_workspace(f, u0)
         _check_kept_chart(c.ews, chart_size(f, u0, cws)...)
+        c.cws = cws   # stored only when it changes: a store of the kept (immutable) workspace would box it anew
     end
     alg === nothing || (c.damping = alg.damping)
-    c.cws = cws; c.f = f; c.u0 = u0; c.stops = stops
+    c.f = f; c.u0 = u0; c.stops = stops
     return c
 end
 # A cache's `reinit!` keeps its chart LM workspace: the new problem's chart must have its rows and dimension.
@@ -1455,7 +1494,7 @@ function reinit!(c::_BlockRefineCache, u0 = c.u0; f = c.f, p = NullParameters(),
     c.lp === nothing && throw(ArgumentError("reinit!: the cache was built on too few data (no LM): init a new one"))
     alg === nothing || isequal(alg.damping, c.damping) || throw(ArgumentError(string("reinit!: the cache's multi-block LM ",
         "damps by ", repr(c.damping), ", the new algorithm by ", repr(alg.damping), ": init a new cache")))
-    re = _respec(_block_spec, f, c.loss.strategy, c.damping, alg, scale, width)
+    re = _respec(_block_spec, f, c.loss, c.damping, alg, scale, width)
     loss = re === nothing ? c.loss : first(re)
     loss isa fieldtype(typeof(c), :loss) || throw(ArgumentError(string("reinit!: the new strategy or scale input parses ",
         "to another loss type than the cache's: init a new cache")))

@@ -70,6 +70,12 @@ Built.
     `resid` and the metadata field is deleted.
   - A result that computes none (a closed form) has `resid = nothing`. No new residual computation is added: that
     would break the runtime gate.
+- **A cached solve's result aliases the cache's buffers until the cache's next `solve!`** (ruling R6(i), 2026-11-28; the
+  `reinit!` ruling's rule and RANSAC's): its `resid`, its weights and any per-datum array in its metadata (a chart
+  refine's `metadata.weights`, the camera regression's `metadata.residuals`) are the cache's own, so
+  `solve!(reinit!(c, u0))` allocates nothing. A caller that keeps a result across solves copies those arrays. A
+  one-shot `solve` builds them per call: its result is its own. Metadata holds values, never a closure over a
+  workspace (a row or chart refine's `stationary` is a `Bool` computed at the end of the solve).
 - **Closed forms return a `FitResult`** (`closed_form_result`, `src/geometry/solvers/closed_forms.jl`):
   - success: `(Success, ClosedForm)`, `n` the data used, `rms` NaN;
   - degenerate (no solution): `(InitialFailure, NoRule)`, `n = 0` — the retcode is the no-solution signal, read by
@@ -1390,3 +1396,29 @@ These are done in Core 0.14, each with its own commit:
   - `fixed_variables` should see `stated`; a bracketed root-finding problem; `recorded_scale(::FitResult)`;
   - a pkgimage-safe typed task buffer (`promote_op` is not folded at precompile);
   - upstream: NLLSsolver's `Int`-flag `computeresjac` path has no `updatevars` method (a MethodError).
+- 2026-11-28 (reuse helper, lead's rulings R6, R12): zero allocations on every benchmarked cached reuse
+  (`solve!(reinit!(c, u0))`, bench014/new.jl, pkgimage code, one thread; allocations/bytes before → after):
+  `refine_l2` 4/2080 → 0/0, `refine_triggs` 6/3120 → 0/0, `relpose_N100` 3/112 → 0/0, `relpose_N1000` 3/224 → 0/0,
+  `camreg_kb4` 28/7216 → 0/0; `lo_ransac`, `lo_irls_msac`, `lo_irls_stu` stay 0/0 (a `reinit!(c; rng = StableRNG(1))`
+  is the caller's one rng allocation, 1/32: `Random.seed!` the kept rng to reuse it); every one `@inferred`. The
+  bundles `cp_*`/`rw_*` stay the recorded 0.14.x follow-up (the Dual redesign). One-shot allocations per batch fall or
+  stay (`refine_l2` 99 → 91, `refine_triggs` 115 → 107, `relpose_*` 11 → 8, `camreg_kb4` 95 → 73, `cp_*`/`rw_*` −3; the
+  rest unchanged), the batch fingerprints identical. How:
+  - R6(i), spec §2: a chart refine cache owns its result's `resid` and loss-weight buffers; the camera regression's
+    workspace owns its per-sample errors and their norms (`metadata.residuals`).
+  - The median of norms (`MedianNormScale`, the refine's residual scale) selects on the task's scratch: Base's
+    `partialsort!` with its `scratch` keyword (`Statistics.median!` allocates two arrays per call).
+  - R6(iii): the multi-block LM over every variable hands `optimize!` its kept `free` mask instead of `nothing`
+    (NLLSsolver's `convertunfixed(nothing)` is a new `trues` per call) — Core-side, on the registered NLLSsolver 5.3.4
+    (RELEASING.md: no tracked file names the fork). The upstream change (a cached `optimize!`'s `nothing` reads the
+    cache's own mask) is prepared on the fork's branch `perf/cached-every-unfixed`, for a pull request.
+  - `pointwise!`'s CPU launch takes one job tuple (`_launch_rows!`'s reason: KernelAbstractions' vararg kernel call,
+    widened at several arguments, boxed each of them, ≈0.5 KB a launch); a device launch keeps the functor as its
+    fields. A chart-problem cache's `reinit!` no longer re-stores its kept (immutable) workspace, which boxed it.
+  - Design ruling: `stationary` is a value computed at the end of the solve, not a closure over the task-shared
+    workspace. Readers: Estimation's camera regression (`_regress_lens`, its `chart_result`), adopted; Core's tests; no
+    downstream reader (RC, BB, PS, LODR, RSDR, CaliBlobs). Lead's follow-up: the chart-problem metadata drops `rows` (no reader; it aliased the workspace past the next solve).
+  - R12: `reinit!(c; alg)` of a robust chart, row or block refine cache restating neither `scale` nor `width` keeps the
+    kept scale input (`_kept_scale_spec`: a scale re-deployed by the new strategy, a width under the same shape as the
+    kept loss runs it); plain least squares or another loss type is an `ArgumentError` before anything moves.
+  Bits `===` in both golden replay modes.

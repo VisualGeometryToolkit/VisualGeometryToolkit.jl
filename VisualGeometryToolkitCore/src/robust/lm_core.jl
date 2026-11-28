@@ -673,10 +673,13 @@ end
 # cost disagreement, NLLSsolver's bit 10 alone, Core 0.11.1). A stop it fails is
 # `ReturnCode.Stalled`. `nlls_termination` is the one decider: it reads the postcondition (lazily) only where it decides.
 @inline function _lm_run!(p::_LmProblem, stops::LmStops, callback::F, postcondition::G) where {F, G}
-    result = NLLSsolver.optimize!(p.problem, _nlls_options(stops, p.damping), p.unfixed, _RelativeIncrementStop(callback, stops.xtol_rel, p.unfixed), p.cache)
+    result = NLLSsolver.optimize!(p.problem, _nlls_options(stops, p.damping), _nlls_unfixed(p), _RelativeIncrementStop(callback, stops.xtol_rel, p.unfixed), p.cache)
     record = nlls_termination(result, () -> postcondition(_FinalRounding(stops.residual_resolution))::Bool)
     return result, record
 end
+# The unfixed mask handed to `optimize!`: the run's own `free` mask where every variable is free (`unfixed` `nothing`,
+# the same mask NLLSsolver would build: its `nothing` costs a new `trues` per call), else the kept `unfixed`.
+_nlls_unfixed(p::_LmProblem) = p.unfixed === nothing ? p.free : p.unfixed
 
 # THE exact-fit threshold (Core 0.10.4) — of the host LM's success rule and of `_static_lm`'s, one derivation:
 # a residual evaluated from operands of magnitude s carries a rounding error |δr| ≤ c·ε·s, with c = 16: Higham's

@@ -72,3 +72,42 @@
         @test r1.resid != kept && kept == solve(prob, find(2.0); rng = StableRNG(1)).resid
     end
 end
+
+# R12 (lead's ruling 2026-11-28): a robust chart refine cache's `reinit!(c; alg)` that restates neither `scale` nor
+# `width` keeps its scale input — the run of a fresh solve at it, with its record; a change of kind (plain least squares,
+# another loss) is refused before anything moves. A warm reuse allocates nothing, its `resid` the cache's own buffer.
+@testitem "reinit!: a robust chart refine keeps its scale input under a new algorithm (R12)" begin
+    using Test, StaticArrays, StableRNGs
+    using VisualGeometryToolkitCore: solve, init, solve!, reinit!, RefineProblem, LevenbergMarquardt, Triggs, WelschShape,
+        CauchyShape, HomographyMat, noise_scale, scale_source, ScaleNone
+    using VisualGeometryToolkitEstimation: HomographyProblem
+
+    rng = StableRNG(5)
+    H = @SMatrix [1.1 0.02 3.0; -0.01 0.95 -2.0; 1.0e-4 2.0e-5 1.0]
+    src = [SVector(640rand(rng), 480rand(rng)) for _ in 1:60]
+    dst = [(q = H * SVector(p[1], p[2], 1.0); SVector(q[1] / q[3], q[2] / q[3]) .+ 0.3 .* randn(rng, SVector{2})) for p in src]
+    dst[1:10] .= [SVector(640rand(rng), 480rand(rng)) for _ in 1:10]
+    f = HomographyProblem(src .=> dst)
+    H0 = HomographyMat(H)
+    robust(k) = LevenbergMarquardt(; optimization_strategy = Triggs{WelschShape}(; efficiency_constant = k))
+    same(a, b) = a.u == b.u && a.resid == b.resid && a.rms === b.rms && a.n == b.n && a.stats == b.stats &&
+                 scale_source(a) === scale_source(b) && (scale_source(a) === ScaleNone || noise_scale(a) === noise_scale(b))
+
+    c = init(RefineProblem(f, H0), robust(1.5); scale = 0.3)
+    solve!(c)
+    r = solve!(reinit!(c; alg = robust(3.0)))
+    @test same(r, solve(RefineProblem(f, H0), robust(3.0); scale = 0.3))
+    @test_throws ArgumentError reinit!(c; alg = LevenbergMarquardt(; optimization_strategy = nothing))
+    @test_throws ArgumentError reinit!(c; alg = LevenbergMarquardt(; optimization_strategy = Triggs{CauchyShape}(; efficiency_constant = 2.0)))
+    @test same(solve!(c), r)                                     # the refused calls moved nothing
+    # a result aliases the cache's buffers until its next solve!: a warm reuse allocates nothing
+    reuse(c) = solve!(reinit!(c, H0))
+    reuse_allocations(c) = @allocations reuse(c)
+    r1 = reuse(c); reuse_allocations(c)
+    @test reuse_allocations(c) == 0
+    @test reuse(c).resid === r1.resid
+
+    cw = init(RefineProblem(f, H0), LevenbergMarquardt(; optimization_strategy = Triggs{WelschShape}()); width = 1.0)
+    rw = solve!(reinit!(cw; alg = LevenbergMarquardt(; optimization_strategy = Triggs{WelschShape}())))
+    @test same(rw, solve(RefineProblem(f, H0), LevenbergMarquardt(; optimization_strategy = Triggs{WelschShape}()); width = 1.0))
+end

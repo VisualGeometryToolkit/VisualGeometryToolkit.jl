@@ -337,7 +337,7 @@ end
     end
     cs = [SVector{2, Float32}(0.3 * sin(k), 0.5 * cos(k)) for k in 1:64]
     stops = VgtkCore.StaticLmStops(SVector(1.0f0, 1.0f0); acceptance = 1.0f-8)
-    xs = similar(cs); ns = zeros(Int, 64); oks = falses(64)
+    xs = similar(cs); ns = zeros(Int, 64); oks = zeros(Bool, 64)   # a Vector{Bool}: the kernel's groups write concurrently (a BitVector's packed bits race)
     static_lm_rays!(CPU(), 16)(xs, ns, oks, cs, stops; ndrange = 64)
     synchronize(CPU())
     for i in 1:64

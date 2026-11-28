@@ -214,9 +214,10 @@ end
     @test solve!(cf).u == free.u
 end
 
-# A row refine's result carries the stationarity postcondition on demand (G8, the chart-problem refine's form), and a
-# chart problem whose dof depends on its guess sizes its LM from `chart_size(f, u0)` at init (G9).
-@testitem "row and chart refines: `stationary()` on demand; the chart size at the guess" setup = [CircleLmScene] begin
+# A row refine's result carries the stationarity postcondition (G8, the chart-problem refine's form), a value computed at
+# the end of the solve (the lead's ruling, 2026-11-28), and a chart problem whose dof depends on its guess sizes its LM
+# from `chart_size(f, u0)` at init (G9).
+@testitem "row and chart refines: `stationary`, a value; the chart size at the guess; R12" setup = [CircleLmScene] begin
     using Test, LinearAlgebra, StaticArrays
     import VisualGeometryToolkitCore as VgtkCore
     using VisualGeometryToolkitCore: RefineProblem, LevenbergMarquardt, solve, EuclideanManifold
@@ -237,9 +238,13 @@ end
     end
     pts = circle_points()
     r = solve(RefineProblem(_CircleRows(CircleLm(pts)), zero(SVector{3, Float64})), LevenbergMarquardt())
-    @test VgtkCore.successful_retcode(r) && r.metadata.stationary() === true && r.metadata.objective < 1.0e-20
-    @test r.metadata.stationary() === VgtkCore.is_stationary(VgtkCore._ManifoldLmWorkspace(length(pts), Val(3)),
-                                                             _CircleRows(CircleLm(pts)), r.u, VgtkCore.LmStops())
+    @test VgtkCore.successful_retcode(r) && r.metadata.stationary === true && r.metadata.objective < 1.0e-20
+    @test r.metadata.stationary === VgtkCore.is_stationary(VgtkCore._ManifoldLmWorkspace(length(pts), Val(3)),
+                                                           _CircleRows(CircleLm(pts)), r.u, VgtkCore.LmStops())
+    # a value, computed at the end of the solve: a later solve on the task's shared workspace does not move it
+    r_far = solve(RefineProblem(_CircleRows(CircleLm(pts)), SVector(0.4, 0.3, -0.2)), LevenbergMarquardt(); stops = VgtkCore.LmStops(; max_iter = 1))
+    @test r.metadata.stationary === true && r_far.metadata.stationary === VgtkCore.is_stationary(
+        VgtkCore._ManifoldLmWorkspace(length(pts), Val(3)), _CircleRows(CircleLm(pts)), r_far.u, VgtkCore.LmStops(; max_iter = 1))
     # the same circle as a chart problem whose chart is the guess's own size: only `chart_size(f, u0)` is stated
     struct _GuessSized <: VgtkCore.AbstractChartProblem
         pts::Vector{SVector{2, Float64}}
@@ -266,6 +271,25 @@ end
     cc = VgtkCore.init(RefineProblem(_GuessSized(pts), SVector(1.0, -2.0, 3.0)), LevenbergMarquardt(; optimization_strategy = nothing))
     @test_throws DimensionMismatch VgtkCore.reinit!(cc; f = _GuessSized(pts[1:(end - 1)]))
     @test VgtkCore.solve!(cc).u ≈ rc.u
+
+    # R12: a robust row cache's `reinit!(c; alg)` that restates neither `scale` nor `width` keeps its scale input (the
+    # fresh solve's run at it); a change of kind (plain least squares, another loss) is refused before anything moves
+    VgtkCore.codimension(::_CircleRows) = 1
+    T = VgtkCore.Triggs{VgtkCore.WelschShape}
+    robust(k) = LevenbergMarquardt(; optimization_strategy = T(; efficiency_constant = k))
+    po = copy(pts); po[3] = po[3] + SVector(0.8, -0.5)   # one gross outlier
+    u0 = SVector(0.1, 0.1, -0.1)
+    crr = VgtkCore.init(RefineProblem(_CircleRows(CircleLm(po)), u0), robust(1.5); scale = 0.02)
+    VgtkCore.solve!(crr)
+    rr = VgtkCore.solve!(VgtkCore.reinit!(crr; alg = robust(3.0)))
+    @test rr.u == solve(RefineProblem(_CircleRows(CircleLm(po)), u0), robust(3.0); scale = 0.02).u
+    @test_throws ArgumentError VgtkCore.reinit!(crr; alg = LevenbergMarquardt(; optimization_strategy = nothing))
+    @test_throws ArgumentError VgtkCore.reinit!(crr; alg = LevenbergMarquardt(;
+        optimization_strategy = VgtkCore.Triggs{VgtkCore.CauchyShape}(; efficiency_constant = 2.0)))
+    @test VgtkCore.solve!(crr).u == rr.u
+    cwr = VgtkCore.init(RefineProblem(_CircleRows(CircleLm(po)), u0), LevenbergMarquardt(; optimization_strategy = T()); width = 0.05)
+    @test VgtkCore.solve!(VgtkCore.reinit!(cwr; alg = LevenbergMarquardt(; optimization_strategy = T()))).u ==
+          solve(RefineProblem(_CircleRows(CircleLm(po)), u0), LevenbergMarquardt(; optimization_strategy = T()); width = 0.05).u
 end
 
 # A3: the one-shot block refine runs on the task's kept problem of its kind — re-seeded in place on the same structure
@@ -337,6 +361,20 @@ end
     outer = solve(RefineProblem(f, (0.0, 0.0)), plain; callback = cb)
     @test outer.u === solve(RefineProblem(f, (0.0, 0.0)), plain).u
     @test same(inner[], solve!(init(RefineProblem(g, (0.0, 0.0)), plain)))
+    # R12: a robust bundle cache's `reinit!(c; alg)` that restates neither `scale` nor `width` keeps its scale input —
+    # the run of a fresh solve at it; a change of kind (plain least squares, another loss) is refused before anything moves
+    fo = _KLine(line(20, 3)...); fo.y[4] += 3.0   # one gross outlier
+    robust_at(c) = LevenbergMarquardt(; optimization_strategy = Triggs{WelschShape}(; efficiency_constant = c))
+    cb = init(RefineProblem(fo, (0.0, 0.0)), robust_at(1.5); scale = 0.05)
+    solve!(cb)
+    fresh = solve(RefineProblem(fo, (0.0, 0.0)), robust_at(2.5); scale = 0.05)
+    @test same(solve!(VgtkCore.reinit!(cb; alg = robust_at(2.5))), fresh)
+    @test_throws ArgumentError VgtkCore.reinit!(cb; alg = plain)
+    @test_throws ArgumentError VgtkCore.reinit!(cb; alg = LevenbergMarquardt(;
+        optimization_strategy = Triggs{VgtkCore.CauchyShape}(; efficiency_constant = 2.0)))
+    @test same(solve!(VgtkCore.reinit!(cb, (0.0, 0.0))), fresh)   # the refused calls moved nothing (re-seeded: a solve moves the kept variables)
+    cw = init(RefineProblem(fo, (0.0, 0.0)), robust; width = 0.2)
+    @test same(solve!(VgtkCore.reinit!(cw; alg = robust)), solve(RefineProblem(fo, (0.0, 0.0)), robust; width = 0.2))
 end
 
 # C17: the block refine tells the bundle the two vectors NLLSsolver evaluates its blocks at (`prepare_evaluation!`),
@@ -455,7 +493,7 @@ end
               solve!(init(RefineProblem(_HeldCircle(pts), θ), LevenbergMarquardt(; optimization_strategy = nothing))))
         @test r.u === θ && (r.retcode, r.stop_rule) === (ReturnCode.Success, ClosedForm) && r.stats.nsteps == 0
         @test r.metadata.objective ≈ cost rtol = 1.0e-14
-        @test r.metadata.stationary() === true && r.metadata.x === SVector{0, Float64}()
+        @test r.metadata.stationary === true && r.metadata.x === SVector{0, Float64}()
     end
 end
 

@@ -52,9 +52,11 @@ as given (the CPU's allocation-free one-item launch). Every stack kernel is
 instantiated here.
 
 As [`pointwise!`](@ref)'s `exec`, it is that one kernel's launch; without it the
-kernel runs on `get_backend(out)` with the defaults. A functor whose fields are
-each one of its type parameters or an isbits value reaches the kernel as its
-fields, rebuilt on the device: one large argument costs local memory there.
+kernel runs on `get_backend(out)` with the defaults. On a device, a functor whose
+fields are each one of its type parameters or an isbits value reaches the kernel
+as its fields, rebuilt there: one large argument costs local memory there. On
+the CPU backend the launch takes the job `(out, xs, f)` as one argument, so it
+allocates nothing.
 """
 struct OnBackend{B <: KernelAbstractions.Backend, W}
     backend::B
@@ -200,7 +202,17 @@ end
 _field_tuple_expr(n::Integer) = Expr(:tuple, (:(getfield(x, $i)) for i in 1:n)...)
 # The fields of a functor, as a tuple of exactly its field count.
 @generated _fields(x) = _field_tuple_expr(fieldcount(x))
-# The kernel, arguments and ndrange of a pointwise launch: the functor as its fields (`_splattable`), else whole.
+# On the CPU backend the launch takes ONE argument, the job `(out, xs, f)` (`_launch_rows!`'s reason, base/device.jl:
+# KernelAbstractions' vararg kernel call widens a launch of several arguments, which then boxes each of them, ≈ 0.5 KB a
+# launch); a device kernel takes the functor as its fields — its local-memory reason above has no CPU counterpart.
+@kernel function _pointwise_job_kernel!(job)
+    I = @index(Global, Cartesian)
+    out, xs, f = job
+    @inbounds out[I] = f(map(x -> @inbounds(x[I]), xs)...)
+end
+# The kernel, arguments and ndrange of a pointwise launch: on the CPU the job, on a device the functor as its fields
+# (`_splattable`), else whole.
+_pointwise_launch(p::OnBackend{<:KernelAbstractions.CPU}, f, out, xs) = (p(_pointwise_job_kernel!), ((out, xs, f),), size(out))
 _pointwise_launch(p::OnBackend, f::G, out, xs) where {G} = _pointwise_launch(Val(_splattable(G)), p, f, out, xs)
 _pointwise_launch(::Val{true}, p::OnBackend, f::G, out, xs) where {G} =
     (fs = _fields(f); (p(_POINTWISE_FIELDS_KERNELS[length(fs) + 1]), (out, xs, G, fs...), size(out)))

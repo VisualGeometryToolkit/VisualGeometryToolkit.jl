@@ -50,12 +50,38 @@ implementation spec `docs/design/core-0.14-spec.md`. Every removed name below is
   Core's suite scans the monorepo's `ci/` as its own (`project_owner(ci) == "VisualGeometryToolkitCore"`), its golden
   record side (`record.jl`, `record/`: the pre-migration tree's code) excluded, and pins that the replay side never
   includes the record side.
+### Reuse: a cached solve allocates nothing (lead's rulings R6, R12, 2026-11-28)
+- **A cached solve's `FitResult` aliases the cache's own buffers until its next `solve!`** (spec §2, as RANSAC's
+  results and `reinit!` already did): a chart refine's `resid` and `metadata.weights` (a robust strategy's) are its
+  cache's buffers, built at its first solve and re-sized to new data, so `solve!(reinit!(c, u0))` allocates nothing on
+  the warm refines (bench014: `refine_l2` 4 → 0 allocations, `refine_triggs` 6 → 0). The one-shot solve builds them
+  per call, as before. `loss_weights` is computed into the buffer (the same values).
+- **`stationary` is a value** (`Bool`) in the row and chart-problem refines' metadata, the chart LM's stationarity
+  postcondition at the solution computed once at the end of the solve (`false` at a non-finite point; `true` for a
+  chart of no coordinates) — was `stationary()`, a closure over the solving workspace (the task's shared one in a
+  one-shot solve). **Breaking** for a reader that called it: read `r.metadata.stationary`. **Breaking:** the
+  chart-problem refine's metadata drops `rows` (the row state over the solving workspace, stale after its next solve;
+  no reader): `(; objective, chart, x, stationary)`.
+- `MedianNormScale`'s median (and every Core median of norms) runs its selection on the task's scratch: no allocation
+  per call (`partialsort!`'s `scratch`; the same order statistics).
+- A multi-block LM over every variable hands NLLSsolver its kept `free` mask (NLLSsolver's `nothing` built a `trues`
+  per `optimize!`): the relative-pose bundle's warm reuse 3 → 0 allocations.
+- `pointwise!` on the CPU backend launches its kernel with ONE argument, the job `(out, xs, f)` (`_launch_rows!`'s
+  reason: KernelAbstractions' vararg call widens a launch of several arguments and boxes each); a device launch keeps
+  the functor's fields as its arguments. No allocation per CPU launch (was ≈0.5 KB); `pointwise_kernel` returns that
+  launch.
+- A chart-problem cache's `reinit!` keeps its problem workspace without storing it again (a store boxed it anew).
+- **R12:** `reinit!(c; alg)` of a robust (`Triggs{K}`) chart, row or block refine cache that restates neither
+  `scale` nor `width` keeps the cache's scale input — the run of a fresh solve of the new algorithm at it (a scale,
+  given or upstream, deployed by the new strategy; a width as the kept loss runs it). A change of kind is refused
+  before anything moves: plain least squares, or a strategy that parses to another loss type (an `ArgumentError`, also
+  for a chart or row cache, which threw a `MethodError` from the field's conversion).
 
 ### Conformance hygiene (the stack reaches no `Cameras._x` internal)
 - **The LM record's `cost` is `objective`** (decision 9, SciML's name for the minimized value; spec §7): every
   `LevenbergMarquardt` refine's result carries `metadata.objective`, the final `‖r‖²` (`Σ ρ(‖rᵢ‖²)` under a robust
   strategy), where it carried `metadata.cost` — the row and chart refines (`(; objective, stationary)`, `(; objective,
-  chart, x, rows, stationary)`, a chart problem's default `chart_result`), the block refine's record and the kernels'.
+  chart, x, stationary)`, a chart problem's default `chart_result`), the block refine's record and the kernels'.
   A field, not a name: no RETIRED_NAMES row. No stored record holds it (IO's FitResult codec persists the termination
   record only; no golden record carries it), so no version step. `LmIterationState.cost` (a callback's per-iteration
   state) keeps NLLSsolver's name. Bit-identical.

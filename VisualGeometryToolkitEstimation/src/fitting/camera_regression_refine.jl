@@ -90,7 +90,7 @@ _regression_parts(parts::Tuple{Any, Any, Any, Any}) =
 # `reduce_cost(row!, …)`: the stack's one row launch, the same on every backend, the CPU's included): each work item evaluates its samples' 2-D residuals — and, at a linearization, their Jacobian rows,
 # ForwardDiff duals of the chart vector inside the kernel — and sums ‖r‖², Jᵀr and JᵀJ into its column. The columns'
 # sum is the one device reduction after it; only the N × N step is the host's.
-struct _LensRegressionLm{D, TP <: ProductManifold, R, A, Y, B}
+struct _LensRegressionLm{D, TP <: ProductManifold, R, A, Y, B, E}
     device::D
     P::TP
     angle_residual::Bool
@@ -101,18 +101,23 @@ struct _LensRegressionLm{D, TP <: ProductManifold, R, A, Y, B}
     points::Y
     sw::A
     partials::B
+    errors::E   # the per-sample errors' buffer at the solution (`_sample_errors`)
 end
 # The work items of the reduction: enough to fill an accelerator, few enough that their columns sum in one reduction.
 const _REDUCTION_ITEMS = 2048
 _LensRegressionLm(device, P::ProductManifold, angle_residual::Bool, θcap::Float64, M, data::NamedTuple) =
-    _LensRegressionLm(device, P, angle_residual, θcap, M, data.rays, data.angles, data.points, data.sw, data.partials)
-# The samples `pr` on the device (rays, angles, points and their √weights) and the reduction's partial sums for a chart
-# of `N` coordinates: built once per workspace (every reduction overwrites the partial sums it reads).
+    _LensRegressionLm(device, P, angle_residual, θcap, M, data.rays, data.angles, data.points, data.sw, data.partials, data.errors)
+# The samples `pr` on the device (rays, angles, points and their √weights), the reduction's partial sums for a chart
+# of `N` coordinates and the result's buffers — the per-sample errors on the device and their norms on the host: built
+# once per workspace (every reduction overwrites the partial sums it reads, every result the buffers; a result's
+# `residuals` alias them until the workspace's next result).
 function _regression_device_data(device, pr, N::Int)
     up(T, v) = VgtkCore.on_device(T, device, v)
-    W = max(1, min(length(pr.rays), _REDUCTION_ITEMS))
+    n = length(pr.rays)
+    W = max(1, min(n, _REDUCTION_ITEMS))
     return (; rays = up(SVector{3, Float64}, pr.rays), angles = up(Float64, pr.angles), points = up(SVector{2, Float64}, pr.points),
-            sw = up(Float64, sqrt.(pr.w)), partials = VgtkCore.device_zeros(Float64, device, 1 + N + N * N, W))
+            sw = up(Float64, sqrt.(pr.w)), partials = VgtkCore.device_zeros(Float64, device, 1 + N + N * N, W),
+            errors = VgtkCore.device_zeros(SVector{2, Float64}, device, n), norms = Vector{Float64}(undef, n))
 end
 
 # A ray's view angle about ẑ and its azimuth's unit vector (zero on the axis, where the radius is 0). Dual-safe.
@@ -206,10 +211,10 @@ residual_normal_equations!(_, _J, lm::_LensRegressionLm, x::SVector{N, Float64})
 )
 
 # Each sample's round-trip error at the solution `x`, in pixels / fx₀: the forward form, a lift's radius capped at
-# `θcap` (one kernel, the same backend: Core's `pointwise!`), back on the host (a host array is returned as written).
+# `θcap` (one kernel, the same backend: Core's `pointwise!`) into the state's buffer, back on the host (a host buffer is
+# returned as written: the workspace's, which the next call overwrites).
 function _sample_errors(lm::_LensRegressionLm, x, θcap)
-    n = length(lm.rays)
-    out = VgtkCore.device_zeros(SVector{2, Float64}, lm.device, n)
+    out = lm.errors
     P, M, θc = lm.P, lm.M, Float64(θcap)
     pointwise!((r, a, q) -> _pixel_offset(_regression_parts(retract(P, x)), M, r, a, q, θc), out, lm.rays, lm.angles, lm.points)
     return out isa Array ? out : Array(out)
@@ -226,7 +231,7 @@ function _regress_lens(lm::_LensRegressionLm, ::Val{N}, stops::LmStops, damping:
     r = solve(RefineProblem(_LensRows{N}(lm), zero(SVector{N, Float64})), LevenbergMarquardt(; optimization_strategy = nothing, damping);
               stops)
     x = r.u
-    return x, (r.retcode, r.stop_rule), r.stats.nsteps, all(isfinite, x) && r.metadata.stationary()
+    return x, (r.retcode, r.stop_rule), r.stats.nsteps, r.metadata.stationary
 end
 # The regression's rows as a row problem of Core's LevenbergMarquardt refine: the device state's two reductions, one
 # placeholder host row (the rows never reach the host).
@@ -292,7 +297,10 @@ focal rescale is `(ReturnCode.Failure, NonFinite)`, never a throw, and one with 
 guess returned, no LM) is a closed form, `(ReturnCode.Success, ClosedForm)`. The metadata is [`CameraFitMetadata`](@ref): the round trip's errors per sample in
 `residuals` (px), their maximum and edge-band maximum, the result's `rms` their weighted root mean square, and
 `family.stationary`: whether the regression is stationary at the estimate (Core's chart-LM postcondition; Core 0.11.0
-reads a tolerance stop `Success` without it, so a `converged` refine can stop short of the minimum).
+reads a tolerance stop `Success` without it, so a `converged` refine can stop short of the minimum). A cached refine
+(`init(RefineProblem(CameraRegressionProblem(camera, region), guess), LevenbergMarquardt())`, then
+`solve!(reinit!(c, guess′))`) allocates nothing on reuse: its result's `residuals` are the cache's buffer, which they
+alias until the cache's next `solve!` (copy them to keep them).
 
 A `NoncentralSplineModel` source is an `ArgumentError`: not supported yet.
 
@@ -338,6 +346,7 @@ struct _RegressionChart{TP, R, Q, Y, W, G}
     lift::Bool
     region::G
     weight::W
+    norms::Vector{Float64}   # the result's per-sample error norms, the workspace's buffer
 end
 _regression_chart(guess::CameraModel, source::CameraModel, region; kwargs...) =
     _regression_chart(guess, _regression_workspace(guess, source, region; kwargs...))
@@ -382,7 +391,7 @@ function _regression_chart(guess::CameraModel, ws::_RegressionWorkspace)
     # (a guess at the source's own fold, to its rounding, is not capped: 1e-6 rad)
     θcap = L <: LiftLens ? Inf : (t = Float64(view_angle_limit(gl)) - 1.0e-9; t < ws.pr.θ_max - 1.0e-6 ? t : Inf)
     lm = _LensRegressionLm(ws.device, P, L <: LiftLens, θcap, ws.M, ws.data)
-    return _RegressionChart(P, ws.role, ws.K0, ws.M, ws.pr, lm, L <: LiftLens, ws.region, ws.weight)
+    return _RegressionChart(P, ws.role, ws.K0, ws.M, ws.pr, lm, L <: LiftLens, ws.region, ws.weight, ws.data.norms)
 end
 # The chart alone (no samples): the guess's lens family at the moving parameters, the source's K₀ and its offset map.
 function _regression_manifold_of(guess::CameraModel, source::CameraModel, fixed)
@@ -404,9 +413,9 @@ function _regression_result(ch::_RegressionChart, p, record, iters, stationary)
     # a regression that ends non-finite did not converge: its FitResult reports it
     isfinite(fit.s) || (record = (ReturnCode.Failure, NonFinite))
     e = _sample_errors(ch.lm, p, _domain_cap(ch.lift ? LiftLens : Lens, fit.lens, isfinite(fit.s), ch.pr.θ_max))   # (camera_regression.jl)
-    e .*= ch.K0[1, 1]   # in pixels: scaled in place (the host array is the call's own)
+    e .*= ch.K0[1, 1]   # in pixels: scaled in place (the host buffer is the workspace's scratch)
     return _lens_fit_result(ch.role, fit, ch.K0, ch.M, ch.pr, e, ch.region, ch.weight, record, iters;
-                            stationary = stationary && isfinite(fit.s))
+                            stationary = stationary && isfinite(fit.s), residuals = ch.norms)
 end
 # A bounded camera's model is the source, over the part of the region it images (`_imaged_part`).
 _refine_camera_entry(guess::CameraModel, source::BoundedCamera, region; support = VgtkCore.valid_domain(source), kwargs...) =
@@ -437,7 +446,7 @@ chart_model(::CameraRegressionProblem, (ch, x)::Tuple{_RegressionChart, Any}) = 
 function chart_result(::CameraRegressionProblem, _guess, r::FitResult)
     ch, x = r.metadata.chart, r.metadata.x
     tangent_size(ch.P) == 0 && return _regression_result(ch, SVector{0, Float64}(), (ReturnCode.Success, ClosedForm), 0, true)
-    return _regression_result(ch, x, (r.retcode, r.stop_rule), r.stats.nsteps, all(isfinite, x) && r.metadata.stationary())
+    return _regression_result(ch, x, (r.retcode, r.stop_rule), r.stats.nsteps, r.metadata.stationary)
 end
 default_optimization_strategy(::CameraRegressionProblem) = nothing   # a camera-from-camera regression has no outliers: L2
 default_stops(::CameraRegressionProblem) = _CAMERA_REGRESSION_STOPS

@@ -588,14 +588,26 @@ __solve(prob::EstimationProblem{NoiseScale, <:AbstractVector{<:Real}, <:NamedTup
 # own inner loops); another package states the norms through the front end, `EstimationProblem(NoiseScale, norms,
 # (; codimension))`.
 _mad_scale_norms(; norms, codimension::Integer) = _median_norm(norms) / sqrt(Distributions.quantile(Distributions.Chisq(codimension), 0.5))
-# The median of the norms: a float vector's on the task's one scratch vector of its element type (`median!` on a copy,
-# as `median` itself computes it, the copy not allocated per call); any other collection's by `median`.
+# The median of the norms: a float vector's on the task's two scratch vectors of its element type (the copy, and the
+# selection's own scratch), neither allocated per call; any other collection's by `median`.
 _median_norm(norms) = Statistics.median(norms)
 function _median_norm(norms::AbstractVector{T}) where {T <: AbstractFloat}
-    scratch = task_buffers(Vector{T}, () -> T[], (:vgc_median_norms,))
-    length(scratch) == length(norms) || resize!(scratch, length(norms))
-    copyto!(scratch, norms)
-    return Statistics.median!(scratch)
+    buf, scratch = task_buffers(NTuple{2, Vector{T}}, () -> (T[], T[]), (:vgc_median_norms,))
+    length(buf) == length(norms) || resize!(buf, length(norms))
+    copyto!(buf, norms)
+    return _median!(buf, scratch)
+end
+# `Statistics.median!(v)` — the same NaN rule and the same order statistics by the same `partialsort!` — with the
+# selection's scratch given (`partialsort!`'s `scratch`, reinterpreted to the unsigned keys it sorts), which
+# `median!` allocates per call (2 arrays of `length(v)`).
+function _median!(v::AbstractVector{T}, scratch::Vector{T}) where {T <: AbstractFloat}
+    isempty(v) && throw(ArgumentError("median of an empty array is undefined, $(repr(v))"))
+    nanix = findfirst(isnan, v)
+    nanix === nothing || return v[nanix]
+    mid = div(firstindex(v) + lastindex(v), 2)
+    isodd(length(v)) && return Statistics.middle(partialsort!(v, mid; scratch))
+    m = partialsort!(v, mid:(mid + 1); scratch)
+    return Statistics.middle(m[1], m[2])
 end
 
 # =============================================================================

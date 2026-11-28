@@ -612,24 +612,26 @@ _fit_camera(::Type{L}, source::NoncentralSplineModel, region; kwargs...) where {
 # skew scaled by `s`, `fy` by `s·a`, the principal point moved by K₀₂·δ (none for a physical K; the structural entries
 # written exactly: K₀ · diag(s, s, 1) made 0·Inf = NaN in row 3 for a non-finite s, which the structure check refuses)
 # — and its metadata from the round trip's errors `e` per sample (px): their weighted rms, maximum and edge-band
-# maximum, their norms per sample.
+# maximum, their norms per sample (into `residuals`, one entry per sample: a refine cache's kept buffer, which the result
+# aliases until the cache's next solve; a new vector by default).
 function _lens_fit_result(role, fit, K0, M, pr, e, region, weight, (code, rule)::Tuple{ReturnCode.T, StopRule}, iters;
-                          stationary::Union{Bool, Nothing} = nothing)
+                          stationary::Union{Bool, Nothing} = nothing, residuals::Vector{Float64} = Vector{Float64}(undef, length(e)))
     s, a, δ = fit.s, fit.a, fit.δ
     m = K0[1, 1] * (M * δ)
     Kb = CameraCalibrationMat(SMatrix{3, 3, Float64}(K0[1, 1] * s, 0, 0, K0[1, 2] * s, K0[2, 2] * s * a, 0, K0[1, 3] + m[1], K0[2, 3] + m[2], 1); check = false)
     out = CameraModel(LogicalIntrinsics(Kb), fit.lens)
     w = pr.w
     rms_px = sqrt(sum(i -> w[i] * sum(abs2, e[i]), eachindex(e)) / max(sum(w), eps()))
-    residuals = map(norm, e)
-    edge = pr.rA .>= pr.r_edge - _EDGE_BAND_PX / K0[1, 1]
+    map!(norm, residuals, e)
+    r_edge = pr.r_edge - _EDGE_BAND_PX / K0[1, 1]   # the edge band: the samples at a source radius r_edge − band or more
+    edge_max = maximum(residuals[i] for i in eachindex(residuals, pr.rA) if pr.rA[i] >= r_edge)
     return FitResult(
         out, code, rule, SolveStats(; nsteps = iters), rms_px, length(pr.rays),
         CameraFitMetadata(
-            region, weight, maximum(residuals), maximum(residuals[edge]),
+            region, weight, maximum(residuals), edge_max,
             stationary === nothing ? (; focal_scale = s, aspect = a, θ_max = float(pr.θ_max), pr.θ_source) :
                 (; focal_scale = s, aspect = a, θ_max = float(pr.θ_max), pr.θ_source, stationary),
-            _source_to_fitted(fit.R), _symmetry_residual(role, e, map(y -> M * (y - δ), pr.points), w), residuals,
+            _source_to_fitted(fit.R), _symmetry_residual(role, e, M, δ, pr.points, w), residuals,
         )
     )
 end
@@ -854,9 +856,11 @@ _source_to_fitted(R::SMatrix{3, 3, Float64}) =
 # The symmetry residual of a fit (px): the root mean square of the round trip's AZIMUTHAL component about the fitted
 # principal point — the misfit no radially symmetric camera about the fitted axis represents (a radial misfit is the
 # family's own). A physical K's samples are its radial profile, which has no azimuth: not measured, NaN.
-# `offsets` are the samples' pixel offsets from the fitted principal point, in units of fx₀ (their direction is what is read).
-_symmetry_residual(::VgtkCore.Cameras.FreeIntrinsics, e, offsets, w) = NaN
-function _symmetry_residual(::VgtkCore.Cameras.GaugeIntrinsics, e, offsets, w)
+# A sample's offset from the fitted principal point is `M * (points[i] - δ)`, in units of fx₀ (its direction is what is read);
+# a physical K's residual reads none of them (NaN), so none is mapped.
+_symmetry_residual(::VgtkCore.Cameras.FreeIntrinsics, e, M, δ, points, w) = NaN
+function _symmetry_residual(::VgtkCore.Cameras.GaugeIntrinsics, e, M, δ, points, w)
+    offsets = map(y -> M * (y - δ), points)   # each sample's offset from the fitted principal point (as mapped: its bits)
     a = map(eachindex(e)) do i
         v = offsets[i]
         n = norm(v)

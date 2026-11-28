@@ -59,7 +59,7 @@ lo = solve(RefineProblem(f, θ₀), LocalOptimization(Irls{TLSShape}(); scoring)
 
 - **Finds** are `Ransac(; scoring, local_optimization_strategy, config, score_guard, on_improvement, on_hypothesis)`
   on a family problem (`estimators/ransac/solve.jl`); each keyword defaults to
-  `ClassDefault()`, its problem class's `[pipelines.<class>]` table.
+  `ClassDefault()`, its problem class's `[<problem>.ransac]` table.
 - **Refines** of a family problem are Core's `LevenbergMarquardt`: the problems
   implement Core's chart contract (`model_chart`, `chart_rows`, `chart_model`,
   `chart_size`, `default_optimization_strategy`, `default_stops`); the bundles
@@ -71,8 +71,9 @@ lo = solve(RefineProblem(f, θ₀), LocalOptimization(Irls{TLSShape}(); scoring)
   `EuclideanMap{3}`, `LinearModel`, `RobotWorldHandEyeCalibration`),
   `RotationAveraging`, `FilteredRotationAveraging`, `ResidualMixture`,
   `RadialCameraFit`, `DivisionCameraFit`, `CameraRegression`, `PSpline`,
-  `ForwardSpline`, `OpticalAxis`, `SimFitPP`, `PooledScale`, `GeneralizedCrossValidation`,
-  `ConsensusScale`.
+  `ForwardSpline`, `OpticalAxis`, `SimFitPP`, `PooledScale`, `GeneralizedCrossValidation`.
+  The consensus noise scale is VisualGeometryToolkitCore's: `solve(EstimationProblem(SquaredScale,
+  residuals, (; order, inlier_count, model_dof, codimension)), ConsensusScale(scoring))`.
 - **Results** are read by field (`r.u`, `r.retcode`, `r.stop_rule`,
   `r.stats.nsteps`, `r.resid`, `r.rms`, `r.n`, `r.metadata.…`); a cross-type
   quantity by its Core function (`inlier_mask`, `weights`, `noise_scale`,
@@ -86,18 +87,18 @@ lo = solve(RefineProblem(f, θ₀), LocalOptimization(Irls{TLSShape}(); scoring)
 
 `configs/default.toml` is the config of record: `RansacConfig()`, every core
 local-optimization strategy's keyword defaults, every problem class's
-`[pipelines.<class>]` find defaults (`scoring` — MSAC at a `threshold`: a
+`[<problem>.ransac]` find defaults (`scoring` — MSAC at a `threshold`: a
 per-class convention, not a tuned value — and `local_optimization_strategy`),
-every `[refine.<class>]` and block problem's refine defaults, and the fits'
-tables (`[division_camera_fit]`, `[robot_world_hand_eye]`, `[rotation_averaging]`,
-`[reweighted_least_squares.*]`, `[camera_poses_problem]`,
-`[camera_regression_problem]`, `[simfitpp]`, …) all READ that file. There is no
+every `[<problem>.levenberg_marquardt]` and block problem's refine defaults, and the fits'
+tables (`[division_camera_fit]`, `[hand_eye_problem]`, `[rotation_averaging]`,
+`[reweighted_least_squares.*]` (e.g. `[reweighted_least_squares.robot_world_hand_eye_calibration]`), `[camera_poses_problem]`,
+`[camera_regression_problem]`, `[sim_fit_pp]`, …) all READ that file. There is no
 second set of Julia literals — `src/config_defaults.jl` parses it at precompile
 time (`include_dependency`, so an edit forces a recompile; restart a Revise
 session to see one) and exposes `_dflt(table, key)`, which every default
 expression calls. A default that is not in the file throws BY DESIGN.
-The file states `config_version = 2`; `ESTIMATION_CONFIG_VERSIONS` (Core's `ConfigVersions`) reads a stored
-version-1 file (0.12's table names) at version 2 through `migrate_config`. A table rename is a new
+The file states `config_version = 3`; `ESTIMATION_CONFIG_VERSIONS` (Core's `ConfigVersions`) reads a stored
+version-1 (0.12) or version-2 (0.13) file at version 3 through `migrate_config`. A table rename is a new
 version: a `ConfigMigration` appended there, never a silent rename.
 
 - **Override one value:** a field of the algorithm —
@@ -138,7 +139,7 @@ VisualGeometryToolkitCore's scoring and local-optimization contracts, the RANSAC
 problems of the stack, and the fits built on them. The core local optimizations
 `Irls{K}` and `Triggs{K}` are VisualGeometryToolkitCore's (`nothing` is no local
 optimization). Out of the box `Ransac()` runs its problem class's scorer
-(`[pipelines.<class>] scoring`: VGC's MSAC) with `Irls{TLSShape}` following the
+(`[<problem>.ransac] scoring`: VGC's MSAC) with `Irls{TLSShape}` following the
 scorer's threshold; per-class thresholds are conventions (H/F/radial 3 px,
 E 1 px, PnP 8 px, hand-eye 0.01·L). Paper scorers (VisualGeometryToolkitCore's
 `StudentTUniformScoring`) and strategies (LocalOptimizationDoneRight's `HQ`,

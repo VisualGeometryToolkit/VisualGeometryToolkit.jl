@@ -64,8 +64,8 @@ It owns the CONTRACTS of the composable RANSAC (`src/robust/`): the constraint-p
 
 The minimal-solver kernels (P3P, homography, fundamental/essential) are not in
 Cameras: they live in `src/geometry/solvers/`, direct includes of the main
-module. Cameras holds only camera-level wrappers over them (`p3p(model, correspondences)`,
-`sample_p3p`) and the radial calibration solver `radial_camera_5pt`.
+module. Cameras holds only camera-level wrappers over them (`P3P`'s camera form,
+`solve(MinimalProblem(Extrinsics3, cs, 1:3, model), P3P())`, and `sample_p3p`) and the radial calibration solver `radial_camera_5pt`.
 
 **Transforms** (`src/geometry/transforms/`) are NOT a submodule due to dependency ordering:
 - `matrices.jl` → defines `HomographyMat` (dense algebra) and the `AbstractMatrixMap` parent

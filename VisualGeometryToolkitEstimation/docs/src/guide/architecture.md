@@ -81,7 +81,7 @@ RansacWorkspace{K, M, T, W, L}             built once, reused across trials and 
 ├── buf::ScoreBuffers{T, W}                residuals, per-point scores, consensus mask,
 │                                          the scorer's workspace W, a freshness epoch
 ├── lo_ws::L                               lo_workspace(P, T, lo, n): for the core strategies a
-│                                          LoBuffers (refit_workspace(P, n) + posterior buffers)
+│                                          LoBuffers (refit_workspace(P, n) + kept BCD caches)  
 └── best_* / sample_indices                the incumbent (model, residuals, scores, mask, order)
 ```
 
@@ -180,8 +180,9 @@ of `public`-declared interface methods: `init_state!`, `update_model!`,
 `(ReturnCode.T, StopRule)` termination record, `CONTINUE` while the run goes on),
 `block_coordinate_result(state, method, problem, θ, code, final_iter, rule)`. The
 loop runs as `solve(RefineProblem(problem, θ₀), BlockCoordinateDescent(method;
-likelihood); stops = StopAfterIteration(max_iter))` (a seeded state is the
-problem's context, and the loop runs on it without `init_state!`); it dispatches
+likelihood); stops = StopAfterIteration(max_iter))` — the method and likelihood configuration, the state (built by
+`init_state!`, owned by the cache `init` returns, re-seeded in place by `reinit!`, read with `solver_state`) the
+run's; the likelihood's hooks take the state, `update_nuisance!(lh, state)` — and it dispatches
 on the method and calls through these hooks generically. (There is no trust-region hook: each model update carries its
 own damping.)
 
@@ -208,10 +209,9 @@ minimal chart anchored at `θ`:
   of its constraint and covariance); the same core with a ForwardDiff Jacobian. Each hand-eye hypothesis is Tsai–Lenz
   fitted on its two motions (`sample_hypothesis`).
 
-The posterior-weight buffers (`posterior_w`, `posterior_inlier`,
-`posterior_sq_r`) live on the core strategies' `LoBuffers`, beside the refit
-workspace, so a posterior-seeded local optimization is zero-allocation per
-hypothesis.
+The posterior-weight buffers (the posterior, the residuals, the incumbent's) are the state of the
+block-coordinate cache the core strategies' `LoBuffers` keeps beside the refit workspace (`lo_cache!`: one cache per
+type, re-seeded per call), so a posterior-seeded local optimization is zero-allocation per hypothesis.
 
 ## Dependency on VisualGeometryToolkitCore
 

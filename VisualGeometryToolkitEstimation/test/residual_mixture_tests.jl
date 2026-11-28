@@ -47,11 +47,14 @@ median_posterior(r, n) = VisualGeometryToolkitEstimation._median_posterior(r, n;
     n = length(r)
     a = median_posterior(r, n)
     b = median_posterior(r, n)
-    lh = PosteriorLikelihood(a, n)
+    # the policy is configuration; the posterior it moves is its run's state's
+    state(pws) = (s = VgtkEstimation.PosteriorIrlsState{Vector{Float64}, Float64}(); s.rws = pws; s.n = n; s)
+    sa = state(a)
+    lh = PosteriorLikelihood()
     @test lh.scale_update isa Estimated && lh.nu_update isa Estimated
     @test lh.prior_update == FixedPrior(inlier_prior(a))
     for _ in 1:6
-        update_nuisance!(lh); update_weights!(lh)
+        update_nuisance!(lh, sa); update_weights!(lh, sa)
         # the update the RANSAC local optimization ran before the policies existed
         update_scale!(b, n); update_nu!(b, n); update_weights!(b, n)
         @test (s_hat_sq(a), student_t_dof(a), inlier_prior(a)) === (s_hat_sq(b), student_t_dof(b), inlier_prior(b))
@@ -60,9 +63,8 @@ median_posterior(r, n) = VisualGeometryToolkitEstimation._median_posterior(r, n;
 
     # a held part is held; the others still move
     c = median_posterior(r, n)
-    held = PosteriorLikelihood(c, n; scale_update = FixedS2(0.5), nu_update = FixedNu(4.0),
-                               prior_update = Estimated())
-    update_nuisance!(held)
+    held = PosteriorLikelihood(; scale_update = FixedS2(0.5), nu_update = FixedNu(4.0), prior_update = Estimated())
+    update_nuisance!(held, state(c))
     @test s_hat_sq(c) === 0.5 && student_t_dof(c) === 4.0
     @test inlier_prior(c) ≈ sum(inlier_weight(c)) / n
 end

@@ -78,24 +78,32 @@ _snap_state(st, nested) = Tuple(_snap(getfield(st, i), nested) for i in 1:fieldc
 _fingerprint(res, nested) = (_snap(res.u, nested), res.retcode, res.stats.nsteps)
 
 function test_recorded(make; nested = RECORDED_NESTED_STATES)
+    # one run of `make()`'s problem and algorithm on its cache, its state read with `solver_state`; `k` caps the budget
+    function cached(k)
+        prob, alg, _ = make()
+        c = VisualGeometryToolkitCore.init(prob, alg; stops = StopAfterIteration(k))
+        return VisualGeometryToolkitCore.solve!(c), solver_state(c)
+    end
     # the full run, bare and recorded
-    st, lh, m, p, θ₀, max_iter = make()
-    bare = _block_coordinate_descent!(st, lh, m, p, θ₀, StopAfterIteration(max_iter))
+    _, _, max_iter = make()
+    bare, st = cached(max_iter)
     bare_state = _snap_state(st, nested)
-    st2, lh2, m2, p2, θ₀2, _ = make()
+    prob2, alg2, _ = make()
+    st2 = init_state!(alg2.method, prob2.f, prob2.u0)
     rec = Recorded(st2)
-    Test.@test isequal(_fingerprint(_block_coordinate_descent!(rec, lh2, m2, p2, θ₀2, StopAfterIteration(max_iter)), nested), _fingerprint(bare, nested))
+    Test.@test isequal(_fingerprint(_block_coordinate_descent!(rec, alg2.likelihood, alg2.method, prob2.f, prob2.u0,
+                                                              StopAfterIteration(max_iter)), nested), _fingerprint(bare, nested))
     Test.@test isequal(_snap_state(st2, nested), bare_state)
-    Test.@test rec.reason[] !== VisualGeometryToolkitCore.CONTINUE   # the record the run ended with (the result's, compared above)
+    t = trace(rec)
+    Test.@test t.reason !== VisualGeometryToolkitCore.CONTINUE   # the record the run ended with (the result's, compared above)
     k_run = bare.stats.nsteps
-    k_rec = length(rec.iterates)
-    Test.@test k_rec == (first(rec.reason[]) === VisualGeometryToolkitCore.ReturnCode.Failure ? k_run - 1 : k_run)
-    Test.@test length(rec.cost) == length(rec.s2) == k_rec
+    k_rec = length(t.iterates)
+    Test.@test k_rec == (first(t.reason) === VisualGeometryToolkitCore.ReturnCode.Failure ? k_run - 1 : k_run)
+    Test.@test length(t.cost) == length(t.s2) == k_rec
     # iterate for iterate: the bare run truncated after k is the recorded run's k-th entry
     for k in 1:k_rec
-        stk, lhk, mk, pk, θk, _ = make()
-        resk = _block_coordinate_descent!(stk, lhk, mk, pk, θk, StopAfterIteration(k))
-        Test.@test isequal(current_cost(stk), rec.cost[k])
+        resk, stk = cached(k)
+        Test.@test isequal(current_cost(stk), t.cost[k])
         Test.@test resk.stats.nsteps == k
         k == k_rec && Test.@test isequal(_snap_state(stk, nested), bare_state)
     end

@@ -192,8 +192,9 @@ the cache for reuse). The core strategies' workspace is
 `RefitSlot` for the chart-LM refits (`HomographyProblem`, `FundMatProblem`,
 `AbsolutePoseProblem`, …), holding the summary-free refine cache
 `init(RefineProblem(p, zero(M)), LevenbergMarquardt(; optimization_strategy = nothing); weights, summary = nothing)`
-that each refit re-points, `solve!(reinit!(c, θ; f = p, weights = w)).u` — and the
-posterior-weight buffers. `DltWorkspace`
+that each refit re-points, `solve!(reinit!(c, θ; f = p, weights = w)).u` — and the kept
+block-coordinate caches of the posterior-weight iteration ([`lo_cache!`](@ref); each cache's state owns its
+buffers). `DltWorkspace`
 selects the algebraic DLT step, `refine!(ws::DltWorkspace, p, θ, weights)`
 with θ unread, which LO does not call.
 

@@ -12,7 +12,10 @@
         StopAfterIteration
 
     struct MeanIRLS <: AbstractBlockCoordinateMethod end
-    mutable struct CountingPolicy <: AbstractWeightPolicy
+    # the policy is configuration; what its blocks move (here, their counts) is the run's state
+    struct CountingPolicy <: AbstractWeightPolicy end
+    mutable struct MeanState
+        r::Vector{Float64}
         nuisance_updates::Int
         weight_updates::Int
     end
@@ -20,29 +23,37 @@
     struct StopWhenMeanSettled <: VgtkCore.StoppingCriterion end
     VgtkCore.stop_reason(::StopWhenMeanSettled, state, ::MeanIRLS, data, θ, θ_old, iter) =
         abs(θ - θ_old) < 1.0e-12 ? (VgtkCore.ReturnCode.Success, VgtkCore.ParameterChange) : VgtkCore.CONTINUE
-    VgtkCore.update_nuisance!(p::CountingPolicy) = (p.nuisance_updates += 1; p)
-    VgtkCore.update_weights!(p::CountingPolicy) = (p.weight_updates += 1; p)
-    VgtkCore.init_state!(::MeanIRLS, data, θ₀) = (; r = similar(data))
+    VgtkCore.update_nuisance!(::CountingPolicy, s::MeanState) = (s.nuisance_updates += 1; nothing)
+    VgtkCore.update_weights!(::CountingPolicy, s::MeanState) = (s.weight_updates += 1; nothing)
+    VgtkCore.init_state!(::MeanIRLS, data, θ₀) = MeanState(similar(data), 0, 0)
     VgtkCore.update_model!(state, ::MeanIRLS, data, θ) = sum(data) / length(data)
     VgtkCore.update_residuals!(state, ::MeanIRLS, data, θ) = (state.r .= data .- θ; state)
     VgtkCore.stopping_criterion(::MeanIRLS) = StopWhenMeanSettled()
     VgtkCore.block_coordinate_result(state, ::MeanIRLS, data, θ, code, iter, rule) = (; θ, code, iter, rule)
 
     data = [1.0, 2.0, 6.0]
-    policy = CountingPolicy(0, 0)
-    res = _block_coordinate_descent!(init_state!(MeanIRLS(), data, 0.0), policy, MeanIRLS(), data, 0.0, StopAfterIteration(10))
+    state = init_state!(MeanIRLS(), data, 0.0)
+    res = _block_coordinate_descent!(state, CountingPolicy(), MeanIRLS(), data, 0.0, StopAfterIteration(10))
     @test res.θ ≈ 3.0
     @test res.code === VgtkCore.ReturnCode.Success && res.rule === VgtkCore.ParameterChange
-    @test policy.nuisance_updates == res.iter == policy.weight_updates
-
-    state = init_state!(MeanIRLS(), data, 0.0)
-    @test _block_coordinate_descent!(state, CountingPolicy(0, 0), MeanIRLS(), data, 0.0, StopAfterIteration(10)).θ ≈ 3.0
+    @test state.nuisance_updates == res.iter == state.weight_updates
     @test state.r ≈ data .- 3.0
 
-    @test_throws MethodError _block_coordinate_descent!(MeanIRLS(), data, CountingPolicy(0, 0), state, 0.0, StopAfterIteration(10))
-    # the front end: the same run, its state built by `init_state!`
-    @test VgtkCore.solve(VgtkCore.RefineProblem(data, 0.0), VgtkCore.BlockCoordinateDescent(MeanIRLS(); likelihood = CountingPolicy(0, 0));
-                         stops = StopAfterIteration(10)).θ ≈ 3.0
+    @test_throws MethodError _block_coordinate_descent!(MeanIRLS(), data, CountingPolicy(), state, 0.0, StopAfterIteration(10))
+    # the front end: the same run, its state built by `init_state!`; a cache owns it (`solver_state`)
+    alg = VgtkCore.BlockCoordinateDescent(MeanIRLS(); likelihood = CountingPolicy())
+    @test VgtkCore.solve(VgtkCore.RefineProblem(data, 0.0), alg; stops = StopAfterIteration(10)).θ ≈ 3.0
+    c = VgtkCore.init(VgtkCore.RefineProblem(data, 0.0), alg; stops = StopAfterIteration(10))
+    r = VgtkCore.solve!(c)
+    @test VgtkCore.solver_state(c) isa MeanState && VgtkCore.solver_state(c).weight_updates == r.iter
+    # R11: a run's stops hold its budget — stops without a StopAfterIteration are refused, one-shot and cache alike
+    @test_throws ArgumentError VgtkCore.solve(VgtkCore.RefineProblem(data, 0.0), alg; stops = VgtkCore.StopNever())
+    @test occursin("StopAfterIteration", VgtkCore.thrown_message(() -> VgtkCore.init(VgtkCore.RefineProblem(data, 0.0), alg;
+                                                                                        stops = VgtkCore.StopWhenSolveFailed() | VgtkCore.StopNever())))
+    @test VgtkCore.solve(VgtkCore.RefineProblem(data, 0.0), alg; stops = VgtkCore.StopNever() | StopAfterIteration(10)).θ ≈ 3.0
+    @test VgtkCore.iteration_budget(StopAfterIteration(7)) == 7
+    @test VgtkCore.iteration_budget(VgtkCore.StopNever() | StopAfterIteration(9) | StopAfterIteration(4)) == 4   # the least
+    @test_throws ArgumentError VgtkCore.iteration_budget(VgtkCore.StopNever())
 
     # The nuisance half of the pair is named for its ROLE, not for ŝ²: across the
     # implementing policies it moves nothing, ŝ², (ν, ŝ²), (ŝ², π), or the Barron
@@ -76,9 +87,10 @@ end
         cost::Float64
     end
     struct NoPolicy <: AbstractWeightPolicy end
-    VgtkCore.update_nuisance!(p::NoPolicy) = p
-    VgtkCore.update_weights!(p::NoPolicy) = p
-    VgtkCore.current_s2(::NoPolicy) = 4.0
+    VgtkCore.update_nuisance!(::NoPolicy, ::HalveState) = nothing
+    VgtkCore.update_weights!(::NoPolicy, ::HalveState) = nothing
+    VgtkCore.current_s2(::NoPolicy, ::HalveState) = 4.0
+    VgtkCore.init_state!(::Halve, prob, θ₀) = HalveState(0, NaN)
     VgtkCore.update_model!(s::HalveState, m::Halve, prob, θ) = s.iter + 1 == m.fail_at ? nothing : θ / 2
     VgtkCore.update_residuals!(s::HalveState, ::Halve, prob, θ) = (s.cost = θ^2; s)
     VgtkCore.post_iteration!(s::HalveState, ::Halve, prob, θ, iter) = (s.iter = iter; nothing)
@@ -137,8 +149,10 @@ end
         @test rec.cost == [0.25^i for i in 1:k]
         @test rec.s2 == fill(4.0, k)
         @test rec.reason[] === (bare.code, bare.rule)
+        t = VgtkCore.trace(rec)
+        @test t.iterates === rec.iterates && t.cost === rec.cost && t.s2 === rec.s2 && t.reason === (bare.code, bare.rule)
     end
-    @test current_cost(:anything) === NaN && current_s2(:anything) === NaN
+    @test current_cost(:anything) === NaN && current_s2(:anything, :anything) === NaN
 
     # the bare path allocates nothing per iteration
     m = Halve(0, 100); st = HalveState(0, NaN)
@@ -152,8 +166,10 @@ end
 # recorded-BCD test and VisualGeometryToolkitEstimation's restated it as `check_recorded`).
 @testitem "block_coordinate_descent: test_recorded" setup = [HalvingIteration] begin
     using Test
+    import VisualGeometryToolkitCore as VgtkCore
     using VisualGeometryToolkitCore: test_recorded
-    make(fail_at, conv_at, max_iter) = () -> (HalveState(0, NaN), NoPolicy(), Halve(fail_at, conv_at; fit = true), nothing, 1.0, max_iter)
+    make(fail_at, conv_at, max_iter) = () -> (VgtkCore.RefineProblem(nothing, 1.0),
+        VgtkCore.BlockCoordinateDescent(Halve(fail_at, conv_at; fit = true); likelihood = NoPolicy()), max_iter)
     @test test_recorded(make(0, 100, 5)) == 5          # the budget
     @test test_recorded(make(0, 3, 5)) == 3            # converged
     @test test_recorded(make(3, 100, 5)) == 2          # a failed solve records the good iterates only
@@ -179,7 +195,7 @@ end
             diff_sq += d * d
             norm_sq += θ[j] * θ[j]
         end
-        return sqrt(diff_sq) / (sqrt(norm_sq) + T(1.0e-300)) < rtol
+        return sqrt(diff_sq) / (sqrt(norm_sq) + max(T(1.0e-300), floatmin(T))) < rtol
     end
     rng = Xoshiro(21)
     for T in (Float64, Float32), _ in 1:200
@@ -194,6 +210,10 @@ end
     # strict: a ratio equal to rtol continues; no move at all converges, the zero model included (the 1e-300 guard)
     @test reason(StopWhenIncrementLess(0.5), SVector(2.0, 0.0), SVector(1.0, 0.0)) === CONTINUE
     @test reason(c, SVector(0.0, 0.0), SVector(0.0, 0.0)) === (ReturnCode.Success, IncrementSize)
+    # R13: the guard is max(T(1e-300), floatmin(T)) — 1e-300 in Float64 (bits unchanged), floatmin in Float32, where
+    # 1e-300 underflows to 0 and a zero model's 0/0 was NaN (a run that never converged)
+    @test reason(StopWhenIncrementLess(1.0f-6), SVector(0.0f0, 0.0f0), SVector(0.0f0, 0.0f0)) === (ReturnCode.Success, IncrementSize)
+    @test max(1.0e-300, floatmin(Float64)) === 1.0e-300 && max(Float32(1.0e-300), floatmin(Float32)) === floatmin(Float32)
     # a failed model block is StopWhenSolveFailed's; a composition reads it in order
     @test reason(c, nothing, SVector(1.0, 2.0)) === CONTINUE
     @test stop_reason(StopAfterIteration(1) | c, nothing, nothing, nothing, SVector(1.0), SVector(0.0), 1) === (ReturnCode.MaxIters, IterationCap)

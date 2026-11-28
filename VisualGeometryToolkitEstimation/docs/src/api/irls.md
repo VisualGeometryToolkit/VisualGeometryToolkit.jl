@@ -34,12 +34,15 @@ stopping on the mixture NLL) — its stop rule a value too —
 [`NoImprovementStop`](@ref) (the incumbent's cost, returning the incumbent: the
 RANSAC local optimization's) or [`ParameterChangeStop`](@ref) (the relative
 change of the problem's [`change_parameters`](@ref), returning the last iterate:
-[`DivisionCameraFit`](@ref)'s) — and its state a [`PosteriorIrlsState`](@ref)
-built from a seeded posterior and its residual buffers.
+[`DivisionCameraFit`](@ref)'s) — its seeding policy a field (the consensus set of a [`ScoredProblem`](@ref), a fit's
+own seed), and its state a [`PosteriorIrlsState`](@ref) that owns the posterior and the residual buffers, built and
+re-seeded by its `init_state!`.
 
 ```@docs
 PosteriorIrlsMethod
 PosteriorIrlsState
+posterior
+shape_parameter
 WeightedRefine
 KeepModel
 LossPlainWeights
@@ -86,8 +89,10 @@ A VisualGeometryToolkitCore
 is seeded from a consensus set:
 
 - **In the RANSAC loop**: [`consensus_posterior`](@ref) squares the seed
-  model's residuals (already in the score buffers) and seeds `(ν₀, ŝ²₀)` from
-  the scorer's `consensus_order` and `inlier_count` — no re-score, no sort.
+  model's residuals (already in the score buffers) into the run's state's posterior and seeds `(ν₀, ŝ²₀)` from
+  the scorer's `consensus_order` and `inlier_count` — no re-score, no sort. The run's data is a
+  [`ScoredProblem`](@ref) (the family problem, the consensus set, the score's buffers, the scorer and the refit
+  workspace); the run is the local optimizer's kept cache ([`lo_cache!`](@ref)).
 - **Residuals only**: [`ResidualMixture`](@ref) scores the residuals once
   with the scorer and seeds from its consensus set. The outlier half-width is
   the scorer's; a scorer without one is refused
@@ -103,10 +108,16 @@ inlier prior and the Student-t dof — each under its policy: `Estimated()`, or
 held at a value (VisualGeometryToolkitCore's `FixedS2(s2)`, `FixedPrior(π)`,
 `FixedNu(ν)` and `ConsensusDof()`).
 
+Every weight policy here is configuration: what it moves is its run's state's (`update_nuisance!(policy, state)`,
+`update_weights!(policy, state)`), and its readings take that state (`robust_weight(policy, state)`,
+`inlier_weight(policy, state)`, `is_inlier(policy, state, i)`).
+
 ```@docs
 PosteriorLikelihood
 consensus_posterior
 posterior_irls!
+ScoredProblem
+lo_cache!
 required_outlier_halfwidth
 ```
 

@@ -150,9 +150,9 @@ whatever the problem's row is (Core's refine's zero-weight row rule).
 function locally_optimize!(L::LoBuffers, lo::Triggs, problem::MinimalSolveProblem, model, cs::ConsensusSet, buf::ScoreBuffers, scoring)
     check_fresh(cs, buf)
     loss = lo_loss(lo, cs, scoring, buf)
-    weights = _triggs_weights!(L.posterior_w, _lo_consensus(lo, cs, buf, scoring), buf.residuals, data_size(problem))
+    weights = _triggs_weights!(L.weights, _lo_consensus(lo, cs, buf, scoring), buf.residuals, data_size(problem))
     # unit weight (no datum excluded) as ones on the same buffer: the cache holds one weights type (√1 = 1, bit for bit)
-    weights === nothing && (weights = fill!(view(L.posterior_w, 1:data_size(problem)), 1.0))
+    weights === nothing && (weights = fill!(view(L.weights, 1:data_size(problem)), 1.0))
     r = _triggs_solve!(L.refine, lo, problem, model, loss, weights)
     r.u === nothing && return lo_estimate(model, ReturnCode.Failure, NonFinite)   # a non-finite solve: the seed back
     return lo_estimate(r.u, r.retcode, r.stop_rule; iterations = r.stats.nsteps)
@@ -173,8 +173,7 @@ _triggs_one_shot(::Triggs{K}, problem, model, loss, weights) where {K} =
 # The Triggs LO's per-datum weights, 0 or 1 (`_weighs`: a finite seed residual,
 # inside the consensus set when one is given), in the buffer `w`; `nothing` — unit
 # weight on every row, the LM as before — when no datum is excluded. `w` is the
-# LO workspace's `posterior_w` (the posterior iteration's weight buffer, which
-# every posterior seeding rewrites): it holds these weights after a Triggs LO.
+# LO workspace's `weights` buffer: it holds these weights after a Triggs LO.
 function _triggs_weights!(w::AbstractVector{Float64}, consensus, r::AbstractVector, n::Int)
     consensus === nothing && all(i -> @inbounds(isfinite(r[i])), 1:n) && return nothing
     @inbounds for i in 1:n

@@ -7,6 +7,27 @@
 implementation spec `docs/design/core-0.14-spec.md`. Every removed name below is in `check_naming`'s
 `RETIRED_NAMES` with its replacement; there are no aliases.
 
+### The block-coordinate state is the cache's (coordinator ruling R9, 2026-11-28)
+- **Breaking: the likelihood's hooks take the run's state**: `update_nuisance!(likelihood, state)`,
+  `update_weights!(likelihood, state)` and `current_s2(likelihood, state)` (were `update_nuisance!(likelihood)`, …),
+  each method typed on its state (a policy's two-argument hooks never meet a posterior's `update_weights!(pws, n::Int)`).
+  A method and a likelihood are configuration: they hold no buffer and no value a run moves; the state holds
+  everything (its buffers, the nuisance, the weights, the incumbent), `init_state!(method, prob, θ₀)` builds and seeds
+  it, `init_state!(state, method, prob, θ₀)` re-seeds it in place (`reinit!`), and the `BlockCoordinateDescent` cache
+  owns it. `FrozenNuisance`'s hooks are no-ops on any state and return `nothing`. A policy run by the loop is read with
+  its run's state: `inlier_weight(policy, state)`, `robust_weight(policy, state)`, `is_inlier(policy, state, i)` (the
+  `NormalizedWeightPolicy` default the MAP rule).
+- New public readings: `solver_state(cache)` (the state a `BlockCoordinateDescent` cache owns, the bare one when the
+  method records; Manopt's `get_state`) and `trace(recorded)` / `trace(cache)` (the last run's iterates, costs, scales
+  and termination record). A recorded cache's `reinit!` re-seeds the wrapped state and keeps the recorder.
+- `test_recorded(make)`: `make()` returns `(prob::RefineProblem, alg::BlockCoordinateDescent, max_iter)`; the bare run
+  is a cache's, read with `solver_state`.
+- **R11: a `BlockCoordinateDescent` run's stops hold its budget**: stops without a `StopAfterIteration` (alone or
+  composed) are an `ArgumentError` naming it, one-shot and `init` alike. The budget is read with the new public
+  `iteration_budget(stops)` (the least `StopAfterIteration`'s `n`; the same refusal when there is none).
+- **R13: `StopWhenIncrementLess`'s guard is `max(T(1e-300), floatmin(T))`**: 1e-300 in Float64 (bits unchanged), the
+  smallest normal in Float32, where 1e-300 underflows to 0 (a zero model's 0/0 was NaN, a run that never converged).
+
 ### Conformance hygiene (the stack reaches no `Cameras._x` internal)
 - **The LM record's `cost` is `objective`** (decision 9, SciML's name for the minimized value; spec §7): every
   `LevenbergMarquardt` refine's result carries `metadata.objective`, the final `‖r‖²` (`Σ ρ(‖rᵢ‖²)` under a robust

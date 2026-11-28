@@ -30,7 +30,7 @@
     @test decision_boundary(WelschShape(), m) == m * sqrt(log(2.0))     # accv2026's welsch_half_weight_depth, bit for bit
 
     p = FrozenNuisance()
-    @test p isa AbstractWeightPolicy && update_nuisance!(p) === p && update_weights!(p) === p
+    @test p isa AbstractWeightPolicy && update_nuisance!(p, :any_state) === nothing && update_weights!(p, :any_state) === nothing
 
     @test sha256_hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     @test sha256_hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"

@@ -7,6 +7,28 @@ A breaking release on VisualGeometryToolkitCore 0.14 (`[compat]` VisualGeometryT
 docs/design/core-0.14-spec.md in the monorepo). Numerics are unchanged: the golden records of 0.12.2 replay bit for bit
 (`ci/golden/`), the deliberate exceptions listed in `ci/golden/intended_changes.toml`.
 
+### The posterior-weight iteration's state is its cache's (VisualGeometryToolkitCore 0.14, ruling R9)
+- **Breaking:** `PosteriorLikelihood(; scale_update, prior_update = FixedPrior(1/2), nu_update)` and
+  `LossPlainWeights(loss[, restricted = false])` are configuration: the posterior they move is the run's
+  `PosteriorIrlsState`'s, their hooks `update_nuisance!(policy, state)`, `update_weights!(policy, state)` and their
+  readings `robust_weight(policy, state)`, `inlier_weight(policy, state)`, `is_inlier(policy, state, i)` (were
+  `PosteriorLikelihood(rws, n; …)`, `LossPlainWeights(rws, n, loss[, consensus])` and the one-argument forms).
+  `LossPlainWeights`' consensus restriction is its `restricted` flag; its seed rebuilds the scorer's mask.
+- **Breaking:** `PosteriorIrlsMethod(model_update, stop, seed)` is configuration (was `PosteriorIrlsMethod(lo_ws, …)`,
+  the method holding the workspace): `seed` its seeding policy (the consensus set of a `ScoredProblem`, a fit's own).
+  Its `PosteriorIrlsState` owns the posterior and the residual buffers, built and re-seeded by `init_state!`; a weight
+  policy of another package reads it through `posterior(state)` and `shape_parameter(state)` (new).
+- **Breaking:** `posterior_irls!(likelihood::AbstractWeightPolicy, L, problem, model, cs, buf, scoring, a; max_iter)`
+  takes the policy (was a `(rws, n) -> policy` closure). `consensus_posterior(pws, problem, cs, buf, scoring, a)`
+  re-seeds a posterior in place (was `consensus_posterior(L::LoBuffers, …)`).
+- New: `ScoredProblem(problem, cs, buf, scoring, refine)` — a block-coordinate local optimization's run data as its
+  problem; `lo_cache!(L, prob, alg; stops)` — the local optimizer's kept cache per type (`init`, then `reinit!`).
+  `LoBuffers` holds the refit workspace, the one-LM strategies' `weights` buffer and the kept caches (its posterior and
+  residual buffers moved into the caches' states). `ResidualMixture`'s fitted mixture is its cache's state's posterior;
+  `DivisionCameraFit`'s legs re-seed one cache (the first at the median residual, an audited leg refreshed at the
+  audited guess, a continued leg on the posterior the last run left), its verbose trace the cache's `trace`.
+  Bit-identical (the golden records in both modes).
+
 ### Conformance hygiene
 - The relative-pose bundle reads Core's LM record as `metadata.objective` (was `metadata.cost`, Core 0.14's rename).
 - **`configs/default.toml` is version 3**: every table is named after the algorithm or problem it configures.

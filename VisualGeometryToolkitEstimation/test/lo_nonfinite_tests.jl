@@ -63,7 +63,8 @@ end
     _, k = VgtkCore.score_model!(ws.buf, sc, prob, SEED)
     est = VgtkEstimation._lo_on_partition!(ws, prob, SEED, sc, k, lo)
     @test off_line(est.u) < off_line(SEED)
-    w = ws.lo_ws.posterior_w
+    # the weights the run left: its kept cache's state's (the workspace holds the one cache this strategy ran)
+    w = robust_weight(VgtkCore.solver_state(only(values(ws.lo_ws.bcd))).rws)
     @test all(isfinite, w)
     @test all(>(0), w[58:65])          # the finite outliers: weighed, out of the consensus set
     @test all(iszero, w[66:68])        # the out-of-reach points
@@ -79,7 +80,8 @@ end
     ws = RansacWorkspace(prob, sc, Irls{HuberShape}(efficiency_constant = 1.345))
     VgtkCore.score_model!(ws.buf, sc, prob, SEED)
     cs = VgtkCore.consensus_set(sc, ws.buf.scoring_ws, ws.buf.residuals; model_dof = 3, d_g = 1, epoch = ws.buf.epoch)
-    rws = VgtkEstimation.consensus_posterior(ws.lo_ws, prob, cs, ws.buf, sc, 1.0)
+    rws = VgtkEstimation.consensus_posterior(PosteriorWeightState(58; ν = 1.0, s_hat_sq = 1.0, log_two_outlier_halfwidth = 1.0,
+                                                                  prior = JeffreysPrior()), prob, cs, ws.buf, sc, 1.0)
     @test isnan(ws.buf.residuals[58])
     @test robust_weight(rws)[58] === 0.0 && inlier_weight(rws)[58] === 0.0
     @test isfinite(VgtkCore.weighted_rss(robust_weight(rws), VgtkCore.sq_distances(rws), 58))
@@ -87,19 +89,25 @@ end
 
 @testset "the weight policies zero a non-finite residual" begin
     sq = [0.25, Inf, NaN, 4.0]
-    state() = PosteriorWeightState(zeros(4), zeros(4), copy(sq), 5.0, 1.0, log(2 * 10.0), 1, JeffreysPrior())
+    # a policy is configuration: the weights it writes are its run's state's (the posterior-weight iteration's)
+    function state()
+        s = VgtkEstimation.PosteriorIrlsState{Float64, Float64}()
+        s.rws = PosteriorWeightState(zeros(4), zeros(4), copy(sq), 5.0, 1.0, log(2 * 10.0), 1, JeffreysPrior()); s.n = 4
+        return s
+    end
     for loss in (deploy(WelschShape(), 1.0; efficiency_constant = 2.0), deploy(GaussianShape(), Inf; efficiency_constant = 1.0))
-        rws = state()
-        lh = VgtkEstimation.LossPlainWeights(rws, 4, loss)
-        update_weights!(lh)
-        w = robust_weight(rws)
+        st = state()
+        lh = VgtkEstimation.LossPlainWeights(loss)
+        update_weights!(lh, st)
+        w = robust_weight(st.rws)
         @test w[1] > 0 && w[4] > 0
         @test w[2] === 0.0 && w[3] === 0.0
-        @test !is_inlier(lh, 2) && !is_inlier(lh, 3)
+        @test !is_inlier(lh, st, 2) && !is_inlier(lh, st, 3)
+        @test robust_weight(lh, st) == inlier_weight(lh, st) == w
     end
-    rws = state()
-    lh = VgtkEstimation.PosteriorLikelihood(rws, 4)
-    update_weights!(lh)
+    st = state(); rws = st.rws
+    lh = VgtkEstimation.PosteriorLikelihood()
+    update_weights!(lh, st)
     @test robust_weight(rws)[1] > 0
     @test robust_weight(rws)[2] === 0.0 && robust_weight(rws)[3] === 0.0
     @test inlier_weight(rws)[3] === 0.0

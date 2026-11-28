@@ -138,13 +138,22 @@ loop, VisualGeometryToolkitCore's
 handles iteration, convergence, and the best-cost ratchet — your concrete
 method only needs to provide:
 
+The method and the likelihood are configuration (a seeding policy is a field of the method); the STATE holds
+everything a run moves — its buffers, the nuisance, the weights, the incumbent — and the cache owns it. The data a
+seed reads (a consensus set, a score's buffers) is the problem's.
+
 ```julia
 struct MyMethod <: AbstractBlockCoordinateMethod
-    # ... per-call configuration / pre-allocated buffers
+    # ... configuration only: settings, the seeding policy
 end
 
-# Returns whatever state your method needs to track between iterations.
+# Builds the state (its own buffers) and seeds it at θ₀; the in-place form re-seeds a kept one (a cache's reinit!).
 init_state!(method::MyMethod, problem, θ₀) = ...
+init_state!(state::MyState, method::MyMethod, problem, θ₀) = ...
+
+# The likelihood's blocks read and write the run's state (typed: the policy's methods take your state type).
+update_nuisance!(lh::MyPolicy, state::MyState) = ...
+update_weights!(lh::MyPolicy, state::MyState) = ...
 
 # The model block: one refit given the current weights; return the new θ.
 update_model!(state, method::MyMethod, problem, θ) = ...
@@ -172,8 +181,9 @@ r = solve(RefineProblem(problem, θ₀), BlockCoordinateDescent(MyMethod(…); l
 r.retcode, r.stop_rule
 ```
 
-A seeded state is the problem's context `p` (`RefineProblem(problem, θ₀, state)`):
-the loop runs on it and does not call `init_state!`.
+The state is never the problem's context: a run that reuses it holds the cache, `c = init(RefineProblem(problem,
+θ₀), alg; stops)`, then `solve!(reinit!(c, θ₀′; f, alg))` (the state re-seeded in place; read it with
+`solver_state(c)`). The stops hold the budget, a `StopAfterIteration` (stops without one are refused).
 
 The protocol is exercised by [`PosteriorIrlsMethod`](@ref), which `Irls{K}`
 runs inside the RANSAC LO inner loop and [`ResidualMixture`](@ref) runs on held

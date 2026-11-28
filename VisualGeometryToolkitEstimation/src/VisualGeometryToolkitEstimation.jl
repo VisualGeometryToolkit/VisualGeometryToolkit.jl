@@ -156,7 +156,8 @@ using VisualGeometryToolkitCore: AbstractConstraintProblem, AbstractScoring, Sco
 import VisualGeometryToolkitCore: AbstractBlockCoordinateMethod, init_state!, update_model!,
     update_residuals!, post_iteration!, stopping_criterion, stop_reason,
     block_coordinate_result, current_cost, current_s2
-using VisualGeometryToolkitCore: StoppingCriterion, CONTINUE, BlockCoordinateDescent, StopAfterIteration   # the loop's front end, its budget
+using VisualGeometryToolkitCore: StoppingCriterion, CONTINUE, BlockCoordinateDescent, StopAfterIteration,   # the loop's front end, its budget
+    solver_state, trace   # a cache's state and its recorder's trace
 # The EM fits' (DivisionCameraFit, ResidualMixture) scale source and weight kind: imported above.
 # The chart-rows contract (VGC robust/rows.jl: the rows a lifted local
 # optimizer reads, and the one task-local reuse policy) — RVG's chart problems
@@ -362,8 +363,8 @@ public RansacMetadata, inlier_ratio, PooledScaleMetadata, PosteriorLikelihood, L
 # strategies); and the EM spec of `ResidualMixture` (its TOML loader and tag tables), with that fit's metadata.
 # Outside RANSAC the posterior weighting is `solve(EstimationProblem(PosteriorWeightState, d, (; model_dof)),
 # ResidualMixture())`, or `solve(RefineProblem(f, θ), LocalOptimization(strategy; scoring))`.
-public PosteriorIrlsMethod, PosteriorIrlsState, WeightedRefine, KeepModel,
-    posterior_irls!, consensus_posterior, required_outlier_halfwidth, rescore_and_optimize!,
+public PosteriorIrlsMethod, PosteriorIrlsState, posterior, shape_parameter, WeightedRefine, KeepModel,
+    posterior_irls!, consensus_posterior, required_outlier_halfwidth, rescore_and_optimize!, ScoredProblem, lo_cache!,
     StopWhenNoImprovement, iterations_without_improvement,
     MixtureEmConfig, mixture_em_from_toml, MODEL_UPDATE_TAGS, NUISANCE_TAGS, ResidualMixtureMetadata,
     NoImprovementStop, ParameterChangeStop, StopWhenParameterChangeLess, change_parameters, STOP_TAGS

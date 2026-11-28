@@ -12,7 +12,7 @@ using StableRNGs
 using Rotations: RotXYZ
 using VisualGeometryToolkitCore
 using VisualGeometryToolkitCore: CameraModel, Point2, Vec3, correspondences, Attributed, EstimationProblem, solve,
-    WelschShape, GemanMcclureShape, HuberShape, Recorded, current_cost, MsacScoring
+    WelschShape, GemanMcclureShape, HuberShape, MsacScoring
 using VisualGeometryToolkitEstimation
 const VgtkEstimation = VisualGeometryToolkitEstimation
 const VgtkCore = VisualGeometryToolkitCore
@@ -30,21 +30,21 @@ function seeded(p, sc, model, lo)
     return ws, cs
 end
 
-# (state, likelihood, method, problem, θ₀, max_iter) of the core's LO arm, fresh:
-# the static M-estimator `Irls{K}` on the posterior-weight iteration, built as
-# its `locally_optimize!` builds it.
-function arm(p, sc, model::M, lo::VgtkCore.Irls) where {M}
+# (problem, algorithm, max_iter) of the core's LO arm, fresh: the static M-estimator `Irls{K}` on the
+# posterior-weight iteration, built as its `locally_optimize!` builds it (`posterior_irls!`): the run's data a
+# `ScoredProblem`, the frozen-loss policy the seed's re-weighing.
+function arm(p, sc, model, lo::VgtkCore.Irls)
     ws, cs = seeded(p, sc, model, lo)
     buf = ws.buf
-    n = VgtkEstimation.data_size(p)
-    state = VgtkEstimation._seeded_irls_state!(ws.lo_ws, p, model, cs, buf, sc, something(VgtkCore.outlier_halfwidth(sc), 1.0))
-    lh = VgtkEstimation.LossPlainWeights(state.rws, n, VgtkCore.lo_loss(lo, cs, sc, buf))
-    VgtkEstimation._seed_policy_weights!(state, lh, n)
-    return state, lh, VgtkEstimation.PosteriorIrlsMethod(ws.lo_ws.refine), p, model, lo.max_iter
+    lh = VgtkEstimation.LossPlainWeights(VgtkCore.lo_loss(lo, cs, sc, buf))
+    seed = VgtkEstimation._ConsensusSeed(lh, something(VgtkCore.outlier_halfwidth(sc), 1.0))
+    alg = VgtkCore.BlockCoordinateDescent(VgtkEstimation.PosteriorIrlsMethod(VgtkEstimation.WeightedRefine(),
+                                                                             VgtkEstimation.NoImprovementStop(), seed); likelihood = lh)
+    return VgtkCore.RefineProblem(VgtkEstimation.ScoredProblem(p, cs, buf, sc, ws.lo_ws.refine), model), alg, lo.max_iter
 end
 
 # The division-camera IRLS, set up as `DivisionCameraFit` sets it up: the shared
-# posterior-weight iteration under its table's scorer and EM (`_division_irls`).
+# posterior-weight iteration under its table's scorer and EM (`_division_irls`), its first leg.
 function division_arm()
     cams = [board_camera(RotXYZ(a...), t) for (a, t) in zip(BOARD_ANGLES, BOARD_TS)]
     boards, _ = noisy_board_views(StableRNG(3), cams; σ = 0.4, ε = 0.08)
@@ -52,10 +52,9 @@ function division_arm()
     prior = VgtkEstimation._point_weights(bs)
     N = VgtkEstimation._division_normalization(bs, VgtkEstimation._shared_center(Hs), prior)
     problem = VgtkEstimation.DivisionCameraProblem(Hs, bs, prior, 1, nothing, N, sum(length, bs), false)
-    _, lh, method, state0 = VgtkEstimation._division_irls(problem, VgtkEstimation._division_weighting_default(),
-                                                          VgtkEstimation._division_mixture_em_default(), 2500.0)
-    state = VgtkEstimation._fit_state(method, problem, state0)   # built on the fit's buffers at the seed
-    return state, lh, method, problem, state0, 40
+    em = VgtkEstimation._division_mixture_em_default()
+    seed, state0 = VgtkEstimation._division_irls(problem, VgtkEstimation._division_weighting_default(), em, 2500.0)
+    return VgtkCore.RefineProblem(problem, state0), VgtkEstimation._division_leg(em, seed, :median), 40
 end
 
 # The KeepModel EM of `ResidualMixture`, its posterior seeded at the
@@ -68,9 +67,10 @@ function mixture_arm()
     n = length(r)
     rws = VgtkEstimation._median_posterior(r, n; outlier_halfwidth = 40.0, ν = 1.0e4,
                                           prior = VisualGeometryToolkitCore.JeffreysPrior(), codimension = 2)
-    state = VgtkEstimation.PosteriorIrlsState(rws, copy(r), copy(r), r, VgtkEstimation.mixture_nll(rws, r, n))
-    return state, VgtkEstimation.PosteriorLikelihood(rws, n), VgtkEstimation.PosteriorIrlsMethod(nothing, VgtkEstimation.MixtureEmConfig().model_update),
-        VgtkEstimation._FixedDistances(r), r, 30
+    method = VgtkEstimation.PosteriorIrlsMethod(VgtkEstimation.MixtureEmConfig().model_update, VgtkEstimation.NoImprovementStop(),
+                                                VgtkEstimation._HeldSeed())
+    alg = VgtkCore.BlockCoordinateDescent(method; likelihood = VgtkEstimation.PosteriorLikelihood())
+    return VgtkCore.RefineProblem(VgtkEstimation._FixedDistances(r, rws), r), alg, 30
 end
 
 # Recorded == bare, iterate for iterate: VisualGeometryToolkitCore's `test_recorded`.

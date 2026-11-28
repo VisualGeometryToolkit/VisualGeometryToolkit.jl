@@ -152,7 +152,7 @@ function _moved_branches(a::_PositionalDivisionState, b::_PositionalDivisionStat
     return n
 end
 
-# The verbose trace of one run of the loop, from its `Recorded` state: each
+# The verbose trace of one run of the loop, from its cache's recorder (VGC `trace`): each
 # iterate's f and k, the posterior's ŝ, and the iteration's cost Σ wᵢrᵢ².
 function _print_iterations(rec::NamedTuple, first_iter::Int)
     for (j, p) in enumerate(rec.iterates)
@@ -161,19 +161,39 @@ function _print_iterations(rec::NamedTuple, first_iter::Int)
     end
     return nothing
 end
-_print_iterations(::Nothing, _first_iter::Int) = nothing
 
-# The posterior-weight iteration's seed of the stack: the posterior of the solution
-# `θ` (its distances into the state's buffers, the nuisance and the E-step
-# refreshed there) at the cost Σ wᵢrᵢ² of its weights — the incumbent a resumed run
-# starts from.
-function _division_refresh!(rws::PosteriorWeightState, p::DivisionCameraProblem, θ::_PositionalDivisionState,
-                            r::Vector{Float64}, lh)
+# `DivisionCameraFit`'s legs' seed (a `PosteriorIrlsMethod`'s `seed`): `from` the first leg's (`:median`, the
+# posterior at the median residual of the guess), an audited leg's (`:refresh`, the posterior refreshed at the audited
+# guess: its distances, then the `likelihood`'s nuisance and E-step) or a continued leg's (`:kept`, the posterior and
+# residuals the last run left); `Rec` whether the run is recorded (a verbose fit). The median seed's mixture: the
+# weighting's outlier half-width, codimension and scale prior, at the start ν. Every leg's incumbent is its guess at
+# the cost Σ wᵢrᵢ² of the seeded weights.
+struct _DivisionSeed{L, Rec}
+    likelihood::L
+    from::Symbol
+    outlier_halfwidth::Float64
+    ν::Float64
+    codimension::Int
+    prior::IGPrior
+end
+_DivisionSeed(seed::_DivisionSeed{L, Rec}, from::Symbol) where {L, Rec} =
+    _DivisionSeed{L, Rec}(seed.likelihood, from, seed.outlier_halfwidth, seed.ν, seed.codimension, seed.prior)
+_recorded(::_DivisionSeed{<:Any, true}, state) = VgtkCore.Recorded(state)
+function _seed!(state::PosteriorIrlsState, m::PosteriorIrlsMethod, seed::_DivisionSeed, p::DivisionCameraProblem, θ)
     n = data_size(p)
-    mahalanobis_distances!(r, p, θ)
-    square_distances!(sq_distances(rws), r, n)
-    update_nuisance!(lh); update_weights!(lh)
-    return nothing
+    state.consensus = nothing
+    if seed.from === :median
+        resize!(state.residuals, n); resize!(state.best_residuals, n)
+        mahalanobis_distances!(state.residuals, p, θ)
+        state.rws = _median_posterior(state.residuals, n; seed.outlier_halfwidth, seed.ν, seed.codimension, seed.prior)
+        state.n = n; state.α[] = 2.0
+    elseif seed.from === :refresh
+        mahalanobis_distances!(state.residuals, p, θ)
+        square_distances!(sq_distances(state.rws), state.residuals, n)
+        update_nuisance!(seed.likelihood, state); update_weights!(seed.likelihood, state)
+    end
+    copyto!(state.best_residuals, state.residuals)
+    return _reset_incumbent!(state, θ, _seed_cost(m, state.rws, state.residuals, n))
 end
 
 # The fit's two configured parts, checked: the E-step's weighting (a Student-t +
@@ -457,10 +477,9 @@ function _division_camera_fit(
     kk = k === nothing ? nothing : Float64(k)
     fseed = Float64(focal_seed === nothing ? hypot(image_size[1], image_size[2]) / 2 : focal_seed)   # pixels; default: a 90° diagonal FOV
     problem = DivisionCameraProblem(Hs, boards, prior, ncoef, kk, N, sum(length, boards), verbose)
-    st, lh, method, state0 = _division_irls(problem, weighting, mixture_em, fseed)
+    seed, state0 = _division_irls(problem, weighting, mixture_em, fseed)
+    alg = _division_leg(mixture_em, seed, :median)
     max_iter = mixture_em.max_iter
-    verbose && println("  iteration 0: f=$(round(state0.f; digits = 3)) px  k=$(round.(state0.k; sigdigits = 5))  " *
-                       "ŝ=$(round(sqrt(s_hat_sq(st.rws)); digits = 4)) px")
     # THE BRANCH AUDIT (`_audit_branch`), once, inside the one `max_iter` budget
     # (the audit is an iteration): at convergence, or — for an IRLS still moving
     # at the CHECKPOINT, half the budget — there. A wrong branch is what keeps a
@@ -477,25 +496,28 @@ function _division_camera_fit(
     # the budget was not spent — so only a leg that ended on its own enters with the
     # resumed one.
     checkpoint = max_iter - max_iter ÷ 2
-    # the legs are one block-coordinate cache on the fit's buffers, `init` at the seed, re-pointed per leg
-    c = init(RefineProblem(problem, state0), BlockCoordinateDescent(method; likelihood = lh); stops = StopAfterIteration(checkpoint))
-    res = _division_run!(c, method.lo_ws, problem, nothing, checkpoint, 1)
+    # the legs are one block-coordinate cache (its state the fit's posterior and residual buffers), `init` at the
+    # seed, re-seeded per leg
+    c = init(RefineProblem(problem, state0), alg; stops = StopAfterIteration(checkpoint))
+    verbose && println("  iteration 0: f=$(round(state0.f; digits = 3)) px  k=$(round.(state0.k; sigdigits = 5))  " *
+                       "ŝ=$(round(sqrt(s_hat_sq(solver_state(c).rws)); digits = 4)) px")
+    res = _division_run!(c, problem, nothing, alg, checkpoint, 1)
     niter, rc = res.stats.nsteps, res.retcode
     record = (rc, res.stop_rule)
     θ = res.u
     # a failed leg (a failed solve, a non-finite start) is not audited
-    audited = !_failed_leg(record...) && niter < max_iter ? _branch_audit(problem, θ, robust_weight(st.rws)) : nothing
+    audited = !_failed_leg(record...) && niter < max_iter ? _branch_audit(problem, θ, robust_weight(solver_state(c).rws)) : nothing
     if audited !== nothing
         verbose && println("  branch audit: $(_moved_branches(audited, θ)) view(s) moved; resuming")
-        _division_refresh!(st.rws, problem, audited, st.residuals, lh)
-        res = _division_run!(c, method.lo_ws, problem, audited, max_iter - niter - 1, niter + 2)
+        res = _division_run!(c, problem, audited, _division_leg(mixture_em, seed, :refresh), max_iter - niter - 1, niter + 2)
         resumed = (res.retcode, res.stop_rule)
         record = rc == ReturnCode.MaxIters ? resumed : worst_retcode(record, resumed)
         niter = niter + 1 + res.stats.nsteps
     elseif rc == ReturnCode.MaxIters && niter < max_iter
-        res = _division_run!(c, method.lo_ws, problem, θ, max_iter - niter, niter + 1)
+        res = _division_run!(c, problem, θ, _division_leg(mixture_em, seed, :kept), max_iter - niter, niter + 1)
         niter, record = niter + res.stats.nsteps, (res.retcode, res.stop_rule)
     end
+    st = solver_state(c)
     best = res.u
     state = _keyed(best, ids)
     # ONE construction: `CameraModel(::DivisionCameraState)`. The state carries
@@ -532,25 +554,24 @@ end
 const _DIVISION_SEED_NU = Float64(_dflt("division_camera_fit", "seed_nu"))
 
 # The stack's posterior-weight iteration, set up: iteration 0 — the step whitened
-# at the seed focal `fseed` (weights only), robustly unweighted — its posterior
-# seeded at the median residual under the scorer's outlier half-width and scale
-# prior, the nuisance updated under the EM's policies, and the shared method and
-# state (`PosteriorIrlsMethod` under `WeightedRefine`, `PosteriorIrlsState`).
-# Returns `(state, likelihood, method, iteration 0)`.
+# at the seed focal `fseed` (weights only), robustly unweighted — and the algorithm of its first leg: the shared
+# method (`PosteriorIrlsMethod` under `WeightedRefine`) seeded at the median residual under the scorer's outlier
+# half-width and scale prior, the nuisance updated under the EM's policies (the likelihood): the first leg's seed.
+# Returns `(algorithm, iteration 0)`; a later leg's algorithm is `_division_leg(mixture_em, algorithm's seed, from)`.
 function _division_irls(problem::DivisionCameraProblem, weighting::StudentTUniformScoring, mixture_em::MixtureEmConfig,
                         fseed::Float64)
     state0 = _stacked_focal_solve(problem.normalization, problem.Hs, problem.boards; ncoef = problem.ncoef,
                                    k = problem.k, point_weights = problem.prior, whiten_at = fseed)
-    n = data_size(problem)
-    r = mahalanobis_distances!(Vector{Float64}(undef, n), problem, state0)
-    rws = _median_posterior(r, n; outlier_halfwidth = required_outlier_halfwidth(weighting), ν = _DIVISION_SEED_NU,
-                                   codimension = codimension(weighting), prior = scale_prior(weighting))
     nu = mixture_em.nuisance
-    lh = PosteriorLikelihood(rws, n; scale_update = nu.scale, prior_update = nu.inlier_prior, nu_update = nu.nu)
-    # the fit's buffers (its posterior and residual buffer; a verbose fit's trace): the state is built on them at a guess
-    buffers = _IrlsBuffers(rws, r, problem.verbose ? _irls_trace() : nothing)
-    return buffers, lh, PosteriorIrlsMethod(buffers, mixture_em), state0
+    lh = PosteriorLikelihood(; scale_update = nu.scale, prior_update = nu.inlier_prior, nu_update = nu.nu)
+    seed = _DivisionSeed{typeof(lh), problem.verbose}(lh, :median, required_outlier_halfwidth(weighting), _DIVISION_SEED_NU,
+                                                       codimension(weighting), scale_prior(weighting))
+    return seed, state0
 end
+# The algorithm of a leg: the EM's method under the leg's seed (`from`: `:median` the first leg, `:refresh` an audited
+# leg, `:kept` a continued one), the seed's likelihood the loop's.
+_division_leg(mixture_em::MixtureEmConfig, seed::_DivisionSeed, from::Symbol) =
+    BlockCoordinateDescent(PosteriorIrlsMethod(mixture_em, _DivisionSeed(seed, from)); likelihood = seed.likelihood)
 
 # The posterior seeded at the median residual: its ŝ the robust noise scale of the finite residuals `r`
 # (`MedianNormScale`, `NaN` when none is finite), every datum at that scale under the outlier half-width, then the
@@ -571,13 +592,14 @@ end
 # trace printed when the problem is verbose (`Recorded`: the run is the bare run,
 # iterate for iterate); the iterations are numbered from `first_iter`.
 
-# A leg is the cache's run from `θ` (`nothing`: the guess and stops it was built with), its state built there on the
-# fit's buffers. A leg that continues a capped run (no audit) starts afresh at its last iterate: under the
-# parameter-change stop the result is the last iterate and no rule reads the incumbent, so this is the continued run.
-function _division_run!(c, buffers::_IrlsBuffers, problem::DivisionCameraProblem, θ, max_iter::Int, first_iter::Int)
+# A leg is the cache's run from `θ` (`nothing`: the guess, algorithm and stops it was built with), its state re-seeded
+# there by the leg's algorithm (`alg`). A leg that continues a capped run (no audit) starts afresh at its last iterate
+# on the posterior that run left: under the parameter-change stop the result is the last iterate and no rule reads
+# the incumbent, so this is the continued run.
+function _division_run!(c, problem::DivisionCameraProblem, θ, alg, max_iter::Int, first_iter::Int)
     stops = StopAfterIteration(max_iter)
-    res = θ === nothing ? solve!(c) : solve!(reinit!(c, θ; stops))   # the first leg: the cache as `init` built it
-    _print_iterations(buffers.trace, first_iter)
+    res = θ === nothing ? solve!(c) : solve!(reinit!(c, θ; alg, stops))   # the first leg: the cache as `init` built it
+    problem.verbose && _print_iterations(trace(c), first_iter)
     problem.verbose && println("  -> $(res.retcode) ($(res.stop_rule)) after $(res.stats.nsteps) iteration(s)")
     return res
 end

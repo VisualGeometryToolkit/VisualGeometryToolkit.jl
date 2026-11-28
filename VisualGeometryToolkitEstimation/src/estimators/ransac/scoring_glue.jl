@@ -100,71 +100,51 @@ default_local_optimization_strategy(::AbstractScoring) = nothing
 # -----------------------------------------------------------------------------
 
 """
-    PosteriorLikelihood(rws::PosteriorWeightState, n::Int;
-                        scale_update = Estimated(), prior_update = FixedPrior(inlier_prior(rws)),
-                        nu_update = Estimated()) <: NormalizedWeightPolicy
+    PosteriorLikelihood(; scale_update = Estimated(), prior_update = FixedPrior(1/2), nu_update = Estimated())
+        <: NormalizedWeightPolicy
 
-Likelihood adapter for [`BlockCoordinateDescent`](@extref VisualGeometryToolkitCore.BlockCoordinateDescent). Wraps a
-VisualGeometryToolkitCore `PosteriorWeightState` with its data size `n` so the generic `BlockCoordinateDescent`
-loop can call `update_nuisance!` / `update_weights!` without problem-specific
-detail.
+The Student-t + uniform posterior as the weight policy of [`BlockCoordinateDescent`](@extref
+VisualGeometryToolkitCore.BlockCoordinateDescent) under a [`PosteriorIrlsMethod`](@ref): configuration only — the
+posterior it moves (a VisualGeometryToolkitCore `PosteriorWeightState`) is its run's state's (`state.rws`, the
+`PosteriorIrlsState` the cache owns), at the state's data size.
 
 The nuisance is a composite block of three parts, each with its own update
 policy (VisualGeometryToolkitCore's): the scale ŝ² (`Estimated()` or `FixedS2(s2)`),
 the inlier prior π (`Estimated()` or `FixedPrior(π)`) and the Student-t dof ν
 (`Estimated()`, `FixedNu(ν)` or `ConsensusDof()`). The
 defaults are the Student-t + uniform posterior of the RANSAC local
-optimization: ŝ² and ν estimated, π held at the seeded state's own value
-(1/2). A held part takes its value at the first nuisance update.
+optimization: ŝ² and ν estimated, π held at 1/2 (the value every seeding starts it at). A held part takes its value
+at the first nuisance update.
 """
 struct PosteriorLikelihood{S, P, N} <: NormalizedWeightPolicy
-    rws::PosteriorWeightState
-    n::Int
     scale_update::S
     prior_update::P
     nu_update::N
 end
-PosteriorLikelihood(rws::PosteriorWeightState, n::Int;
-                    scale_update = Estimated(), prior_update = FixedPrior(inlier_prior(rws)),
-                    nu_update = Estimated()) =
-    PosteriorLikelihood(rws, n, scale_update, prior_update, nu_update)
+PosteriorLikelihood(; scale_update = Estimated(), prior_update = FixedPrior(0.5), nu_update = Estimated()) =
+    PosteriorLikelihood(scale_update, prior_update, nu_update)
 
 # The nuisance here is a composite block with three parts, all VGC's to move,
 # each under its policy: `update_scale!(pws, n, policy)` (ŝ² from the weighted
 # RSS, or held), then `update_nu!(pws, n, policy)` (ν at that new ŝ² — in that
 # order, since ν reads ŝ²), then `update_inlier_prior!(pws, n, policy)` (π from
 # the E-step's posteriors, which neither of the others writes). All three are
-# VisualGeometryToolkitCore's toolkit functions, DIFFERENT from the verb defined here, and ARITY is the
-# whole distinction: `BlockCoordinateDescent` drives the 1-arg policy sweep
-# `update_nuisance!(likelihood)`, which this method supplies by calling the
-# parts. (Subtyping does not separate them — `PosteriorWeightState` IS a
-# `NormalizedWeightPolicy`, which it subtypes for the likelihood-grade
-# `is_inlier`/`inlier_mask` defaults, not to be driven by the loop.)
-# `update_weights!` below is the same VGC generic at 1 argument (the policy) and
-# at 2 (the state, `update_weights!(pws, n)`: VGC's E-step).
-function update_nuisance!(lh::PosteriorLikelihood)
-    update_scale!(lh.rws, lh.n, lh.scale_update)
-    update_nu!(lh.rws, lh.n, lh.nu_update)
-    update_inlier_prior!(lh.rws, lh.n, lh.prior_update)
-    return lh
-end
-# The E-step is VisualGeometryToolkitCore's: a datum whose squared residual is not finite
-# (Inf or NaN) gets robust weight and inlier posterior 0 there (Core's posterior weights, its E-step `update_weights!`).
-update_weights!(lh::PosteriorLikelihood) = update_weights!(lh.rws, lh.n)
-current_s2(lh::PosteriorLikelihood) = s_hat_sq(lh.rws)   # the posterior's ŝ² (VGC `Recorded`)
+# VisualGeometryToolkitCore's toolkit functions on the state's posterior, DIFFERENT from the verb defined here
+# (`update_nuisance!(policy, state)`, the loop's), which calls the parts. The E-step `update_weights!` below is the
+# same VGC generic on the policy and the run's state, and on the posterior and its size (`update_weights!(pws, n)`:
+# VGC's E-step): the state argument is a `PosteriorIrlsState`, never an `Int`.
+# (Methods on `PosteriorIrlsState`, defined with it: local_optimization.jl.)
 
 """
-    LossPlainWeights(rws::PosteriorWeightState, n::Int, loss::DeployedLoss)
-    LossPlainWeights(rws::PosteriorWeightState, n::Int, loss::DeployedLoss, consensus)
+    LossPlainWeights(loss::DeployedLoss, restricted::Bool = false)
 
-Frozen-scale plain-IRLS likelihood adapter for [`Irls{K}`](@extref VisualGeometryToolkitCore.Irls): ONE
+Frozen-scale plain-IRLS weight policy for [`Irls{K}`](@extref VisualGeometryToolkitCore.Irls): ONE
 weight policy generic over the loss, replacing the former per-loss
 Welsch/Geman–McClure/Huber/L2 quadruplet whose bodies differed only in the
-weight formula — which is exactly `VisualGeometryToolkitCore.weight` on the shape.  Reuses
-the `PosteriorWeightState` buffers (`sq_distances`, `w`). The loss carries
-its OWN squared width (`sq_loss_width`, Huber: elbow²), committed at construction
-from the seed partition's Student-t scale and **frozen** — `update_nuisance!` is
-a no-op.
+weight formula — which is exactly `VisualGeometryToolkitCore.weight` on the shape. Configuration only: the weights
+it writes are its run's state's (the posterior buffers of the `PosteriorIrlsState`, `robust_weight(state.rws)` over
+`sq_distances(state.rws)`). The loss carries its OWN squared width (`sq_loss_width`, Huber: elbow²), committed by the
+strategy from the seed partition's Student-t scale and **frozen** — `update_nuisance!` is a no-op.
 
 Two rules hold for every weight it writes:
 
@@ -172,81 +152,25 @@ Two rules hold for every weight it writes:
   infinite Sampson distance, a NaN) weighs 0 under every shape — the shape's
   own weight there is 1 (the Gaussian) or NaN, either of which would make
   the cost Σwᵢrᵢ² non-finite and stop the iteration at its seed;
-- `consensus`, when given (a `BitVector` over the data), restricts the weights
-  to its members: a datum outside it weighs 0 and is no inlier.
-  `locally_optimize!(L, ::Irls{GaussianShape}, …)` supplies the
-  scorer's consensus set (`consensus_mask!`): least squares is not robust, so
-  the Gaussian refit sees the inliers only (LO-RANSAC's least squares on the
-  inliers). The 3-argument form has none: every datum weighs its shape's weight.
+- `restricted = true` restricts the weights to the scorer's consensus set (the state's `consensus`, the mask its
+  seed rebuilt from the scorer's workspace, `consensus_mask!`): a datum outside it weighs 0 and is no inlier.
+  `locally_optimize!(L, ::Irls{GaussianShape}, …)` restricts: least squares is not robust, so the Gaussian refit
+  sees the inliers only (LO-RANSAC's least squares on the inliers). Unrestricted, every datum weighs its shape's
+  weight.
 """
-struct LossPlainWeights{L <: DeployedLoss, C <: Union{Nothing, BitVector}} <: AbstractWeightPolicy
-    rws::PosteriorWeightState
-    n::Int
-    loss::L        # shape + (efficiency_constant, ŝ²); `sq_loss_width` = efficiency_constant²·ŝ², never stored
-    consensus::C   # `nothing`, or the data the weights are restricted to
+struct LossPlainWeights{L <: DeployedLoss} <: AbstractWeightPolicy
+    loss::L            # shape + (efficiency_constant, ŝ²); `sq_loss_width` = efficiency_constant²·ŝ², never stored
+    restricted::Bool   # whether the weights are restricted to the scorer's consensus set (the state's `consensus`)
 end
-LossPlainWeights(rws::PosteriorWeightState, n::Int, loss::DeployedLoss) = LossPlainWeights(rws, n, loss, nothing)
+LossPlainWeights(loss::DeployedLoss) = LossPlainWeights(loss, false)
 
 # Whether datum `i` may weigh at all: its residual (squared or not: only its
 # finiteness is read) finite, and inside the consensus set when one is given.
 @inline _weighs(::Nothing, sq_r, _i) = isfinite(sq_r)
 @inline _weighs(consensus::BitVector, sq_r, i) = isfinite(sq_r) & @inbounds(consensus[i])
 
-update_nuisance!(::LossPlainWeights) = nothing   # scale FROZEN at the seed
-current_s2(lh::LossPlainWeights) = scale_s2(lh.loss)   # the scale the loss runs at (VGC `Recorded`)
-function update_weights!(lh::LossPlainWeights)
-    rws = lh.rws
-    # Read the shape and its width ONCE. `sq_loss_width` is
-    # `efficiency_constant²·ŝ²`, computed from the two stored slots, so calling it
-    # per point re-multiplies every iteration for a value that is frozen at
-    # construction by definition.
-    shape = loss_shape(lh.loss)
-    width2 = sq_loss_width(lh.loss)
-    w, sq = robust_weight(rws), sq_distances(rws)
-    @inbounds for i in 1:lh.n
-        s = sq[i]
-        w[i] = _weighs(lh.consensus, s, i) ? weight(shape, s, width2) : 0.0
-    end
-    return nothing
-end
-# --- VGC's weight-policy reading contract ------------------------------------
-# Both policies below wrap the SAME `PosteriorWeightState` buffers, and WHICH
-# quantity `robust_weight(rws)` holds depends on the policy: the mixture fills it with
-# `inlier_posterior * u`, `LossPlainWeights` overwrites it with the loss's psi(r)/r.
-# That is precisely why these are typed verbs and not a field access.
-inlier_weight(lh::PosteriorLikelihood) = view(inlier_weight(lh.rws), 1:lh.n)
-robust_weight(lh::PosteriorLikelihood) = view(robust_weight(lh.rws), 1:lh.n)
-
-# An M-estimator: one weight does both jobs. `inlier_weight(rws)` on this state is STALE
-# seed data — never read it here.
-inlier_weight(lh::LossPlainWeights) = view(robust_weight(lh.rws), 1:lh.n)
-robust_weight(lh::LossPlainWeights) = view(robust_weight(lh.rws), 1:lh.n)
-
-# There is no membership to threshold, so `is_inlier` states the loss's own
-# rule — but only a loss that REDESCENDS has a rule to state. VGC publishes
-# that axis as `bounded(shape)`, so route through it rather than naming the
-# exceptions one at a time:
-#
-#   bounded == true  (Welsch, GM, TLS, …) — inside the loss width frozen at
-#     construction (`sq_loss_width`, from the seed partition's Student-t scale).
-#   bounded == false (l2 AND Huber)       — nothing is rejected, so every
-#     point counts. Their width is a placeholder that the frozen-scale
-#     machinery needs only to stay generic over the loss; l2 is deployed at
-#     `1.0` and Huber's elbow bounds the quadratic CORE, not the influence.
-#     Thresholding r² against either would invent a consensus set in whatever
-#     units the problem happens to use — 1 px² for a homography, ~1 rad² for a
-#     calibrated essential.
-#
-# `bounded(lh.loss)` folds at compile time (the shape is a type parameter),
-# so this costs nothing at runtime and — unlike a per-shape exemption method —
-# cannot go stale when a shape is added.
-#
-# A datum that cannot weigh (`_weighs`: a non-finite residual, or outside the
-# consensus set the policy holds) is no inlier under any shape.
-function is_inlier(lh::LossPlainWeights, i::Integer)
-    s = @inbounds sq_distances(lh.rws)[i]
-    return _weighs(lh.consensus, s, i) && (!bounded(lh.loss) || s <= sq_loss_width(lh.loss))
-end
+# (VGC's weight-policy reading contract on these policies — the readings take the run's state: local_optimization.jl,
+# beside `PosteriorIrlsState`.)
 
 
 # This package's strategies (the core ones, Irls and Triggs, are

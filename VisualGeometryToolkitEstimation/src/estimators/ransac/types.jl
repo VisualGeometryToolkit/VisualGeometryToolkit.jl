@@ -271,48 +271,71 @@ _set_n!(::Nothing, ::Int) = nothing
 # -----------------------------------------------------------------------------
 
 """
-    LoBuffers{R, T, S}
+    LoBuffers{R}
 
 The local-optimization workspace of every strategy this package hosts
 (VisualGeometryToolkitCore's `lo_workspace`), built once per composed workspace: the
 problem's refit workspace `refine` ([`refit_workspace`](@ref): a
 `RefitSlot` for the chart problems, its summary-free refine cache; `nothing` for a problem whose
-refit pre-allocates nothing) and the per-point buffers of the posterior-weight
-iteration (`posterior_w`, `posterior_inlier`, `posterior_sq_r`, Float64) and of
-the IRLS residual block (`lo_residuals`, `lo_best_residuals`, storage `T`).
-The per-call states live here too, reset by every call instead of built:
-`posterior`, the `PosteriorWeightState` on the posterior buffers (re-seeded by
-[`consensus_posterior`](@ref)), and `irls::S`, the posterior-weight
-iteration's `PosteriorIrlsState` on the residual buffers, and `bcd`, the kept `BlockCoordinateDescent` caches that
-run on that state (`init` once per algorithm type, then `solve!(reinit!(c, θ; alg))` per call).
+refit pre-allocates nothing), the per-point weight buffer `weights` of the one-LM strategies (`Triggs{K}`: its 0/1
+weights), and `bcd`, the kept caches of the block-coordinate strategies ([`lo_cache!`](@ref): `init` once per cache
+type, then `solve!(reinit!(c, θ; f, alg))` per call; `nothing`: the task's). A block-coordinate run's buffers (the
+posterior, the residuals, the incumbent's) are its cache's state's, not the workspace's.
 """
-struct LoBuffers{R, T <: AbstractFloat, S}
+struct LoBuffers{R}
     refine::R
-    posterior_w::Vector{Float64}
-    posterior_inlier::Vector{Float64}
-    posterior_sq_r::Vector{Float64}
-    lo_residuals::Vector{T}
-    lo_best_residuals::Vector{T}
-    posterior::PosteriorWeightState
-    irls::S
-    # the kept block-coordinate caches of the posterior-weight iteration, by cache type; `nothing`: the task's (a
-    # workspace built for one solve, or pre-allocated by type)
+    weights::Vector{Float64}
+    # the kept caches of the block-coordinate strategies, by cache type; `nothing`: the task's (a workspace built for
+    # one solve, or pre-allocated by type)
     bcd::Union{Nothing, IdDict{Any, Any}}
 end
-function LoBuffers{T}(refine::R, n::Int, ::Type{M}; kept::Bool = false) where {R, T, M}
-    w, π, sq = Vector{Float64}(undef, n), Vector{Float64}(undef, n), Vector{Float64}(undef, n)
-    r, rbest = Vector{T}(undef, n), Vector{T}(undef, n)
-    posterior = PosteriorWeightState(w, π, sq, NaN, NaN, NaN, 1, JeffreysPrior())
-    irls = PosteriorIrlsState{M, T}(posterior, r, rbest)
-    return LoBuffers{R, T, typeof(irls)}(refine, w, π, sq, r, rbest, posterior, irls, kept ? IdDict{Any, Any}() : nothing)
-end
+LoBuffers(refine, n::Int; kept::Bool = false) = LoBuffers(refine, Vector{Float64}(undef, n), kept ? IdDict{Any, Any}() : nothing)
 
 function _set_n!(L::LoBuffers, n::Int)
-    resize!(L.posterior_w, n); resize!(L.posterior_inlier, n); resize!(L.posterior_sq_r, n)
-    resize!(L.lo_residuals, n); resize!(L.lo_best_residuals, n)
+    resize!(L.weights, n)
     _set_n!(L.refine, n)
     return L
 end
+
+"""
+    PosteriorIrlsState
+
+The state of a [`PosteriorIrlsMethod`](@ref) run, built and re-seeded by the method's `init_state!` on its own
+buffers: the posterior `rws` (a `PosteriorWeightState`: ŝ², ν, π, the weights and the squared residuals), the
+residual buffer `residuals` (refilled by `update_residuals!`) and the incumbent's `best_residuals`, the data size
+`n`, the shape nuisance part `α` a shape-adaptive policy moves (2 at every seed, the Gaussian end of the Barron family;
+LocalOptimizationDoneRight's Barron-adaptive IRLS),  the data the weights are restricted to (`consensus`, `nothing`:
+every datum), the incumbent `best` (`Attributed(θ, (; cost))`), the current cost and whether the last iteration
+improved the incumbent. Costs are Float64 whatever the residual storage `T`. Read off a cache with
+`solver_state(cache)`; a weight policy of another package reads it through [`posterior`](@ref) and
+[`shape_parameter`](@ref).
+"""
+mutable struct PosteriorIrlsState{M, T}
+    rws::PosteriorWeightState
+    residuals::Vector{T}
+    # Residuals corresponding to the incumbent — saved by `post_iteration!` whenever
+    # the cost drops, so `posterior_irls!` can hand them off to the scoring
+    # buffers at IRLS exit and let Phase 3 skip a redundant mahalanobis_distances!() sweep.
+    best_residuals::Vector{T}
+    n::Int
+    α::Base.RefValue{Float64}
+    consensus::Union{Nothing, BitVector}
+    # The incumbent, `Attributed(θ, (; cost))` (VGC `keep_best`), and the current
+    # cost. Costs are Float64 regardless of the workspace storage T: the stop rule
+    # compares running sums Σwᵢrᵢ², whose resolution must not degrade with Float32 storage.
+    best::Attributed{M, @NamedTuple{cost::Float64}}
+    current_cost::Float64
+    # Whether the LAST iteration lowered the incumbent cost — written by
+    # `post_iteration!`, read by the stopping criterion (`StopWhenNoImprovement`).
+    improved::Bool
+    # A state with empty buffers, every seed's to fill (`init_state!`).
+    PosteriorIrlsState{M, T}() where {M, T} =
+        new{M, T}(PosteriorWeightState(Float64[], Float64[], Float64[], NaN, NaN, NaN, 1, JeffreysPrior()), T[], T[], 0,
+                  Ref(2.0), nothing)
+end
+
+# The incumbent: the model `θ` (held as an `M`) with its cost, a Float64.
+_with_cost(::Type{M}, θ, cost::Real) where {M} = Attributed{M, @NamedTuple{cost::Float64}}(θ, (; cost = Float64(cost)))
 
 """
     RansacWorkspace{K, M, T, W, L}
@@ -418,3 +441,22 @@ function set_n!(ws::RansacWorkspace, n::Int)
     _set_n!(ws.lo_ws, n)
     return ws
 end
+
+"""
+    posterior(state::PosteriorIrlsState) -> PosteriorWeightState
+
+The run's posterior: the `PosteriorWeightState` the nuisance and weight blocks move (ŝ², ν, π, the weights
+`robust_weight`, the squared residuals `sq_distances`, each `state`'s data size long). VisualGeometryToolkitCore's
+readings apply to it. What a weight policy of another package (LocalOptimizationDoneRight's) reads and writes its
+blocks through.
+"""
+posterior(state::PosteriorIrlsState) = state.rws
+
+"""
+    shape_parameter(state::PosteriorIrlsState) -> Base.RefValue{Float64}
+
+The shape nuisance part α of the run (naming's nuisance parts: scale, inlier prior, ν, α), the reference a
+shape-adaptive weight policy's nuisance block writes and its weight block reads (LocalOptimizationDoneRight's
+Barron-adaptive IRLS). Every seed sets it to 2, the Gaussian end of the Barron family.
+"""
+shape_parameter(state::PosteriorIrlsState) = state.α

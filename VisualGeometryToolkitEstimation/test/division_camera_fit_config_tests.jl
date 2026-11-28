@@ -46,10 +46,11 @@
     @test_throws ArgumentError mixture_em_from_toml(Dict("stop" => Dict("type" => "parameter_change", "tol" => 1.0)))
     @test_throws ArgumentError mixture_em_from_toml(Dict("stop" => "converged"))
     @test_throws ArgumentError ParameterChangeStop(-1.0)
-    @test stopping_criterion(PosteriorIrlsMethod(nothing)) === StopWhenNoImprovement(1, 2)
-    @test stopping_criterion(PosteriorIrlsMethod(nothing, KeepModel(1.0e-10))) === StopWhenNoImprovement(1, 1)
-    @test stopping_criterion(PosteriorIrlsMethod(nothing, MixtureEmConfig())) === StopWhenNoImprovement(1, 1)
-    @test stopping_criterion(PosteriorIrlsMethod(nothing, em)) === StopWhenParameterChangeLess(1.0e-9)
+    seed = VgtkEstimation._HeldSeed()   # a seed never decides the stop rule
+    @test stopping_criterion(PosteriorIrlsMethod(WeightedRefine(), NoImprovementStop(), seed)) === StopWhenNoImprovement(1, 2)
+    @test stopping_criterion(PosteriorIrlsMethod(KeepModel(1.0e-10), NoImprovementStop(), seed)) === StopWhenNoImprovement(1, 1)
+    @test stopping_criterion(PosteriorIrlsMethod(MixtureEmConfig(), seed)) === StopWhenNoImprovement(1, 1)
+    @test stopping_criterion(PosteriorIrlsMethod(em, seed)) === StopWhenParameterChangeLess(1.0e-9)
 
     cams = [board_camera(RotXYZ(a...), t) for (a, t) in zip(BOARD_ANGLES, BOARD_TS)]
     rc = Dict(enumerate(RadialCamera.(cams)))
@@ -86,10 +87,17 @@
     pb = VgtkEstimation.DivisionCameraProblem(VgtkEstimation._keyed_views(rc, vw)[2:3]..., nothing, 1, nothing,
         VgtkEstimation._division_normalization(VgtkEstimation._keyed_views(rc, vw)[3], VgtkEstimation._shared_center(VgtkEstimation._keyed_views(rc, vw)[2])),
         sum(length, boards), false)
-    buffers, lh, method, state0 = VgtkEstimation._division_irls(pb, sc, em, 2500.0)
-    @test lh isa PosteriorLikelihood && method isa PosteriorIrlsMethod{<:Any, WeightedRefine, ParameterChangeStop} &&
-          method.lo_ws === buffers
-    # the state is built on the fit's buffers at the guess (VisualGeometryToolkitCore's init_state! of the method)
-    st = VgtkCore.init_state!(method, pb, state0)
-    @test st isa PosteriorIrlsState && st.rws === buffers.rws && st.residuals === buffers.residuals
+    seed, state0 = VgtkEstimation._division_irls(pb, sc, em, 2500.0)
+    alg = VgtkEstimation._division_leg(em, seed, :median)
+    @test seed.likelihood isa PosteriorLikelihood &&
+          alg isa VgtkCore.BlockCoordinateDescent{<:PosteriorIrlsMethod{WeightedRefine, ParameterChangeStop}}
+    # the state is built at the guess (VisualGeometryToolkitCore's init_state! of the method): its own posterior and
+    # residual buffers; a cache owns it and re-seeds it in place for every later leg
+    st = VgtkCore.init_state!(PosteriorIrlsMethod(em, seed), pb, state0)
+    @test st isa PosteriorIrlsState && length(st.residuals) == st.n == VgtkEstimation.data_size(pb)
+    c = VgtkCore.init(VgtkCore.RefineProblem(pb, state0), alg; stops = VgtkCore.StopAfterIteration(2))
+    r1 = VgtkCore.solve!(c)
+    kept = VgtkCore.solver_state(c)
+    VgtkCore.solve!(VgtkCore.reinit!(c, r1.u; alg = VgtkEstimation._division_leg(em, seed, :kept)))
+    @test VgtkCore.solver_state(c) === kept
 end

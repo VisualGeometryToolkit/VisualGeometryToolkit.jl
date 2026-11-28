@@ -79,10 +79,11 @@ function _test_gate end
     test_recorded(make; nested = RECORDED_NESTED_STATES) -> Int
 
 That a [`Recorded`](@ref) run of [`BlockCoordinateDescent`](@ref) IS the bare
-run, as tests: `make()` returns a fresh `(state, likelihood, method, problem, θ₀,
-max_iter)` each call (fresh workspaces too), whose result is a [`FitResult`](@ref)
-(its `u`, `retcode` and `stats.nsteps`). The recorded run returns the bare run's
-estimate, return code and iteration count and leaves the same state; it records one iterate
+run, as tests: `make()` returns a fresh `(prob::RefineProblem, alg::BlockCoordinateDescent, max_iter)` each call
+(fresh data too), whose result is a [`FitResult`](@ref) (its `u`, `retcode` and `stats.nsteps`). The bare run is a
+cache's (`init` at the budget, `solve!`), its state read with [`solver_state`](@ref); the recorded run is the
+method's [`init_state!`](@ref) state wrapped in a `Recorded`, its trace read with [`trace`](@ref). The recorded run
+returns the bare run's estimate, return code and iteration count and leaves the same state; it records one iterate
 per good iteration (a run whose model block failed, `(Failure, NonFinite)`, one fewer), with as many costs and
 scales; and the bare run truncated after every `k` has the recorded run's `k`-th
 cost — iterate for iterate. A state is compared by what a run moves: its

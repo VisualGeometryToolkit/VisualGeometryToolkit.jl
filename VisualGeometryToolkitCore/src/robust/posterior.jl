@@ -7,12 +7,13 @@
 # =============================================================================
 #
 # `update_scale!` here is the state's OWN 2-arg scale block, on
-# `PosteriorWeightState` — NOT the 1-arg policy verb `update_nuisance!` that
+# `PosteriorWeightState` — NOT the policy verb `update_nuisance!(policy, state)` that
 # `BlockCoordinateDescent` drives. Across the downstream policies that verb
 # moves ŝ², ν, π, α or nothing at all; this function does the narrow thing its
 # name claims: ŝ² from the weighted RSS, one block; ν is the separate block
 # `update_nu!`. VisualGeometryToolkitEstimation's `PosteriorLikelihood` is the adapter that
-# IS a policy, and its `update_nuisance!` calls the parts in order.
+# IS a policy (configuration only: the posterior it moves is its run's state), and its `update_nuisance!` calls the
+# parts in order.
 # =============================================================================
 
 """

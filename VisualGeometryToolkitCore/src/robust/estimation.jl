@@ -381,14 +381,18 @@ loss_family(::Nothing) = LossFamily.none
 A reweighting rule: the nuisance and weight blocks of
 [`BlockCoordinateDescent`](@ref). The contract is deliberately
 minimal — a weight policy promises weights, nothing more:
-- `update_nuisance!(policy)`: refresh whatever nuisance parameters the policy
-  carries — ŝ², ν, the mixing weight π, the Barron shape α — at the current
-  residuals (a no-op for policies that carry none).
-- `update_weights!(policy)`: refresh per-residual weights from the current
+- `update_nuisance!(policy, state)`: refresh whatever nuisance parameters the policy
+  moves — ŝ², ν, the mixing weight π, the Barron shape α — at the current
+  residuals (a no-op for policies that move none).
+- `update_weights!(policy, state)`: refresh per-residual weights from the current
   residuals and those nuisance parameters.
 
-The two run as a pair, in that order, once per outer iteration at a fixed
-model — see [`update_nuisance!`](@ref) for the contract.
+A policy run by the loop is configuration: it holds no buffer and no value a run moves. The run's state (the
+method's, which the [`BlockCoordinateDescent`](@ref) cache owns) holds the residuals, the nuisance parameters and the
+weights, and both updates write it. The two run as a pair, in that order, once per outer iteration at a fixed model —
+see [`update_nuisance!`](@ref) for the contract. Each method types its `state` argument (the state of the method the
+policy runs with), so a policy's hooks never meet a data-holding policy's own two-argument updates
+(`update_weights!(pws::PosteriorWeightState, n::Int)`, an `Int` never a state).
 
 A weight policy is NOT a likelihood. M-estimation losses with bounded
 potentials (Welsch, Huber elbows at frozen scale, Barron shape adaptation)
@@ -399,9 +403,9 @@ score with a weight policy.
 abstract type AbstractWeightPolicy end
 
 """
-    update_weights!(policy::AbstractWeightPolicy) -> policy
+    update_weights!(policy::AbstractWeightPolicy, state) -> nothing
 
-Refresh the policy's per-residual WEIGHTS from the current residuals and the
+Refresh the per-residual WEIGHTS in the run's `state` from its current residuals and the
 nuisance parameters [`update_nuisance!`](@ref) just set, at a fixed model: the
 weight block of [`BlockCoordinateDescent`](@ref), run after the nuisance
 block in every iteration. It writes the weights and nothing else.
@@ -409,16 +413,16 @@ block in every iteration. It writes the weights and nothing else.
 function update_weights! end
 
 """
-    update_nuisance!(policy::AbstractWeightPolicy) -> policy
+    update_nuisance!(policy::AbstractWeightPolicy, state) -> nothing
 
-Refresh the policy's NUISANCE PARAMETERS at the current residuals and a
+Refresh the NUISANCE PARAMETERS the policy moves, in the run's `state`, at its current residuals and a
 fixed model. One half of the pair [`BlockCoordinateDescent`](@ref) runs per
 iteration, always in this order:
 
     update_model! → residuals → update_nuisance! → update_weights! → check
 
 One sweep, at a fixed model: `update_nuisance!` may not touch the model, and
-`update_weights!` reads whatever it left behind. A policy that carries no
+`update_weights!` reads whatever it left behind. A policy that moves no
 nuisance parameters implements this as a no-op — the loop still calls it.
 
 # Why not "scale"
@@ -455,15 +459,15 @@ abstract type NormalizedWeightPolicy <: AbstractWeightPolicy end
 """
     FrozenNuisance() <: AbstractWeightPolicy
 
-The weight policy that holds nothing: `update_nuisance!` and `update_weights!`
-are no-ops that return the policy. For a [`BlockCoordinateDescent`](@ref)
+The weight policy that moves nothing: `update_nuisance!(FrozenNuisance(), state)` and
+`update_weights!(FrozenNuisance(), state)` are no-ops on any state. For a [`BlockCoordinateDescent`](@ref)
 whose loss stays at the deployment it was seeded with (a closed-form lift, a
 fixed-scale reweighting whose weights the model block computes itself): the
 nuisance and weight blocks are frozen, and the loop still calls them.
 """
 struct FrozenNuisance <: AbstractWeightPolicy end
-update_nuisance!(p::FrozenNuisance) = p
-update_weights!(p::FrozenNuisance) = p
+update_nuisance!(::FrozenNuisance, _state) = nothing
+update_weights!(::FrozenNuisance, _state) = nothing
 
 # -----------------------------------------------------------------------------
 # Reading a weight policy — three quantities, named apart
@@ -498,6 +502,11 @@ nothing and `> 0.5` is not a decision.
 Returns a STORED vector or a view of one — an O(1) accessor, never a
 computation: [`is_inlier`](@ref) calls it once per residual, so a freshly
 broadcast result would make [`inlier_mask`](@ref) quadratic.
+
+A policy run by [`BlockCoordinateDescent`](@ref) is configuration only: its weights are its run's `state` (the
+cache's, [`solver_state`](@ref)), so its package reads it with the state in the second place —
+`inlier_weight(policy, state)`, `robust_weight(policy, state)`, `is_inlier(policy, state, i)` (methods of these
+generics on its own policy and state types).
 """
 function inlier_weight end
 
@@ -516,6 +525,7 @@ function robust_weight end
 
 """
     is_inlier(policy, i::Integer) -> Bool
+    is_inlier(policy, state, i::Integer) -> Bool
 
 Whether residual `i` is an inlier UNDER THIS POLICY'S OWN RULE. Every policy
 answers; they disagree about what the question means, which is why this is the
@@ -529,6 +539,7 @@ threshold, and `0.5` on a loss weight is arbitrary.
 function is_inlier end
 
 is_inlier(p::NormalizedWeightPolicy, i::Integer) = @inbounds is_map_inlier(inlier_weight(p)[i])
+is_inlier(p::NormalizedWeightPolicy, state, i::Integer) = @inbounds is_map_inlier(inlier_weight(p, state)[i])
 
 """
     is_map_inlier(posterior_weight) -> Bool

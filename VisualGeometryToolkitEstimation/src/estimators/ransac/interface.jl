@@ -290,7 +290,7 @@ _refit_cache(p::AbstractRansacProblem) =
     init(RefineProblem(p, _placeholder_model(p)), LevenbergMarquardt(; optimization_strategy = nothing); weights = Float64[],
          summary = nothing)
 # The robustified refit of a `Triggs{K}` local optimization: ONE chart LM at a frozen deployed loss (its `width`, set
-# per call) and the caller's weights (`posterior_w`'s view), the model only. Another strategy holds none.
+# per call) and the caller's weights (the workspace's `weights` view), the model only. Another strategy holds none.
 _robust_refit_cache(_p, _lo) = nothing
 _robust_refit_cache(p::AbstractRansacProblem, ::Triggs{K}) where {K} =
     init(RefineProblem(p, _placeholder_model(p)), LevenbergMarquardt(; optimization_strategy = Triggs{K}());
@@ -330,7 +330,7 @@ _refit_weights(w::AbstractVector) = Vector{Float64}(w)
 # Every local-optimization strategy this package hosts runs on the same
 # workspace: the problem's refit workspace plus the posterior-weight buffers.
 lo_workspace(::Type{P}, ::Type{T}, lo::Union{Nothing, AbstractOptimizationStrategy}, n::Int) where {P <: AbstractRansacProblem, T} =
-    LoBuffers{T}(refit_workspace(P, n, lo), n, model_type(P))
+    LoBuffers(refit_workspace(P, n, lo), n)
 
 """
     RansacWorkspace([T = Float32,] problem, scoring[, local_optimization_strategy = nothing])
@@ -362,7 +362,7 @@ function RansacWorkspace(::Type{T}, problem::AbstractRansacProblem, scoring,
 end
 # The local optimizer's workspace of a problem in hand: the posterior buffers with the problem's own refit cache
 # (`refit_workspace(problem)`, concretely typed); another strategy's workspace as it is.
-_lo_with_refit(L::LoBuffers{<:Any, T}, p, lo) where {T} = LoBuffers{T}(refit_workspace(p, lo), length(L.posterior_w), model_type(p); kept = true)
+_lo_with_refit(L::LoBuffers, p, lo) = LoBuffers(refit_workspace(p, lo), length(L.weights); kept = true)
 
 # The workspace of ONE solve (a one-shot `solve` of a `Ransac` or a `LocalOptimization`): the type form's (no refit LM
 # built ahead), its refit slot taking the task's caches and its block-coordinate cache the task's, so the solve builds
@@ -373,11 +373,7 @@ function _one_shot_workspace(::Type{T}, problem::AbstractRansacProblem, scoring,
     return RansacWorkspace(n, Val(minimal_sample_size(P)), model_type(P), T, scoring_workspace(scoring, n, codimension(P)), L)
 end
 # The local optimizer's buffers with the task's refit caches in their slot, and no block-coordinate cache of their own.
-function _one_shot_lo(L::LoBuffers{<:Any, T, S}, p, lo) where {T, S}
-    slot = _shared_refit_workspace(p, lo)
-    return LoBuffers{typeof(slot), T, S}(slot, L.posterior_w, L.posterior_inlier, L.posterior_sq_r, L.lo_residuals,
-                                         L.lo_best_residuals, L.posterior, L.irls, nothing)
-end
+_one_shot_lo(L::LoBuffers, p, lo) = LoBuffers(_shared_refit_workspace(p, lo), L.weights, nothing)
 _one_shot_lo(ws, _p, _lo) = ws
 # `refit_workspace(p, lo)` on the task's caches (one per problem type and chart-LM row count, built at the first use).
 function _shared_refit_workspace(p::AbstractRansacProblem, lo)

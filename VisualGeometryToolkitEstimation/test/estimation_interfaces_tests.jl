@@ -66,7 +66,13 @@ _contract_problem(; n_in = 40, n_out = 10, noise = 0.3, seed = 7) =
     @test cs isa ConsensusSet
     @test inlier_count(cs) == k && is_fresh(cs, buf.epoch) && is_fresh(cs, buf)
     @test isfinite(scale_s2(cs)) && scale_s2(cs) > 0
-    state = VgtkEstimation._seeded_irls_state!(ws.lo_ws, problem, model, cs, buf, scoring, 20.0)   # must not throw
+    # the posterior-weight iteration's seed (the cache `init` builds on the run's data) consumes it
+    method = VgtkEstimation.PosteriorIrlsMethod(VgtkEstimation.WeightedRefine(), VgtkEstimation.NoImprovementStop(),
+                                                VgtkEstimation._ConsensusSeed(nothing, 20.0))
+    seeded(cs) = VgtkCore.solver_state(VgtkCore.init(VgtkCore.RefineProblem(VgtkEstimation.ScoredProblem(problem, cs, buf, scoring,
+                                                                                                         ws.lo_ws.refine), model),
+                                                     VgtkCore.BlockCoordinateDescent(method); stops = VgtkCore.StopAfterIteration(1)))
+    state = seeded(cs)   # must not throw
     @test s_hat_sq(state.rws) > 0
 
     # Stale read: any subsequent score bumps the epoch and invalidates
@@ -74,7 +80,7 @@ _contract_problem(; n_in = 40, n_out = 10, noise = 0.3, seed = 7) =
     stale = fresh()
     score_model!(buf, scoring, problem, model)            # epoch bump
     @test !is_fresh(stale, buf.epoch)
-    @test_throws ArgumentError VgtkEstimation._seeded_irls_state!(ws.lo_ws, problem, model, stale, buf, scoring, 20.0)
+    @test_throws ArgumentError seeded(stale)
     @test_throws ArgumentError check_fresh(stale, buf.epoch)
     # the fresh set's scale is what the score hands a consensus-anchored
     # strategy — through the owner, VGC's `loss_at` (here via `lo_loss`)
@@ -90,8 +96,10 @@ end
             # dispatch-irrelevant and three spellings tested one method.
             VgtkEstimation.LossPlainWeights,
         )   # the moved strategies' policies: LocalOptimizationDoneRight's suite
-        @test hasmethod(update_nuisance!, Tuple{T})
-        @test hasmethod(update_weights!, Tuple{T})
+        # a policy is configuration: its blocks take the run's state (the posterior-weight iteration's)
+        @test hasmethod(update_nuisance!, Tuple{T, VgtkEstimation.PosteriorIrlsState})
+        @test hasmethod(update_weights!, Tuple{T, VgtkEstimation.PosteriorIrlsState})
+        @test !hasmethod(update_weights!, Tuple{T})
     end
     # The verbs ARE the VGC verbs (one generic across the stack).
     @test VgtkEstimation.update_nuisance! === VgtkCore.update_nuisance!

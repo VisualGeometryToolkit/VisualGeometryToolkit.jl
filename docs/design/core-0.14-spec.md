@@ -1296,3 +1296,43 @@ These are done in Core 0.14, each with its own commit:
   at `init`). The refines parse through one `_refine_spec(f, alg[, d]; scale, width, caller)` and re-parse on `reinit!`
   through one `_respec`; a bundle's parsed loss is robustified with one robustifier per call. `RowsWithJacobian`'s
   `jacobian` stays the dense matrix its docstring promises (Estimation's robot–world hand–eye covariance reads it). Bits `===`.
+- 2026-11-28 (BCD-state helper, coordinator ruling R9, option (c)): the block-coordinate state is the cache's; methods
+  and likelihoods are configuration. SUPERSEDES the 2026-11-27 ruling-1 entry's "a method holds its own buffers".
+  - Hooks: `update_nuisance!(likelihood, state)`, `update_weights!(likelihood, state)`, `current_s2(likelihood, state)`
+    (default `NaN`), each method typed on its own state type; Core declares the generics on `(::AbstractWeightPolicy,
+    state)` with no untyped fallback, so a posterior's `update_weights!(pws::PosteriorWeightState, n::Int)` (an `Int`
+    never a state) meets no ambiguity. `FrozenNuisance`'s hooks are no-ops on any state. The ruling's argument order
+    `(likelihood, state)` is kept (the mutated argument is the state, second: noted to the lead, not changed).
+  - `init_state!(method, prob, θ₀)` builds a state on its own buffers and seeds it; `init_state!(state, method, prob,
+    θ₀)` re-seeds in place in the same operation order (`reinit!`); the one-shot `solve` builds one per call. Core's
+    `init_state!(::Recorded, method, …)` re-seeds the wrapped state and keeps the recorder.
+  - Public readings (Core): `solver_state(cache)` (the cache's bare state; Manopt's `get_state`), `trace(::Recorded)`
+    and `trace(cache)` (`(; iterates, cost, s2, reason)`). A policy run by the loop is read with its run's state:
+    `inlier_weight(policy, state)`, `robust_weight(policy, state)`, `is_inlier(policy, state, i)`.
+  - R11: a BCD run's stops must hold a `StopAfterIteration` (alone or composed), else `ArgumentError` naming it; the
+    one reading is the public `iteration_budget(stops)` (the least budget). BlobBoards' private `_stops_budget` /
+    `_has_budget` (src/adapt.jl) restate it: its adoption is BlobBoards' follow-up (one owner, Core). R13:
+    `StopWhenIncrementLess`'s guard `max(T(1e-300), floatmin(T))` (Float64 bits unchanged). Measured on BlobBoards' Float32
+    device IRLS (`BlobAdaptation`'s KernelAbstractions ensemble, CPU backend, ~/src/_wt-bb-solve read-only against this
+    tree, the old guard redefined in the same process): 6 synthetic fields, 680 detections, every blob's record and
+    adapted frame — 0 differing leaves (bit-identical; for a Float32 parameter column of norm above ~2e-31 adding
+    `floatmin` is below half an ulp, so only a near-zero column can move, and none does).
+  - Seeding: a seeding policy is a field of the method; the data a seed reads is the problem's. Estimation's
+    `ScoredProblem(problem, cs, buf, scoring, refine)` is a block-coordinate local optimization's run data (the family
+    problem, the consensus set of the score on `buf`, the scorer, the local optimizer's refit workspace), read by
+    field. `PosteriorIrlsMethod(model_update, stop, seed)`: the LO's seed is the consensus set's posterior (the
+    in-place `consensus_posterior(pws, …)`) and, for a frozen-width policy, that policy's weights in place of the
+    seed's. Chosen: because `init_state!` does not see the likelihood (four arguments, the ruling's), a seed that runs
+    a policy's blocks names that policy in its own field (the same value `BlockCoordinateDescent` gets; `posterior_irls!`
+    builds both from one value). Rejected: a fifth `likelihood` argument to `init_state!` (another signature than the
+    ruling's).
+  - The Barron shape α (a nuisance part, naming item 2) lives in `PosteriorIrlsState` as a `Ref` (2 at every seed),
+    read by LocalOptimizationDoneRight's policy through `shape_parameter(state)`; the posterior through
+    `posterior(state)`. Rejected: a policy-state contract generic (more API for one policy).
+  - Kept caches: Estimation's `lo_cache!(L, prob, alg; stops)` is a local optimizer's kept cache per cache type
+    (`init` at the first call, `reinit!` after; the task's when `L` keeps none), the one mechanism the posterior IRLS
+    and LocalOptimizationDoneRight's six sites run through. `LoBuffers` is `{refine, weights, bcd}`.
+  - Fits: `ResidualMixture`'s problem `_FixedDistances(distances, seed)` carries its seed posterior (the state takes
+    it; `u` is the state's posterior after the EM); `DivisionCameraFit`'s legs re-seed one cache — `:median` (the
+    first leg), `:refresh` (an audited leg: distances, the likelihood's nuisance and E-step at the audited guess),
+    `:kept` (a continued leg) — its verbose trace the cache's `trace`.

@@ -119,80 +119,53 @@ end
 stop_reason(::StopWhenParameterChangeLess, state, method, prob, ::Nothing, θ_old, iter) = CONTINUE
 
 """
-    PosteriorIrlsMethod(lo_ws, model_update = WeightedRefine(), stop = NoImprovementStop())
+    PosteriorIrlsMethod(model_update, stop, seed)
 
 The block-coordinate method of the posterior-weight iteration (VGC
-`BlockCoordinateDescent`): the model block is `model_update(refine_ws, problem,
-θ, robust_weight(state.rws))` ([`WeightedRefine`](@ref) or
-[`KeepModel`](@ref)); the residuals, nuisance and weight blocks are the
-likelihood's; `stop` the stop rule and the result ([`NoImprovementStop`](@ref):
-the incumbent, the RANSAC local optimization's; [`ParameterChangeStop`](@ref):
-the last iterate). A [`MixtureEmConfig`](@ref) states `model_update` and `stop` in its table.
+`BlockCoordinateDescent`), configuration only: the model block is `model_update(refine_ws, problem, θ,
+robust_weight(state.rws))` ([`WeightedRefine`](@ref) or [`KeepModel`](@ref)); the residuals block is the
+problem's distances; the nuisance and weight blocks are the likelihood's; `stop` the stop rule and the result
+([`NoImprovementStop`](@ref): the incumbent, the RANSAC local optimization's; [`ParameterChangeStop`](@ref): the last
+iterate); `seed` the seeding policy its `init_state!` applies — the consensus set of a [`ScoredProblem`](@ref)
+([`posterior_irls!`](@ref)), a fit's own seed. A [`MixtureEmConfig`](@ref) states `model_update` and `stop` in its
+table.
 
-`lo_ws` is the method's workspace: the local optimizer's buffers ([`LoBuffers`](@ref): the refit workspace
-`refine_ws` the model update hands `refine!`, and the posterior and residual buffers its state lives on), a fit's
-posterior and residual buffers, or a bare refit workspace (`nothing` when the model is held). Its state
-(VisualGeometryToolkitCore's `init_state!` of the method) is the `PosteriorIrlsState` on those buffers: on the local
-optimizer's, the state [`posterior_irls!`](@ref) seeded from the consensus set; on a fit's, built at the guess. It is
-never the problem's context: a run that reuses the state across solves holds a `BlockCoordinateDescent` cache
-(`init`, then `solve!(reinit!(c, θ; alg))`).
+Its state, a `PosteriorIrlsState`, OWNS the posterior (the `PosteriorWeightState` the nuisance and weight blocks
+move) and the residual buffers; the `BlockCoordinateDescent` cache that runs the method owns the state (read with
+`solver_state`), and `reinit!(c, θ; f, alg)` re-seeds it in place. The workspace the model block refits on is the
+problem's ([`ScoredProblem`](@ref)'s `refine`; none for a fit's problem).
 """
-struct PosteriorIrlsMethod{W, U, S} <: AbstractBlockCoordinateMethod
-    lo_ws::W
+struct PosteriorIrlsMethod{U, S, D} <: AbstractBlockCoordinateMethod
     model_update::U
     stop::S
+    seed::D
 end
-PosteriorIrlsMethod(lo_ws) = PosteriorIrlsMethod(lo_ws, WeightedRefine())
-PosteriorIrlsMethod(lo_ws, model_update) = PosteriorIrlsMethod(lo_ws, model_update, NoImprovementStop())
-# The workspace the model update hands `refine!`: the local optimizer's refit workspace, or the bare one given.
-_refine_ws(L::LoBuffers) = L.refine
-_refine_ws(ws) = ws
 
-mutable struct PosteriorIrlsState{M, T}
-    rws::PosteriorWeightState
-    residuals::Vector{T}
-    # Residuals corresponding to the incumbent — saved by `post_iteration!` whenever
-    # the cost drops, so `locally_optimize!` can hand them off to the scoring
-    # buffers at IRLS exit and let Phase 3 skip a redundant mahalanobis_distances!() sweep.
-    best_residuals::Vector{T}
-    # The incumbent, `Attributed(θ, (; cost))` (VGC `keep_best`), and the current
-    # cost. Costs are Float64 regardless of the workspace storage T: the stop rule
-    # compares running sums Σwᵢrᵢ², whose resolution must not degrade with Float32 storage.
-    best::Attributed{M, @NamedTuple{cost::Float64}}
-    current_cost::Float64
-    # Whether the LAST iteration lowered the incumbent cost — written by
-    # `post_iteration!`, read by the stopping criterion (`StopWhenNoImprovement`).
-    improved::Bool
-    PosteriorIrlsState{M, T}(rws, residuals, best_residuals, best, current_cost, improved) where {M, T} =
-        new{M, T}(rws, residuals, best_residuals, best, current_cost, improved)
-    # The state a local optimizer's workspace holds (`LoBuffers`): buffers
-    # bound, the incumbent set by every seeding (`_seeded_irls_state!`).
-    PosteriorIrlsState{M, T}(rws, residuals, best_residuals) where {M, T} =
-        new{M, T}(rws, residuals, best_residuals)
+
+"""
+    ScoredProblem(problem, cs::ConsensusSet, buf::ScoreBuffers, scoring, refine)
+
+The data a block-coordinate local optimization starts from, as the problem of its `BlockCoordinateDescent`: the
+family `problem`, the consensus set `cs` of the score that just ran on `buf` (whose residuals, mask and scorer
+workspace hold that score), the scorer `scoring`, and `refine`, the local optimizer's refit workspace (`LoBuffers`'
+`refine`) the model block refits on. Read by field. A method's `init_state!` seeds from it (the posterior-weight
+iteration's [`consensus_posterior`](@ref); LocalOptimizationDoneRight's score-matched ascent and mixture lifts).
+Freshness contract: `cs` must come from the most recent score on `buf`.
+"""
+struct ScoredProblem{P, B <: ScoreBuffers, S, R}
+    problem::P
+    cs::ConsensusSet
+    buf::B
+    scoring::S
+    refine::R
 end
 
 """
-    PosteriorIrlsState(rws, residuals, best_residuals, θ₀, cost)
+    consensus_posterior(pws::PosteriorWeightState, problem, cs::ConsensusSet, buf::ScoreBuffers, scoring, a::Float64)
+        -> pws
 
-The state of a [`PosteriorIrlsMethod`](@ref) run: the seeded posterior `rws`,
-the residual buffer `residuals` (the model's residuals at `θ₀`, refilled by
-`update_residuals!`) and the incumbent's `best_residuals`, with `θ₀` the
-incumbent at `cost`. The buffers are the caller's — the local optimizer's
-workspace ([`posterior_irls!`](@ref)) or any caller's own.
-"""
-PosteriorIrlsState(rws::PosteriorWeightState, residuals::Vector{T}, best_residuals::Vector{T},
-                   θ₀::M, cost::Real) where {M, T} =
-    PosteriorIrlsState{M, T}(rws, residuals, best_residuals, _with_cost(M, θ₀, cost), Float64(cost), false)
-
-# The incumbent: the model `θ` (held as an `M`) with its cost, a Float64.
-_with_cost(::Type{M}, θ, cost::Real) where {M} = Attributed{M, @NamedTuple{cost::Float64}}(θ, (; cost = Float64(cost)))
-
-"""
-    consensus_posterior(L::LoBuffers, problem, cs::ConsensusSet, buf::ScoreBuffers, scoring, a::Float64)
-        -> PosteriorWeightState
-
-The Student-t + uniform posterior of the consensus set `cs`, on the local
-optimizer's buffers `L` (its `posterior` state, re-seeded in place), at the uniform outlier half-width `a` — the ONE
+The Student-t + uniform posterior of the consensus set `cs`, re-seeded in place on `pws` (a run's state's posterior;
+its buffers at least `data_size(problem)` long), at the uniform outlier half-width `a` — the ONE
 seeding of every local optimization that starts from the posterior (the
 posterior-weight iteration, [`posterior_irls!`](@ref); LocalOptimizationDoneRight's
 mixture lifts). Freshness contract: `cs` must come from the most recent score
@@ -203,12 +176,12 @@ one extra DOF on top of the minimal sample size (ν = (k − m)·dg). A datum wh
 squared residual is not finite weighs 0 (robust weight and inlier posterior: Core's
 E-step, `seed_posterior!`).
 """
-function consensus_posterior(L::LoBuffers, problem, cs::ConsensusSet, buf::ScoreBuffers, scoring, a::Float64)
+function consensus_posterior(pws::PosteriorWeightState, problem, cs::ConsensusSet, buf::ScoreBuffers, scoring, a::Float64)
     check_fresh(cs, buf)
     n = data_size(problem)
-    square_distances!(L.posterior_sq_r, buf.residuals, n)
+    square_distances!(sq_distances(pws), buf.residuals, n)
     return seed_posterior!(
-        L.posterior, L.posterior_sq_r, n, minimal_sample_size(problem) + 1, inlier_count(cs);
+        pws, sq_distances(pws), n, minimal_sample_size(problem) + 1, inlier_count(cs);
         order = consensus_order(scoring, buf.scoring_ws),
         prior = scale_prior(scoring),
         log_two_outlier_halfwidth = log(2 * a),
@@ -231,72 +204,164 @@ required_outlier_halfwidth(::Nothing, scoring) = throw(
     )
 )
 
-# The consensus seed of a `PosteriorIrlsMethod` run: the set's posterior on the
-# optimizer's buffers, at the cost Σ wᵢ·rᵢ² of its weights, a zero-weight term
-# exactly 0 (`weighted_rss`: an excluded point may carry a ±Inf residual, and
-# 0·Inf = NaN would poison the cost, the best-tracking and the stop rule). The
-# residuals are copied into the optimizer's state buffers: `update_residuals!`
-# mutates `state.residuals` in place each iteration, so `lo_residuals` is the
-# scratch and `lo_best_residuals` the incumbent — no vector per call.
-function _seeded_irls_state!(L::LoBuffers, problem, θ₀, cs::ConsensusSet, buf::ScoreBuffers, scoring, a::Float64)
-    rws = consensus_posterior(L, problem, cs, buf, scoring, a)
-    cost = weighted_rss(robust_weight(rws), L.posterior_sq_r, data_size(problem))
-    copyto!(L.lo_residuals, buf.residuals)
-    copyto!(L.lo_best_residuals, buf.residuals)
-    return _reset_irls_state!(L.irls, θ₀, cost)
+# -----------------------------------------------------------------------------
+# The weight policies' blocks on the posterior-weight iteration's state (the policies are configuration,
+# scoring_glue.jl; what they move is the run's `PosteriorIrlsState`)
+# -----------------------------------------------------------------------------
+
+function update_nuisance!(lh::PosteriorLikelihood, state::PosteriorIrlsState)
+    update_scale!(state.rws, state.n, lh.scale_update)
+    update_nu!(state.rws, state.n, lh.nu_update)
+    update_inlier_prior!(state.rws, state.n, lh.prior_update)
+    return nothing
+end
+# The E-step is VisualGeometryToolkitCore's: a datum whose squared residual is not finite
+# (Inf or NaN) gets robust weight and inlier posterior 0 there (Core's posterior weights, its E-step `update_weights!`).
+update_weights!(lh::PosteriorLikelihood, state::PosteriorIrlsState) = (update_weights!(state.rws, state.n); nothing)
+current_s2(::PosteriorLikelihood, state::PosteriorIrlsState) = s_hat_sq(state.rws)   # the posterior's ŝ² (VGC `Recorded`)
+
+update_nuisance!(::LossPlainWeights, ::PosteriorIrlsState) = nothing   # scale FROZEN at the seed
+current_s2(lh::LossPlainWeights, ::PosteriorIrlsState) = scale_s2(lh.loss)   # the scale the loss runs at (VGC `Recorded`)
+function update_weights!(lh::LossPlainWeights, state::PosteriorIrlsState)
+    rws = state.rws
+    # Read the shape and its width ONCE. `sq_loss_width` is
+    # `efficiency_constant²·ŝ²`, computed from the two stored slots, so calling it
+    # per point re-multiplies every iteration for a value that is frozen by definition.
+    shape = loss_shape(lh.loss)
+    width2 = sq_loss_width(lh.loss)
+    w, sq = robust_weight(rws), sq_distances(rws)
+    consensus = state.consensus
+    @inbounds for i in 1:state.n
+        s = sq[i]
+        w[i] = _weighs(consensus, s, i) ? weight(shape, s, width2) : 0.0
+    end
+    return nothing
 end
 
-# The workspace's state, reset in place (its buffers are `L`'s): the seed held as the workspace's model type `M` (the
-# storage boundary's `convert`, a labeled alias of an unlabeled seed), so the state is always the one concrete
-# `PosteriorIrlsState{M, T}` the workspace holds.
-function _reset_irls_state!(state::PosteriorIrlsState{M}, θ₀, cost) where {M}
+# --- VGC's weight-policy reading contract, on the run's state ---------------
+# Both policies weigh in the SAME `PosteriorWeightState` buffers (the state's), and WHICH
+# quantity `robust_weight(rws)` holds depends on the policy: the mixture fills it with
+# `inlier_posterior * u`, `LossPlainWeights` overwrites it with the loss's psi(r)/r.
+# That is precisely why these are typed verbs and not a field access.
+inlier_weight(::PosteriorLikelihood, state::PosteriorIrlsState) = view(inlier_weight(state.rws), 1:state.n)
+robust_weight(::PosteriorLikelihood, state::PosteriorIrlsState) = view(robust_weight(state.rws), 1:state.n)
+
+# An M-estimator: one weight does both jobs. `inlier_weight(rws)` on this state is STALE
+# seed data — never read it here.
+inlier_weight(::LossPlainWeights, state::PosteriorIrlsState) = view(robust_weight(state.rws), 1:state.n)
+robust_weight(::LossPlainWeights, state::PosteriorIrlsState) = view(robust_weight(state.rws), 1:state.n)
+
+# There is no membership to threshold, so `is_inlier` states the loss's own
+# rule — but only a loss that REDESCENDS has a rule to state. VGC publishes
+# that axis as `bounded(shape)`, so route through it rather than naming the
+# exceptions one at a time:
+#
+#   bounded == true  (Welsch, GM, TLS, …) — inside the loss width frozen by the strategy
+#     (`sq_loss_width`, from the seed partition's Student-t scale).
+#   bounded == false (l2 AND Huber)       — nothing is rejected, so every
+#     point counts. Their width is a placeholder that the frozen-scale
+#     machinery needs only to stay generic over the loss; l2 is deployed at
+#     `1.0` and Huber's elbow bounds the quadratic CORE, not the influence.
+#     Thresholding r² against either would invent a consensus set in whatever
+#     units the problem happens to use — 1 px² for a homography, ~1 rad² for a
+#     calibrated essential.
+#
+# `bounded(lh.loss)` folds at compile time (the shape is a type parameter),
+# so this costs nothing at runtime and — unlike a per-shape exemption method —
+# cannot go stale when a shape is added.
+#
+# A datum that cannot weigh (`_weighs`: a non-finite residual, or outside the
+# consensus set the state holds) is no inlier under any shape.
+function is_inlier(lh::LossPlainWeights, state::PosteriorIrlsState, i::Integer)
+    s = @inbounds sq_distances(state.rws)[i]
+    return _weighs(state.consensus, s, i) && (!bounded(lh.loss) || s <= sq_loss_width(lh.loss))
+end
+
+# -----------------------------------------------------------------------------
+# The seeding policies of a `PosteriorIrlsMethod` (its `seed` field): what its `init_state!` seeds the posterior,
+# the residuals and the incumbent from. A seed that runs a policy's nuisance and weight blocks names that policy.
+# -----------------------------------------------------------------------------
+
+# The RANSAC local optimization's (a `ScoredProblem`): the consensus set's posterior at the outlier half-width, and
+# — a frozen-width policy `reweigh` (`nothing`: the posterior's own) — that policy's weights in place of the seed's.
+struct _ConsensusSeed{W}
+    reweigh::W
+    outlier_halfwidth::Float64
+end
+# The state's model type and residual storage: a scored problem's are its family's model type (the storage boundary's
+# `convert`: a labeled alias of an unlabeled seed is held as that type) and its score's storage; a fit's, the guess's
+# type and Float64.
+_irls_state_type(prob::ScoredProblem, _θ₀) = PosteriorIrlsState{model_type(typeof(prob.problem)), eltype(prob.buf.residuals)}
+_irls_state_type(_prob, θ₀) = PosteriorIrlsState{typeof(θ₀), Float64}
+
+# The problem the blocks read, and the refit workspace the model block hands `refine!` (a fit's problem has none).
+_inner(prob::ScoredProblem) = prob.problem
+_inner(prob) = prob
+_refine_ws(prob::ScoredProblem) = prob.refine
+_refine_ws(_prob) = nothing
+
+# The state of a run: built on fresh buffers (`init` and the one-shot solve), seeded in place by the method's seed
+# (`reinit!`); a recorded seed's state recorded (VGC's `Recorded`, re-seeded in place by VGC; a DivisionCameraFit
+# verbose fit's).
+init_state!(m::PosteriorIrlsMethod, prob, θ₀) = _recorded(m.seed, init_state!(_irls_state_type(prob, θ₀)(), m, prob, θ₀))
+init_state!(state::PosteriorIrlsState, m::PosteriorIrlsMethod, prob, θ₀) = _seed!(state, m, m.seed, prob, θ₀)
+_recorded(_seed, state) = state
+
+# The buffers at the run's data size (the posterior's at `n`, the residuals' at `nr`): a no-op on reuse at one size.
+function _size_buffers!(state::PosteriorIrlsState, n::Int, nr::Int = n)
+    rws = state.rws
+    resize!(robust_weight(rws), n); resize!(inlier_weight(rws), n); resize!(sq_distances(rws), n)
+    resize!(state.residuals, nr); resize!(state.best_residuals, nr)
+    state.n = n; state.α[] = 2.0
+    return state
+end
+# The incumbent at the seed `θ₀`, its cost the seed's.
+function _reset_incumbent!(state::PosteriorIrlsState{M}, θ₀, cost) where {M}
     state.best = _with_cost(M, θ₀, cost)
     state.current_cost = Float64(cost)
     state.improved = false
     return state
 end
 
-# The state of a run of the method: on the local optimizer's buffers, the state `posterior_irls!` seeded there (the
-# one-shot solve and a cache's re-seed alike); on a fit's buffers (`_IrlsBuffers`), built at the guess.
-init_state!(m::PosteriorIrlsMethod{<:LoBuffers}, _problem, _θ₀) = m.lo_ws.irls
-init_state!(_state, m::PosteriorIrlsMethod{<:LoBuffers}, _problem, _θ₀) = m.lo_ws.irls
-
-"""
-    _IrlsBuffers(rws, residuals[, trace])
-
-A fit's workspace of the posterior-weight iteration (`DivisionCameraFit`, `ResidualMixture`): the seeded posterior
-`rws` and the residual buffer its state's residual block writes; `trace` (`nothing`, or the vectors a `Recorded` run
-appends to) records the run. The state is built at the guess, the incumbent's residuals a copy of the buffer, at the
-seed's cost (`_seed_cost`); a cache's `reinit!(c, θ)` builds it again at `θ`.
-"""
-struct _IrlsBuffers{T, R}
-    rws::PosteriorWeightState
-    residuals::Vector{T}
-    trace::R
+# The consensus seed: the set's posterior on the state's buffers, at the cost Σ wᵢ·rᵢ² of its weights, a zero-weight
+# term exactly 0 (`weighted_rss`: an excluded point may carry a ±Inf residual, and 0·Inf = NaN would poison the cost,
+# the best-tracking and the stop rule). The residuals are copied into the state's buffers: `update_residuals!` mutates
+# `state.residuals` in place each iteration, and `best_residuals` is the incumbent's. A frozen-width policy then
+# replaces the seed weights before the first solve: its nuisance block, then its weight block, and the cost re-seeded
+# under those weights so the best-tracking/stop rule compares like with like.
+function _seed!(state::PosteriorIrlsState, _m::PosteriorIrlsMethod, seed::_ConsensusSeed, prob::ScoredProblem, θ₀)
+    (; problem, cs, buf, scoring) = prob
+    n = data_size(problem)
+    _size_buffers!(state, n, length(buf.residuals))
+    state.consensus = _lo_consensus(seed.reweigh, cs, buf, scoring)
+    rws = consensus_posterior(state.rws, problem, cs, buf, scoring, seed.outlier_halfwidth)
+    cost = weighted_rss(robust_weight(rws), sq_distances(rws), n)
+    copyto!(state.residuals, buf.residuals)
+    copyto!(state.best_residuals, buf.residuals)
+    _reset_incumbent!(state, θ₀, cost)
+    _reweigh!(state, seed.reweigh)
+    return state
 end
-_IrlsBuffers(rws::PosteriorWeightState, residuals::Vector) = _IrlsBuffers(rws, residuals, nothing)
-_refine_ws(::_IrlsBuffers) = nothing
-# The trace a recorded fit appends to: `Recorded`'s vectors, held by the workspace so the fit reads them after a run.
-_irls_trace() = (; iterates = Any[], cost = Float64[], s2 = Float64[], reason = Ref(CONTINUE))
-_recorded(state, ::Nothing) = state
-_recorded(state, t::NamedTuple) = VgtkCore.Recorded(state, t.iterates, t.cost, t.s2, t.reason)
-function _fit_state(m::PosteriorIrlsMethod{<:_IrlsBuffers}, problem, θ₀)
-    ws = m.lo_ws
-    r = ws.residuals
-    return _recorded(PosteriorIrlsState(ws.rws, r, copy(r), θ₀, _seed_cost(m, ws.rws, r, data_size(problem))), ws.trace)
+_reweigh!(::PosteriorIrlsState, ::Nothing) = nothing
+function _reweigh!(state::PosteriorIrlsState{M}, lh::AbstractWeightPolicy) where {M}
+    update_nuisance!(lh, state)
+    update_weights!(lh, state)
+    cost = weighted_rss(robust_weight(state.rws), sq_distances(state.rws), state.n)
+    state.best = _with_cost(M, state.best.value, cost)
+    state.current_cost = cost
+    return nothing
 end
-init_state!(m::PosteriorIrlsMethod{<:_IrlsBuffers}, problem, θ₀) = _fit_state(m, problem, θ₀)
-init_state!(_state, m::PosteriorIrlsMethod{<:_IrlsBuffers}, problem, θ₀) = _fit_state(m, problem, θ₀)
+
 # The seed's cost: the mixture NLL of a held model's fixed residuals (`KeepModel`), else Σ wᵢrᵢ² of the seed weights.
-_seed_cost(::PosteriorIrlsMethod{<:Any, KeepModel}, rws::PosteriorWeightState, r, n::Int) = mixture_nll(rws, r, n)
+_seed_cost(::PosteriorIrlsMethod{KeepModel}, rws::PosteriorWeightState, r, n::Int) = mixture_nll(rws, r, n)
 _seed_cost(::PosteriorIrlsMethod, rws::PosteriorWeightState, _r, n::Int) = weighted_rss(robust_weight(rws), sq_distances(rws), n)
 
 update_model!(state::PosteriorIrlsState, method::PosteriorIrlsMethod, problem, θ) =
-    method.model_update(_refine_ws(method.lo_ws), problem, θ, robust_weight(state.rws))
+    method.model_update(_refine_ws(problem), _inner(problem), θ, robust_weight(state.rws))
 
 function update_residuals!(state::PosteriorIrlsState{M, T}, method::PosteriorIrlsMethod, problem, θ) where {M, T}
-    n = data_size(problem)
-    mahalanobis_distances!(state.residuals, problem, θ)
+    n = state.n
+    mahalanobis_distances!(state.residuals, _inner(problem), θ)
     rws = state.rws
     square_distances!(sq_distances(rws), state.residuals, n)
     state.current_cost = weighted_rss(robust_weight(rws), sq_distances(rws), n)
@@ -319,8 +384,8 @@ current_cost(state::PosteriorIrlsState) = state.current_cost
 # just reached (after its nuisance and E-step), the incumbent is the held model
 # at that cost, and the verdict is whether the NLL fell by more than `tol`
 # relative. The residuals never move, so there is nothing to copy.
-function post_iteration!(state::PosteriorIrlsState{M}, method::PosteriorIrlsMethod{<:Any, KeepModel}, prob, θ, iter) where {M}
-    nll = mixture_nll(state.rws, state.residuals, data_size(prob))
+function post_iteration!(state::PosteriorIrlsState{M}, method::PosteriorIrlsMethod{KeepModel}, prob, θ, iter) where {M}
+    nll = mixture_nll(state.rws, state.residuals, state.n)
     previous = state.best.cost
     state.improved = previous - nll > method.model_update.tol * abs(previous)
     state.current_cost = nll
@@ -328,32 +393,31 @@ function post_iteration!(state::PosteriorIrlsState{M}, method::PosteriorIrlsMeth
     return nothing
 end
 # (the incumbent's rule: a parameter change, held model or not, is the method below — one method each, no ambiguity)
-stopping_criterion(::PosteriorIrlsMethod{<:Any, KeepModel, NoImprovementStop}) = StopWhenNoImprovement(1, 1)
+stopping_criterion(::PosteriorIrlsMethod{KeepModel, NoImprovementStop}) = StopWhenNoImprovement(1, 1)
 
 # Under a held model the no-improvement stop is the mixture NLL falling by ≤ `tol` (its `StopWhenNoImprovement` is a
 # cost-decrease test): its record's rule.
-_no_improvement_rule(::PosteriorIrlsMethod{<:Any, KeepModel}) = CostDecrease
+_no_improvement_rule(::PosteriorIrlsMethod{KeepModel}) = CostDecrease
 
 block_coordinate_result(state::PosteriorIrlsState, method::PosteriorIrlsMethod, prob, θ, code::ReturnCode.T, final_iter, rule::StopRule) =
     lo_estimate(state.best.value, code, rule; iterations = final_iter)
 
 # The parameter-change rule: its criterion, and the LAST iterate as the result (on
 # a failed model block, `(Failure, NonFinite)`, the last model the model block produced).
-stopping_criterion(m::PosteriorIrlsMethod{<:Any, <:Any, ParameterChangeStop}) = StopWhenParameterChangeLess(m.stop.rtol)
-block_coordinate_result(::PosteriorIrlsState, method::PosteriorIrlsMethod{<:Any, <:Any, ParameterChangeStop}, prob, θ, code::ReturnCode.T, final_iter, rule::StopRule) =
+stopping_criterion(m::PosteriorIrlsMethod{<:Any, ParameterChangeStop}) = StopWhenParameterChangeLess(m.stop.rtol)
+block_coordinate_result(::PosteriorIrlsState, method::PosteriorIrlsMethod{<:Any, ParameterChangeStop}, prob, θ, code::ReturnCode.T, final_iter, rule::StopRule) =
     lo_estimate(θ, code, rule; iterations = final_iter)
 
 """
-    posterior_irls!(likelihood, L::LoBuffers, problem, model, cs::ConsensusSet, buf::ScoreBuffers, scoring,
-                    a::Float64; max_iter) -> FitResult
+    posterior_irls!(likelihood::AbstractWeightPolicy, L::LoBuffers, problem, model, cs::ConsensusSet,
+                    buf::ScoreBuffers, scoring, a::Float64; max_iter) -> FitResult
 
 THE posterior-weight iteration of every posterior-IRLS local optimization:
 seeded from the consensus set `cs` of the score that just ran on `buf` (its
 order reused, no fresh sort) at the uniform outlier half-width `a`, then
 VisualGeometryToolkitCore's `BlockCoordinateDescent` with a
-[`PosteriorIrlsMethod`](@ref) on the problem's weighted refit. A strategy
-contributes only its weight policy, `likelihood(rws, n)` on the seeded
-posterior state `rws`:
+[`PosteriorIrlsMethod`](@ref) on the problem's weighted refit ([`ScoredProblem`](@ref): the run's data and `L`'s
+refit workspace). A strategy contributes only its weight policy `likelihood` (configuration):
 
 - [`PosteriorLikelihood`](@ref): the Student-t + uniform posterior,
   self-scaling — its seed weights are the posterior's own;
@@ -367,26 +431,27 @@ residual has become non-finite, so one out-of-reach point cannot make the seed's
 cost Σwᵢrᵢ² infinite and stop the iteration there. A refit that puts a datum
 still weighed out of reach costs Inf and is not accepted.
 
-The best iterate's residuals are handed back to `buf`
-(`residuals_current = true`), so the loop skips a redundant mahalanobis_distances!() sweep.
+The run is `L`'s kept block-coordinate cache ([`lo_cache!`](@ref)): its state, which owns the posterior and the
+residual buffers, is built once per cache type and re-seeded per call. The best iterate's residuals are handed back
+to `buf` (`residuals_current = true`), so the loop skips a redundant mahalanobis_distances!() sweep.
 
 A local-optimization contract step: a strategy author calls it inside a `locally_optimize!` method, never a user.
 """
 function posterior_irls!(
-        likelihood::F, L::LoBuffers, problem, model, cs::ConsensusSet, buf::ScoreBuffers, scoring,
+        likelihood::AbstractWeightPolicy, L::LoBuffers, problem, model, cs::ConsensusSet, buf::ScoreBuffers, scoring,
         a::Float64; max_iter::Int
-    ) where {F}
-    state = _seeded_irls_state!(L, problem, model, cs, buf, scoring, a)
-    lh = likelihood(state.rws, data_size(problem))
-    _seed_policy_weights!(state, lh, data_size(problem))
-    # the seeded state is the optimizer's buffers' (`L.irls`, the method's workspace): the run is the workspace's kept
-    # block-coordinate cache, `init` once per (problem, model, algorithm) type, re-pointed per call
-    alg = BlockCoordinateDescent(PosteriorIrlsMethod(L); likelihood = lh)
-    stops = StopAfterIteration(max_iter)
-    result = solve!(reinit!(_kept_bcd!(L, problem, model, alg, stops), model; f = problem, alg, stops))
-    copyto!(buf.residuals, state.best_residuals)
+    )
+    seed = _ConsensusSeed(_reweigh(likelihood), a)
+    alg = BlockCoordinateDescent(PosteriorIrlsMethod(WeightedRefine(), NoImprovementStop(), seed); likelihood)
+    c = lo_cache!(L, RefineProblem(ScoredProblem(problem, cs, buf, scoring, L.refine), model), alg;
+                  stops = StopAfterIteration(max_iter))
+    result = solve!(c)
+    copyto!(buf.residuals, solver_state(c).best_residuals)
     return lo_estimate(result.u, result.retcode, result.stop_rule; iterations = result.stats.nsteps, residuals_current = true)
 end
+# The policy whose weights replace the consensus seed's: none for the posterior (its seed weights are its own).
+_reweigh(::PosteriorLikelihood) = nothing
+_reweigh(lh::AbstractWeightPolicy) = lh
 
 """
     locally_optimize!(L, lo::Irls, problem, model, cs, buf, scoring) -> FitResult
@@ -407,55 +472,53 @@ function locally_optimize!(
         L::LoBuffers, lo::Irls, problem, model,
         cs::ConsensusSet, buf::ScoreBuffers, scoring
     )
-    loss = lo_loss(lo, cs, scoring, buf)
-    consensus = _lo_consensus(lo, cs, buf, scoring)
-    return posterior_irls!(L, problem, model, cs, buf, scoring, something(outlier_halfwidth(scoring), 1.0);
-                           max_iter = lo.max_iter) do rws, n
-        LossPlainWeights(rws, n, loss, consensus)
-    end
+    lh = LossPlainWeights(lo_loss(lo, cs, scoring, buf), _restricted(lo))
+    return posterior_irls!(lh, L, problem, model, cs, buf, scoring, something(outlier_halfwidth(scoring), 1.0);
+                           max_iter = lo.max_iter)
 end
 
-# The data a strategy's weights are restricted to: the scorer's consensus set
-# for least squares, every datum otherwise. The mask is rebuilt from the scorer's
-# own workspace (`consensus_mask!`) rather than read as it stands: a caller that
-# scored with `mask = false` leaves the previous score's mask in `buf` under a
-# fresh epoch, which `check_fresh` cannot see.
-_lo_consensus(::Union{Irls, Triggs}, _cs, _buf, _scoring) = nothing
-function _lo_consensus(::Union{Irls{GaussianShape}, Triggs{GaussianShape}}, cs::ConsensusSet, buf::ScoreBuffers, scoring)
+# Whether a strategy's weights are restricted to the scorer's consensus set: least squares' are, a robust shape's
+# weigh every datum.
+_restricted(::Union{Irls, Triggs}) = false
+_restricted(::Union{Irls{GaussianShape}, Triggs{GaussianShape}}) = true
+
+# The data a strategy's (or a seed's policy's) weights are restricted to: the scorer's consensus set for a restricted
+# one, every datum otherwise. The mask is rebuilt from the scorer's own workspace (`consensus_mask!`) rather than read
+# as it stands: a caller that scored with `mask = false` leaves the previous score's mask in `buf` under a fresh epoch,
+# which `check_fresh` cannot see.
+_lo_consensus(lo::Union{Irls, Triggs}, cs::ConsensusSet, buf::ScoreBuffers, scoring) =
+    _restricted(lo) ? _consensus_mask(cs, buf, scoring) : nothing
+_lo_consensus(lh::LossPlainWeights, cs::ConsensusSet, buf::ScoreBuffers, scoring) =
+    lh.restricted ? _consensus_mask(cs, buf, scoring) : nothing
+_lo_consensus(_reweigh, _cs, _buf, _scoring) = nothing
+function _consensus_mask(cs::ConsensusSet, buf::ScoreBuffers, scoring)
     check_fresh(cs, buf)
     return consensus_mask(consensus_mask!(buf, scoring))
 end
 
-# The workspace's kept block-coordinate cache of the posterior-weight iteration, one per (problem, model, algorithm)
-# type (a strategy's likelihood type: `LossPlainWeights` of its loss, the posterior's), built by `init` on the first
-# call and typed by what `init` returns (inferred), so the reuse is type-stable.
-_init_bcd(problem, model, alg, stops) = init(RefineProblem(problem, model), alg; stops)
-# A workspace built for one solve, or pre-allocated by type, keeps none of its own (`L.bcd === nothing`): the task's,
-# one per cache type (VGC's `task_buffers`; a reinit! re-points it at this workspace's state).
-function _kept_bcd!(L::LoBuffers, problem, model, alg, stops)
-    C = Core.Compiler.return_type(_init_bcd, Tuple{typeof(problem), typeof(model), typeof(alg), typeof(stops)})
-    return _kept_bcd!(L.bcd, C, problem, model, alg, stops)::C
-end
-function _kept_bcd!(kept::IdDict{Any, Any}, ::Type{C}, problem, model, alg, stops) where {C}
-    c = get(kept, C, nothing)
-    c === nothing && (c = kept[C] = _init_bcd(problem, model, alg, stops))
-    return c::C
-end
-_kept_bcd!(::Nothing, ::Type{C}, problem, model, alg, stops) where {C} =
-    task_buffers(C, () -> _init_bcd(problem, model, alg, stops)::C, :vgtk_posterior_irls_bcd)
+"""
+    lo_cache!(L::LoBuffers, prob::RefineProblem, alg; stops) -> cache
 
-# The frozen-width policies' seed: `update_nuisance!` first (a no-op for a
-# frozen loss), then `update_weights!`, and the cost re-seeded under those
-# weights so the best-tracking/stop rule compares like with like. The posterior
-# keeps the seed state's own weights.
-_seed_policy_weights!(::PosteriorIrlsState, ::PosteriorLikelihood, ::Int) = nothing
-function _seed_policy_weights!(state::PosteriorIrlsState{M}, lh, n::Int) where {M}
-    update_nuisance!(lh)
-    update_weights!(lh)
-    cost = weighted_rss(robust_weight(state.rws), sq_distances(state.rws), n)
-    state.best = _with_cost(M, state.best.value, cost)
-    state.current_cost = cost
-    return nothing
+The local optimizer's kept cache of `alg` on `prob` (a `BlockCoordinateDescent` run of a strategy: the
+posterior-weight iteration's, LocalOptimizationDoneRight's lifts and ascents), one per cache type: `init(prob, alg;
+stops)` at the first call of its type, then `reinit!(cache, prob.u0; f = prob.f, alg, stops)` — the cache's state
+(the run's buffers, owned by the cache) re-seeded in place — so a strategy's reuse allocates nothing. Typed by what
+`init` returns (inferred), so `solve!` of it is type-stable. A workspace built for one solve, or pre-allocated by type
+(`lo_workspace`), keeps none of its own: the task's (VGC's `task_buffers`). The cache is valid until the next call of
+its type on the same workspace or task.
+
+A local-optimization contract step: a strategy author calls it inside a `locally_optimize!` method, never a user.
+"""
+function lo_cache!(L::LoBuffers, prob::RefineProblem, alg; stops)
+    C = Core.Compiler.return_type(_init_lo_cache, Tuple{typeof(prob), typeof(alg), typeof(stops)})
+    return _lo_cache!(_kept_caches(L), C, prob, alg, stops)::C
+end
+_init_lo_cache(prob, alg, stops) = init(prob, alg; stops)
+_kept_caches(L::LoBuffers) = L.bcd === nothing ? task_buffers(IdDict{Any, Any}, IdDict{Any, Any}, :vgtk_lo_caches) : L.bcd
+function _lo_cache!(kept::IdDict{Any, Any}, ::Type{C}, prob, alg, stops) where {C}
+    c = get(kept, C, nothing)
+    c === nothing && return (kept[C] = _init_lo_cache(prob, alg, stops))::C
+    return reinit!(c::C, prob.u0; f = prob.f, alg, stops)
 end
 
 # =============================================================================

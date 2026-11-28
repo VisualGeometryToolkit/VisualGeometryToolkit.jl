@@ -114,36 +114,35 @@
     r1 = solve(RefineProblem(f, θ₀), LevenbergMarquardt(); weights = w, summary = nothing)
     @test r1.u === r.u && (r1.retcode, r1.stop_rule) === (r.retcode, r.stop_rule) && r1.metadata === nothing
 
-    # Ruling 1: the block-coordinate state is the run's workspace, never the problem's context. A method that holds its
-    # buffers seeds them in its `init_state!` (the one-shot solve builds no cache); a cache owns the state and
-    # `reinit!` re-seeds it in place through `init_state!(state, method, prob, θ₀)`: zero allocation, `solve!` inferred
-    struct _Mean{S} <: VgtkCore.AbstractBlockCoordinateMethod
-        st::S          # the method's own buffers: the state its runs start from
+    # Ruling 1 / R9: the block-coordinate state is the run's workspace, never the problem's context, and the method is
+    # configuration (its per-run seed a field). The one-shot solve builds the state with the method's
+    # `init_state!(method, prob, θ₀)`; a cache owns it (`solver_state`) and `reinit!` re-seeds it in place through
+    # `init_state!(state, method, prob, θ₀)`: zero allocation, `solve!` inferred
+    struct _Mean <: VgtkCore.AbstractBlockCoordinateMethod
         start::Int     # the per-run seed, the method's field
     end
-    VgtkCore.init_state!(m::_Mean, data, θ₀) = (m.st.k[] = m.start; m.st)
+    VgtkCore.init_state!(m::_Mean, data, θ₀) = (; k = Ref(m.start))
     VgtkCore.init_state!(st, m::_Mean, data, θ₀) = (st.k[] = m.start; st)
     VgtkCore.update_model!(st, ::_Mean, data, θ) = (st.k[] += 1; sum(data) / length(data))
     VgtkCore.update_residuals!(st, ::_Mean, data, θ) = nothing
     VgtkCore.block_coordinate_result(st, ::_Mean, data, θ, code, iter, rule) =
         VgtkCore.FitResult(θ, code, rule, VgtkCore.SolveStats(; nsteps = iter), NaN, 0, nothing)
-    data = [1.0, 2.0, 6.0]; st = (; k = Ref(0))
+    data = [1.0, 2.0, 6.0]
     bcd_alg(m) = VgtkCore.BlockCoordinateDescent(m; likelihood = VgtkCore.FrozenNuisance())
-    rb = solve(RefineProblem(data, 0.0), bcd_alg(_Mean(st, 0)); stops = StopAfterIteration(4))
-    @test rb.u == 3.0 && st.k[] == 4 && rb.stats.nsteps == 4
-    bcd(st, data) = solve(RefineProblem(data, 0.0), bcd_alg(_Mean(st, 0)); stops = StopAfterIteration(4))
-    bcd(st, data); @test (@allocations bcd(st, data)) == 0
+    rb = solve(RefineProblem(data, 0.0), bcd_alg(_Mean(0)); stops = StopAfterIteration(4))
+    @test rb.u == 3.0 && rb.stats.nsteps == 4
     # the seeded-state context of the earlier interface is refused, one-shot and cache alike
-    @test_throws ArgumentError solve(RefineProblem(data, 0.0, st), bcd_alg(_Mean(st, 0)); stops = StopAfterIteration(4))
-    @test occursin("reads no context", thrown_message(() -> init(RefineProblem(data, 0.0, st), bcd_alg(_Mean(st, 0));
+    st = (; k = Ref(0))
+    @test_throws ArgumentError solve(RefineProblem(data, 0.0, st), bcd_alg(_Mean(0)); stops = StopAfterIteration(4))
+    @test occursin("reads no context", thrown_message(() -> init(RefineProblem(data, 0.0, st), bcd_alg(_Mean(0));
                                                                   stops = StopAfterIteration(2))))
-    cb = init(RefineProblem(data, 0.0), bcd_alg(_Mean((; k = Ref(0)), 0)); stops = StopAfterIteration(2))
-    @test solve!(cb).u == 3.0
+    cb = init(RefineProblem(data, 0.0), bcd_alg(_Mean(0)); stops = StopAfterIteration(2))
+    @test solve!(cb).u == 3.0 && VgtkCore.solver_state(cb).k[] == 2
     @test_throws ArgumentError reinit!(cb, 0.0; p = st)
-    r2 = solve!(reinit!(cb, 1.0; alg = bcd_alg(_Mean((; k = Ref(0)), 10))))   # a new seed through the method: the kept state re-seeded
-    @test r2.u == 3.0 && r2.stats.nsteps == 2
+    r2 = solve!(reinit!(cb, 1.0; alg = bcd_alg(_Mean(10))))   # a new seed through the method: the kept state re-seeded
+    @test r2.u == 3.0 && r2.stats.nsteps == 2 && VgtkCore.solver_state(cb).k[] == 12
     reuse(cb, a) = solve!(reinit!(cb, 0.5; alg = a))
-    a10 = bcd_alg(_Mean((; k = Ref(0)), 10))
+    a10 = bcd_alg(_Mean(10))
     reuse(cb, a10); @test (@allocations reuse(cb, a10)) == 0
     @test (@inferred solve!(cb)).u == 3.0
 end

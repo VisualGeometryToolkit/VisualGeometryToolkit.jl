@@ -51,18 +51,32 @@ MixtureEmConfig(;
     max_iter::Integer = _dflt("residual_mixture.config", "max_iter"),
 ) = MixtureEmConfig(model_update, nuisance, stop, max_iter)
 
-# The EM's block-coordinate method on the refit workspace `refine_ws` (`nothing`
-# when the model is held, or when the problem carries its own refit).
-PosteriorIrlsMethod(lo_ws, config::MixtureEmConfig) = PosteriorIrlsMethod(lo_ws, config.model_update, config.stop)
+# The EM's block-coordinate method under the seeding policy `seed`.
+PosteriorIrlsMethod(config::MixtureEmConfig, seed) = PosteriorIrlsMethod(config.model_update, config.stop, seed)
 
 # A held model's distances as a problem: the residual block of the iteration
 # re-reads them through the protocol's distance hook (`≥ 0`), and nothing
 # refines them (there is no `refine!`).
+# The fit's seed posterior (the consensus set's, built for this fit) is the problem's data too: the state takes it.
 struct _FixedDistances
     distances::Vector{Float64}
+    seed::PosteriorWeightState
 end
 data_size(p::_FixedDistances) = length(p.distances)
 mahalanobis_distances!(d::AbstractVector, p::_FixedDistances, _held) = copyto!(d, p.distances)
+
+# The held seed of `ResidualMixture` (a `PosteriorIrlsMethod`'s `seed`): the problem's seed posterior, the distances
+# its residuals, the incumbent the held "model" at the seed's cost (the mixture NLL of the distances).
+struct _HeldSeed end
+function _seed!(state::PosteriorIrlsState, m::PosteriorIrlsMethod, ::_HeldSeed, prob::_FixedDistances, θ₀)
+    n = data_size(prob)
+    state.rws = prob.seed
+    resize!(state.residuals, n); resize!(state.best_residuals, n)
+    state.n = n; state.α[] = 2.0; state.consensus = nothing
+    copyto!(state.residuals, prob.distances)
+    copyto!(state.best_residuals, state.residuals)
+    return _reset_incumbent!(state, θ₀, _seed_cost(m, state.rws, state.residuals, n))
+end
 
 # The robust-estimation contract's result of an EM fit (§2, §12): its per-datum
 # weights are the E-step's posterior inlier probabilities (`PosteriorWeights`; a
@@ -160,15 +174,14 @@ function __solve(prob::EstimationProblem{<:PosteriorWeightState, <:AbstractVecto
     rws = _consensus_seeded_posterior(r, n, weighting; model_dof = Int(model_dof))
     U = Union{PosteriorWeightState, Nothing}
     rws === nothing && return FitResult{U}(nothing, ReturnCode.InitialFailure, NoRule, SolveStats(), NaN, 0, nothing)
-    lh = PosteriorLikelihood(rws, n; scale_update = config.nuisance.scale,
-                             prior_update = config.nuisance.inlier_prior, nu_update = config.nuisance.nu)
-    # The held "model" is the residual vector itself: the incumbent the loop
-    # tracks, never moved (`KeepModel`). The state is built on the fit's buffers at the guess (its seed cost the
-    # mixture NLL of the distances), by the block-coordinate cache `init` builds.
-    method = PosteriorIrlsMethod(_IrlsBuffers(rws, copy(r)), config)
-    c = init(RefineProblem(_FixedDistances(r), r), BlockCoordinateDescent(method; likelihood = lh);
-             stops = StopAfterIteration(config.max_iter))
+    lh = PosteriorLikelihood(; scale_update = config.nuisance.scale, prior_update = config.nuisance.inlier_prior,
+                             nu_update = config.nuisance.nu)
+    # The held "model" is the residual vector itself: the incumbent the loop tracks, never moved (`KeepModel`). The
+    # state (the cache's) takes the seed posterior and copies the distances, its seed cost their mixture NLL.
+    c = init(RefineProblem(_FixedDistances(r, rws), r), BlockCoordinateDescent(PosteriorIrlsMethod(config, _HeldSeed());
+             likelihood = lh); stops = StopAfterIteration(config.max_iter))
     res = solve!(c)
+    rws = solver_state(c).rws   # the fitted mixture: the state's posterior (the seed's, moved by the EM)
     # the run's final cost: the mixture NLL of the held distances at the noise model the EM reached (its state's
     # `current_cost`, which `post_iteration!` sets to exactly this)
     w = collect(Float64, view(inlier_weight(rws), 1:n))

@@ -888,6 +888,14 @@ These are done in Core 0.14, each with its own commit:
 - 2026-11-26 (1B, G-o): `LikelihoodRatioSelection(refine::LocalOptimization)` (RefineKind) on `RefineProblem(f, (θ₁,
   θ₂, …), p)`: each candidate refined by the same seeded LO (`solve`, recorded), the highest `metadata.quality` kept,
   the first on a tie; `metadata = (; candidates, selected)` (`selected = 0` with no found model).
+- 2026-11-28 (coordinator ruling D2): `LikelihoodRatioSelection(refine; stop_on_failed_first = false,
+  undecided_keeps_later = false)`: BlobBoards' `PlanarPoseDisambiguation` selected its two branches by a copy of the
+  rule, with two differences, now the algorithm's documented options (fields): `stop_on_failed_first` (a first start
+  whose refine finds no model ends the selection, `candidates = (r₁,)`, `selected = 0`, the later starts not refined)
+  and `undecided_keeps_later` (a later candidate replaces unless `q_kept − q_later ≥ 0`: a NaN difference keeps the
+  later; on numeric differences the same as "strictly higher replaces"). Defaults keep the 1B rule bit for bit. BB
+  calls it with both on and keeps only the pose-specific parts (the reflection, the separation gate, the slide-back
+  ruling on the candidates); its copy of the selection is deleted, bits identical on its pins.
 - 2026-11-26 (1B, G-l): a staged algorithm calls `solve` (never `__solve`) for each stage, so every stage result is
   recorded by the front end; it returns one stage's result as is (the front end relabels it with the outer prob/alg)
   or its own FitResult with the stage results in its metadata, never an upstream result rebuilt. The first instance:

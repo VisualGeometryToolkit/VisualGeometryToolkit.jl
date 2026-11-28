@@ -148,7 +148,11 @@ docs/design/core-0.14-spec.md in the monorepo). Numerics are unchanged: the gold
   selection, formerly hand-rolled in VisualGeometryToolkitEval.
 - **`LikelihoodRatioSelection(refine)`** (new, `RefineKind`): model selection between refines,
   `solve(RefineProblem(f, (θ₁, θ₂, …)), LikelihoodRatioSelection(LocalOptimization(…)))` keeps the candidate whose
-  seeded local optimization scores highest (the first on a tie); every candidate's result is in its metadata.
+  seeded local optimization scores highest (the first on a tie); every candidate's result is in its metadata. Two
+  options, off by default: `stop_on_failed_first` (a first start whose refine finds no model ends the selection, its
+  record alone, `selected = 0`, the later starts not refined) and `undecided_keeps_later` (a later candidate replaces
+  unless the kept score minus its own is `≥ 0`: a NaN difference — a NaN score, equal infinite scores — keeps the
+  later). BlobBoards' planar pose disambiguation selects with both on (its own copy of the rule is deleted).
 - `posterior_irls!` is documented as what it is, a local-optimization contract step for strategy authors.
 - **A camera regression's sample density is a type, not a `Symbol`**: `CameraRegressionProblem(…; weight =
   ImageMeasure() | SolidAngleMeasure() | UniformMeasure())` (was `:image`, `:solid_angle`, `:uniform`), recorded in

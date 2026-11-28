@@ -17,7 +17,9 @@ RansacCache
 ```
 
 Model selection between refines is [`LikelihoodRatioSelection`](@ref): several candidate starts, each refined by
-the same seeded local optimization, the most likely kept.
+the same seeded local optimization, the most likely kept. Its options end the selection at a first start whose refine
+fails (`stop_on_failed_first`) and keep the later candidate when the scores leave the comparison undecided
+(`undecided_keeps_later`).
 
 ```@docs
 LikelihoodRatioSelection

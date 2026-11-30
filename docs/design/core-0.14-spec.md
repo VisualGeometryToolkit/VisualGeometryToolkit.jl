@@ -1527,7 +1527,13 @@ These are done in Core 0.14, each with its own commit:
   `epipolar_band_trial(EssentialMat; …)` / `(FundMat; …)` (was the Symbol `:E`/`:F`; audit4 N2). Bits `===`.
 - 2026-11-30 (owner, the Eval roster; audit5): the same rule for VisualGeometryToolkitEval's roster readers. `Roster`'s
   `composed(P)`, `solo(P; role)` and `basin(P)` take the problem TYPE, and `deployed_budget_settings`,
-  `deployed_arm_settings` and `audit_operating_points` a `problem::Type`. A pool's and a sidecar's stored `problem`
+  `deployed_arm_settings` and `audit_operating_points` take it as an optional leading positional argument (a type
+  leads), `f([P,] roster, path)` (audit6 E1; without it, the sidecar label's type). Core's `argorder_check.jl` flags a keyword
+  whose declared type is a `Union` with a `Type` member (`Union{Nothing, Type}`, an optional type keyword; audit6 E2).
+  It runs on every stack package with no allow-list (owner: no exemptions): IO's camera body takes the pixel frame first,
+  `camera_json([frame,] model, extent)`, `camera_json([frame,] camera)`, `camera_from_json(frame, body)`,
+  `camera_from_json(BoundedCamera, frame, body)` (IO's gate now runs the check); RadiometricCamera's `draws([T,] sampler,
+  h, i)` and `all_parts!` (it fills the state's device cache; RETIRED_NAMES `all_parts(`), its `.argorder_allow` deleted. A pool's and a sidecar's stored `problem`
   (`"E"`, `"F"`, `"H"`, `ScoringPool.problem`) is a format label, data, and stays; the readers map it to its type through
   Eval's `problem_type`, the one map of a label to its type. BlobBoards' Python find builds its arm through the arm's
   one reader (`_geometry_from_keywords` → `_geometry_from_toml`), tested without Python. Bits `===`.

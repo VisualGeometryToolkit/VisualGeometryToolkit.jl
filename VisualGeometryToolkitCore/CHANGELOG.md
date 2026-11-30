@@ -7,6 +7,13 @@
 implementation spec `docs/design/core-0.14-spec.md`. Every removed name below is in `check_naming`'s
 `RETIRED_NAMES` with its replacement; there are no aliases.
 
+### The calling-convention check flags an optional type keyword (audit6 E2)
+
+`test/argorder_check.jl` reports TYPE-KEYWORD for a keyword whose declared type is a `Union` with a `Type` member
+(`problem::Union{Nothing, Type} = nothing`; `Nothing` is ignored), as for `::Type`. A regression test covers it. The
+stack's packages run it with no allow-list (RadiometricCamera's deleted; IO's gate added). RETIRED_NAMES gains
+RadiometricCamera's `all_parts(`, now `all_parts!`.
+
 ### `Synthetic.epipolar_band_trial` names its model by type
 
 `epipolar_band_trial(EssentialMat; …)` / `epipolar_band_trial(FundMat; …)` (was the Symbol `:E` / `:F`; audit4 N2): a

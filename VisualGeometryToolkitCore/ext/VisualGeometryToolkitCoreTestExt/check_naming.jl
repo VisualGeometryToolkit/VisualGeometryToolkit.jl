@@ -748,6 +748,7 @@ const RETIRED_NAMES = String[
     "read" * "_back!",                           # the bundle's block_result assembles u
     "extract" * "_variables",                    # the bundle's block_result assembles u
     "extract" * "_variables_grid",               # the bundle's block_result assembles u
+    "all" * "_parts(",                           # RadiometricCamera 0.4 (audit6): `all_parts!(f, θ)`, it fills the state's device cache
 ]
 
 # Retired names that a FOREIGN party owns — a foreign or stored format's token, or a

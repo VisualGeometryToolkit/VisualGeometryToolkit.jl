@@ -306,21 +306,22 @@ function _noncentral_from_body(s::VgioStyle, b::Record)
 end
 
 """
-    camera_json(model::CameraModel, extent, frame = PixelFrame{:colmap}) -> NamedTuple
-    camera_from_json(body, frame; length_unit = mm) -> (model, extent)
+    camera_json([frame = PixelFrame{:colmap},] model::CameraModel, extent) -> NamedTuple
+    camera_from_json(frame, body; length_unit = mm) -> (model, extent)
 
 The camera body every camera-carrying kind embeds — `image_size` (`{width,
 height}`), `K` (`fx, fy, cx, cy, skew`) and the `lens` record — written with its
 principal point in the pixel `frame` the enclosing file declares, and read back
 into VGC's canonical frame. Building blocks for a package serializing its own
 kind; a bounded camera's body (its pitch and lens coverage too) is
-`camera_json(camera::BoundedCamera, frame)`.
+`camera_json(frame, camera::BoundedCamera)`. The frame, a type, leads (signatures.md).
 """
-camera_json(model::CameraModel, extent::Size2, frame::Type{<:PixelFrame} = PixelFrame{:colmap}) =
+camera_json(frame::Type{<:PixelFrame}, model::CameraModel, extent::Size2) =
     _model_body(VgioStyle(; pixel_frame = frame), model, extent)
+camera_json(model::CameraModel, extent::Size2) = camera_json(PixelFrame{:colmap}, model, extent)
 
 """
-    camera_json(model::NoncentralSplineModel, extent, frame = PixelFrame{:colmap}; length_unit = mm) -> NamedTuple
+    camera_json([frame = PixelFrame{:colmap},] model::NoncentralSplineModel, extent; length_unit = mm) -> NamedTuple
 
 A non-central grid camera's body, a camera store's and a rig sensor's: `type =
 "noncentral_spline"`, `image_size`, the gauge `K` in the pixel `frame` and the
@@ -328,24 +329,27 @@ A non-central grid camera's body, a camera store's and a rig sensor's: `type =
 the line points — plain metres in memory — in `length_unit`).
 [`camera_from_json`](@ref) reads it back (it tells the two bodies apart by `type`).
 """
-camera_json(model::NoncentralSplineModel, extent::Size2, frame::Type{<:PixelFrame} = PixelFrame{:colmap}; length_unit::Units = mm) =
+camera_json(frame::Type{<:PixelFrame}, model::NoncentralSplineModel, extent::Size2; length_unit::Units = mm) =
     _model_body(VgioStyle(; pixel_frame = frame, length_unit), model, extent)
+camera_json(model::NoncentralSplineModel, extent::Size2; length_unit::Units = mm) =
+    camera_json(PixelFrame{:colmap}, model, extent; length_unit)
 
 """
-    camera_json(camera::BoundedCamera, frame = PixelFrame{:colmap}; length_unit = mm) -> NamedTuple
+    camera_json([frame = PixelFrame{:colmap},] camera::BoundedCamera; length_unit = mm) -> NamedTuple
 
 A bounded camera's body — the one a camera store's entry and a rig sensor
 embed: its model's body (a `CameraModel`'s of any lens, or a
 `NoncentralSplineModel`'s), the sensor's `pitch` in `length_unit` when it is
 bounded by a physical `Sensor`, and its `lens_coverage` in the pixel `frame` when
-the lens does not cover the whole sensor. `camera_from_json(BoundedCamera, body,
-frame; length_unit)` reads it back.
+the lens does not cover the whole sensor. `camera_from_json(BoundedCamera, frame,
+body; length_unit)` reads it back.
 """
-camera_json(camera::BoundedCamera, frame::Type{<:PixelFrame} = PixelFrame{:colmap}; length_unit::Units = mm) =
+camera_json(frame::Type{<:PixelFrame}, camera::BoundedCamera; length_unit::Units = mm) =
     _bounded_body(VgioStyle(; pixel_frame = frame, length_unit), camera)
+camera_json(camera::BoundedCamera; length_unit::Units = mm) = camera_json(PixelFrame{:colmap}, camera; length_unit)
 
 """
-    camera_from_json(body, frame; length_unit = mm) -> (model, extent)
+    camera_from_json(frame, body; length_unit = mm) -> (model, extent)
 
 Read a camera body (the inverse of [`camera_json`](@ref) of a model) whose
 principal point is in the pixel `frame` the enclosing file declares: a
@@ -362,20 +366,20 @@ a `NoncentralSplineModel` (its line points in `length_unit`). An old grid body
 is read in the colmap pixel frame (`PixelFrame{:colmap}`), whatever `frame`
 is given: the old grid code reads every old grid body's numbers in that frame.
 """
-camera_from_json(body, frame::Type{<:PixelFrame}; length_unit::Units = mm) =
+camera_from_json(frame::Type{<:PixelFrame}, body; length_unit::Units = mm) =
     _model_from_body(_current_camera_body(VgioStyle(; pixel_frame = frame, length_unit), body::Record)...)
 
 """
-    camera_from_json(::Type{BoundedCamera}, body, frame; length_unit = mm) -> BoundedCamera
+    camera_from_json(::Type{BoundedCamera}, frame, body; length_unit = mm) -> BoundedCamera
 
 Read a bounded camera's body (the inverse of [`camera_json`](@ref) of a
 `BoundedCamera`), a parsed JSON object: checked against the body's table first
 (an `ArgumentError` naming the field otherwise), then its model, its bound (a
 `pitch`, in `length_unit`: the physical `Sensor`; none: the pixel extent) and its
 lens coverage (none: the whole sensor), in VGC's canonical pixel frame. A body of
-an earlier shape reads as `camera_from_json(body, frame)` says.
+an earlier shape reads as `camera_from_json(frame, body)` says.
 """
-function camera_from_json(::Type{BoundedCamera}, body, frame::Type{<:PixelFrame}; length_unit::Units = mm)
+function camera_from_json(::Type{BoundedCamera}, frame::Type{<:PixelFrame}, body; length_unit::Units = mm)
     s, b = _current_camera_body(VgioStyle(; pixel_frame = frame, length_unit), body)   # an embedded earlier body: its camera's
     _validate(_BOUNDED_CAMERA_BODY, b, "a camera body", "")
     return _bounded_from_body(s, b::Record)

@@ -21,7 +21,7 @@ end
     import VisualGeometryToolkitIO as VgtkIO
     K =CameraCalibrationMat(SMatrix{3, 3, Float64}(900.0, 0, 0, 0, 900.0, 0, 640.0, 480.0, 1))
     cm = CameraModel(K)
-    back, ext = VgtkIO.camera_from_json(VgtkIO.camera_json(cm, Size2(1280, 960)), PixelFrame{:colmap})
+    back, ext = VgtkIO.camera_from_json(PixelFrame{:colmap}, VgtkIO.camera_json(cm, Size2(1280, 960)))
     @test back == cm && ext == Size2(1280, 960)
     X = _mkpose()
     pj = VgtkIO.pose_json(X, mm)

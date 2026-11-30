@@ -134,3 +134,15 @@ end
     )
     @test all(isempty ∘ VgtkCore.tag_rule_violations ∘ last, VgtkCore.tag_registries(VisualGeometryToolkitIO))
 end
+
+@testitem "quality: calling conventions" begin
+    # Julia's style-guide argument order and `!` naming (conventions/signatures.md): Core's argorder_check.jl, with no
+    # allowlist (a type argument leads: `camera_json(frame, model, extent)`, `camera_from_json(frame, body)`).
+    using Test
+    using VisualGeometryToolkitIO
+    import VisualGeometryToolkitCore
+    include(joinpath(pkgdir(VisualGeometryToolkitCore), "test", "argorder_check.jl"))
+    bad = check(VisualGeometryToolkitIO)
+    isempty(bad) || foreach(f -> @warn("argument-order finding", f), bad)
+    @test isempty(bad)
+end

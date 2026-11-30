@@ -7,6 +7,11 @@ four public names are removed, each in RETIRED_NAMES with its replacement and no
 reproduces byte for byte name their generator 0.12.0.
 
 ### Changed
+- **The pixel frame leads the camera body's writer and reader** (a type argument leads, signatures.md):
+  `camera_json([frame,] model, extent)`, `camera_json([frame,] camera::BoundedCamera; length_unit)`,
+  `camera_from_json(frame, body; length_unit)` and `camera_from_json(BoundedCamera, frame, body; length_unit)` (was the
+  frame after the body). The same names; the frame still defaults to `PixelFrame{:colmap}` for the writers. Core's
+  `argorder_check.jl` now runs in IO's quality gate, with no allowlist.
 - **A fit's termination record stores a fit that reports no residual**: `body_spec(FitResult)`'s `rms` is a number
   ≥ 0 or `null`. `JSON.lower(style, r::FitResult)` writes `"rms": null` for a NaN `r.rms` (a closed form's result, Core
   0.14 spec §2; JSON has no NaN, and the record refused one before), and `JSON.lift` reads `null` back as NaN. A record

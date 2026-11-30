@@ -156,6 +156,27 @@ end
     isempty(bad) || foreach(f -> @warn("argument-order finding", f), bad)
 end
 
+# The check's own regression (audit6 E2): a keyword declared as an optional type, `Union{Nothing, Type}`, is a type
+# keyword (TYPE-KEYWORD); a `Union` without a `Type` member is not, and a positional optional type is clean.
+@testitem "quality: calling conventions flag an optional type keyword" begin
+    using Test
+    using VisualGeometryToolkitCore
+    include(joinpath(pkgdir(VisualGeometryToolkitCore), "test", "argorder_check.jl"))
+    m = Module(:ArgorderProbe)
+    Core.eval(m, quote
+        export typed_kw, optional_type_kw, optional_int_kw, positional_type
+        typed_kw(x; problem::Type = Float64) = x
+        optional_type_kw(x; problem::Union{Nothing, Type} = nothing) = x
+        optional_int_kw(x; n::Union{Nothing, Int} = nothing) = x
+        positional_type(P::Type, x) = x
+    end)
+    found = Set((f[1], f[2]) for f in check(m))
+    @test (:typed_kw, "TYPE-KEYWORD") in found
+    @test (:optional_type_kw, "TYPE-KEYWORD") in found
+    @test !any(f -> f[1] === :optional_int_kw, found)
+    @test !any(f -> f[1] === :positional_type, found)
+end
+
 @testitem "quality: Makie extension imports" begin
     # The plotting code (src/plotting/, included by the Makie extension) is
     # checked only when Makie is loaded, which no other quality item does; stale

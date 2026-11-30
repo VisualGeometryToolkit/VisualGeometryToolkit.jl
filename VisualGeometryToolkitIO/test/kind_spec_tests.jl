@@ -32,7 +32,7 @@
     @test VgtkIO.pixel_frame(style) === PixelFrame{:opencv}
     @test VgtkIO.pixel_frame_offset(PixelFrame{:colmap}, PixelFrame{:opencv}) == SVector(-0.5, -0.5)
     @test VgtkIO.pixel_frame_offset(PixelFrame{:opencv}, PixelFrame{:colmap}) == SVector(0.5, 0.5)
-    body(; kw...) = merge((camera = VgtkIO.camera_json(cam, VgtkIO.pixel_frame(style)), rotations = rots, gains = [[1.0, 1.0, 1.0]], frames = 1,
+    body(; kw...) = merge((camera = VgtkIO.camera_json(VgtkIO.pixel_frame(style), cam), rotations = rots, gains = [[1.0, 1.0, 1.0]], frames = 1,
                            mode = "still", tone = (type = "log", of = (type = "flat", level = 0.5)), window = (center = [3.5, 4.0],),
                            fit = fit), (; kw...))   # the result itself: write_kind lowers it on the style
     mktempdir() do dir
@@ -46,7 +46,7 @@
         r = VgtkIO.read_kind(p, SWEEP)
         s = VgtkIO.VgioStyle(r)
         @test VgtkIO.pixel_frame(s) === PixelFrame{:opencv} && r.frames == 1 && r.tone.of.level == 0.5
-        @test VgtkIO.camera_from_json(BoundedCamera, r.camera, VgtkIO.pixel_frame(s)) isa BoundedCamera
+        @test VgtkIO.camera_from_json(BoundedCamera, VgtkIO.pixel_frame(s), r.camera) isa BoundedCamera
         @test JSON.lift(s, Trajectory, r.rotations) isa Trajectory
         back = JSON.lift(s, FitResult, r.fit)
         @test back isa FitResult{Nothing, Nothing} && JSON.lower(s, back) == JSON.lower(s, fit)

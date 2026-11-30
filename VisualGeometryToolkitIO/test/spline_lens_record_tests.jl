@@ -275,10 +275,10 @@ end
     cam = corner_cut(spline_camera())
     ext = Size2(64, 48)
     a = VgtkIO.camera_json(cam, ext)
-    o = VgtkIO.camera_json(cam, ext, PixelFrame{:opencv})
+    o = VgtkIO.camera_json(PixelFrame{:opencv}, cam, ext)
     @test o.lens == a.lens                                              # the lens record is frame-free (x = K⁻¹u)
     @test (o.K.cx, o.K.cy) == (a.K.cx - 0.5, a.K.cy - 0.5) && (o.K.fx, o.K.fy) == (a.K.fx, a.K.fy)
-    back, e = VgtkIO.camera_from_json(JSON.parse(JSON.json(o)), PixelFrame{:opencv})
+    back, e = VgtkIO.camera_from_json(PixelFrame{:opencv}, JSON.parse(JSON.json(o)))
     @test e == ext && isequal(back.lens.backward.controls, cam.lens.backward.controls) && back.lens.backward.area === cam.lens.backward.area
     pixels = [SVector(x, y) for x in 0.25:1.5:63.75 for y in 0.25:1.5:47.75]
     same_ray(r, s) = all(isnan, s) ? all(isnan, r) : maximum(abs.(r - s)) <= 1.0e-12
@@ -464,21 +464,21 @@ end
             BoundedCamera(nc, ext; lens_coverage = circle),
             BoundedCamera(nc, Sensor(ext, 3.45μm)))                     # the whole sensor: no coverage written
     for bc in cams, frame in (PixelFrame{:colmap}, PixelFrame{:opencv}), u in (mm, μm)
-        body = VgtkIO.camera_json(bc, frame; length_unit = u)
+        body = VgtkIO.camera_json(frame, bc; length_unit = u)
         @test haskey(body, :lens_coverage) == (lens_coverage(bc) != Rect2{Float64}(0, 0, 64, 48))
         @test haskey(body, :pitch) == (sensor(bc) !== nothing)
-        back = VgtkIO.camera_from_json(BoundedCamera, parsed(body), frame; length_unit = u)
+        back = VgtkIO.camera_from_json(BoundedCamera, frame, parsed(body); length_unit = u)
         @test back isa BoundedCamera && same(back, bc)
     end
     # the non-central model's bare body, and the (model, extent) read of either kind
     for frame in (PixelFrame{:colmap}, PixelFrame{:opencv})
-        body = VgtkIO.camera_json(nc, ext, frame; length_unit = μm)
-        m, e = VgtkIO.camera_from_json(parsed(body), frame; length_unit = μm)
+        body = VgtkIO.camera_json(frame, nc, ext; length_unit = μm)
+        m, e = VgtkIO.camera_from_json(frame, parsed(body); length_unit = μm)
         @test m isa NoncentralSplineModel && e == ext && VgtkIO.same_value(m, nc)
     end
     # a body's own check: a malformed lens coverage is refused by name
     bad = parsed(merge(VgtkIO.camera_json(cams[1]), (lens_coverage = (circle = [32.0, 24.0, -1.0],),)))
-    @test_throws ArgumentError VgtkIO.camera_from_json(BoundedCamera, bad, PixelFrame{:colmap})
+    @test_throws ArgumentError VgtkIO.camera_from_json(BoundedCamera, PixelFrame{:colmap}, bad)
 end
 
 @testitem "lattice_json / lattice_from_json: the lattice record alone (an aperture spline of radii), held nodes, lengths" setup = [VGIoFixtures, SplineRecordFixtures] begin

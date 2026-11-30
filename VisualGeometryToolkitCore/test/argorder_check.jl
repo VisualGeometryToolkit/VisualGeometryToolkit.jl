@@ -31,7 +31,7 @@
 using Random: AbstractRNG
 
 # An untyped keyword with one of these names is taken to be a type; any keyword
-# declared `::Type…` is one regardless of its name.
+# declared `::Type…`, or `::Union{…}` with a `Type` member (`Union{Nothing, Type}`), is one regardless of its name.
 const TYPE_KEYWORDS = (:precision, :eltype, :element_type, :float_type, :dtype, :numeric_type, :problem_type, :pt)
 
 
@@ -39,6 +39,9 @@ within(mod::Module, root::Module) = mod === root || (parentmodule(mod) !== mod &
 
 _ub(p) = p isa TypeVar ? _ub(p.ub) : p isa UnionAll ? Base.unwrap_unionall(p) : p
 is_type_arg(p) = (q = _ub(p); q !== Union{} && q isa Type && q <: Type)
+# A keyword names a type when its declared type is one, or is a `Union` with a `Type` member (an optional type,
+# `problem::Union{Nothing, Type} = nothing`: `Nothing` is not a `Type`, so it is ignored).
+is_type_kw(T) = is_type_arg(T) || (q = _ub(T); q isa Union && any(is_type_arg, Base.uniontypes(q)))
 function is_lead_ok(p)
     q = _ub(p)
     q === Any && return false
@@ -154,7 +157,7 @@ function type_keywords(m::Method, fname::Symbol)
             end
         end
     end
-    return [k for (k, T) in zip(kws, kwtypes) if is_type_arg(T) || (_ub(T) === Any && k in TYPE_KEYWORDS)]
+    return [k for (k, T) in zip(kws, kwtypes) if is_type_kw(T) || (_ub(T) === Any && k in TYPE_KEYWORDS)]
 end
 
 function check(root::Module)

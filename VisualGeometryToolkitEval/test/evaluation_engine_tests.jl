@@ -756,8 +756,12 @@
             @test bud["HW +Irls(m)"].lo == irls_sm(g[:efficiency_constant][3])
             @test bud["HW +Irls@a*"].ref == bud["HW +Irls@a*"].sel == g[:outlier_halfwidth][3]   # pinned at a*
             @test Dict(deployed_arm_settings(roster, cpath))["MSAC +Ext"][2] == g[:loss_width][3]
-            @test deployed_budget_settings(roster, cpath; problem = EssentialProblem) == deployed_budget_settings(roster, cpath)
-            @test_throws TypeError deployed_budget_settings(roster, cpath; problem = :E)   # a label is data, never the argument
+            # the problem type leads (a type argument comes first); without it, the sidecar's stored label's type
+            @test deployed_budget_settings(EssentialProblem, roster, cpath) == deployed_budget_settings(roster, cpath)
+            @test deployed_arm_settings(EssentialProblem, roster, cpath) == deployed_arm_settings(roster, cpath)
+            @test audit_operating_points(EssentialProblem, roster, cpath)
+            @test_throws MethodError deployed_budget_settings(:E, roster, cpath)   # a label is data, never the argument
+            @test_throws MethodError deployed_budget_settings(roster, cpath; problem = EssentialProblem)   # never a keyword
             @test @test_logs (:info,) match_mode = :any audit_operating_points(roster, cpath)
             @test_throws ErrorException deployed_basin_settings(roster, cpath)
 

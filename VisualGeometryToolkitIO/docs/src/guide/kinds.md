@@ -615,7 +615,7 @@ const SWEEP = VgtkIO.KindSpec(
 )
 
 style = VgtkIO.VgioStyle()
-VgtkIO.write_kind(path, SWEEP, (camera = VgtkIO.camera_json(camera, VgtkIO.pixel_frame(style)), gains = gains); style)
+VgtkIO.write_kind(path, SWEEP, (camera = VgtkIO.camera_json(VgtkIO.pixel_frame(style), camera), gains = gains); style)
 record = VgtkIO.read_kind(path, SWEEP)          # checked; an earlier version through the owner's version steps
 VgtkIO.json_schema(SWEEP; id_base = "https://example.org/schemas/")
 ```
@@ -654,13 +654,13 @@ refused by name with that owner, unless the owner is loaded and answers for it
 `pose_json` / `pose_from_json`, `camera_json` / `camera_from_json` and
 `target_json` / `target_from_json` are the same bodies for a length unit or a
 pixel frame given directly. All of these are public and not exported. A
-camera's body comes in three forms: `camera_json(model::CameraModel, extent,
-frame)`, a non-central grid camera's `camera_json(model::NoncentralSplineModel,
+camera's body comes in three forms: `camera_json(frame,
+model::CameraModel, extent)`, a non-central grid camera's `camera_json(frame, model::NoncentralSplineModel,
 extent, frame; length_unit)`, and a bounded camera's
-`camera_json(camera::BoundedCamera, frame; length_unit)` — its model's body
+`camera_json(frame, camera::BoundedCamera; length_unit)` — its model's body
 with the sensor's pitch and the lens coverage, the body a camera store and a
-rig sensor embed —, read back by `camera_from_json(body, frame; length_unit)`
-(the model and its extent) and `camera_from_json(BoundedCamera, body, frame;
+rig sensor embed —, read back by `camera_from_json(frame, body; length_unit)`
+(the model and its extent) and `camera_from_json(BoundedCamera, frame, body;
 length_unit)`. Both read an IO 0.9 camera body, or an old grid body, that
 another package's record of an earlier version embeds
 (RadiometricCamera's `rc/calibration_state/v1` camera) as the camera it

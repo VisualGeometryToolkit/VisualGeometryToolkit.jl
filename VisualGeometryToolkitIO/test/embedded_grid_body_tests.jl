@@ -39,8 +39,8 @@
     end
     # the body as an enclosing record holds it, read by both camera_from_json forms
     function embedded_cameras(body; length_unit = mm)
-        m, ext = VisualGeometryToolkitIO.camera_from_json(body, PixelFrame{:colmap}; length_unit)
-        return (; m, ext, bc = VisualGeometryToolkitIO.camera_from_json(BoundedCamera, body, PixelFrame{:colmap}; length_unit))
+        m, ext = VisualGeometryToolkitIO.camera_from_json(PixelFrame{:colmap}, body; length_unit)
+        return (; m, ext, bc = VisualGeometryToolkitIO.camera_from_json(BoundedCamera, PixelFrame{:colmap}, body; length_unit))
     end
 end
 
@@ -59,7 +59,7 @@ end
     @test same_value(r.bc, ref; length_ulps = 0)
     # the old body's own refusal (not the non-central body's missing "spline")
     short = JSON.parse(text; dicttype = Dict{String, Any}); delete!(short, "direction_grid")
-    e = try camera_from_json(VisualGeometryToolkitIO._parse_vgio_text(JSON.json(short), path), PixelFrame{:colmap}); nothing catch e; e end
+    e = try camera_from_json(PixelFrame{:colmap}, VisualGeometryToolkitIO._parse_vgio_text(JSON.json(short), path)); nothing catch e; e end
     @test e isa ArgumentError && occursin("old grid body", e.msg) && occursin("direction_grid", e.msg)
 end
 
@@ -139,10 +139,10 @@ end
         old = as09(b)
         @test haskey(old, "width") && !haskey(old, "image_size")
         for f in (PixelFrame{:colmap}, PixelFrame{:opencv})
-            m0, e0 = camera_from_json(parsed(b), f)
-            m9, e9 = camera_from_json(parsed(old), f)
+            m0, e0 = camera_from_json(f, parsed(b))
+            m9, e9 = camera_from_json(f, parsed(old))
             @test same_value(m9, m0; length_ulps = 0) && e9 == e0
-            @test same_value(camera_from_json(BoundedCamera, parsed(old), f), camera_from_json(BoundedCamera, parsed(b), f); length_ulps = 0)
+            @test same_value(camera_from_json(BoundedCamera, f, parsed(old)), camera_from_json(BoundedCamera, f, parsed(b)); length_ulps = 0)
         end
     end
 end

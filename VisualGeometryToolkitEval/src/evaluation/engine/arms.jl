@@ -409,7 +409,7 @@ _sidecar_problem(tk) = problem_type(Symbol(tk["problem"]))
 # -----------------------------------------------------------------------------
 
 """
-    deployed_budget_settings(roster::Roster, path; problem = nothing)
+    deployed_budget_settings([P::Type,] roster::Roster, path)
         -> Vector{label => (lo, sel, ref, kind)}
 
 Per-arm tuned operating points of a composed tuning sidecar, rebuilt through the roster.
@@ -419,9 +419,9 @@ multiple baked in for efficiency-constant arms), the SELECTION native and the
 REFINEMENT native (efficiency-constant arms refit at the selection native —
 consensus-anchored; native parameterizations at their tuned value) and the
 arm's width parameterization `kind` — the roster's, the one source of an
-arm's kind (a sidecar's own `kinds` list is not read). `problem` is the problem TYPE the roster is
-called with (`EssentialProblem`, …); it defaults to the type of the sidecar's stored `"problem"` label
-(`"E"`, `"F"`, `"H"`: data, read through [`problem_type`](@ref)).
+arm's kind (a sidecar's own `kinds` list is not read). `P` is the problem TYPE the roster is
+called with (`EssentialProblem`, …), the leading positional argument (a type leads); without it, the type of the sidecar's stored
+`"problem"` label (`"E"`, `"F"`, `"H"`: data, read through [`problem_type`](@ref)).
 
 INTERIOR-ARGMIN INVARIANT: a HARD ERROR on any arm whose persisted
 `boundary_hits` is non-empty — expand the window on the flagged side and
@@ -434,12 +434,16 @@ stored an efficiency constant as the value its arm's `ctor` took then: it is
 read through the arm's `format6_constant` hook ([`tuned_width`](@ref)), so the
 deployed LO is the one the sidecar was tuned with.
 """
-function deployed_budget_settings(roster::Roster, path::AbstractString;
-                                  problem::Union{Nothing,Type} = nothing)
+function deployed_budget_settings(roster::Roster, path::AbstractString)
     tk = load_tuning_artifact(path)
+    return _deployed_budget_settings(_sidecar_problem(tk), roster, tk, path)
+end
+deployed_budget_settings(P::Type, roster::Roster, path::AbstractString) =
+    _deployed_budget_settings(P, roster, load_tuning_artifact(path), path)
+
+function _deployed_budget_settings(P::Type, roster::Roster, tk, path::AbstractString)
     _is_basin(tk) && error("deployed_budget_settings: $path is a basin (loss-width) sidecar — " *
                            "the composed readers refuse it; read it with deployed_basin_settings")
-    P = problem === nothing ? _sidecar_problem(tk) : problem
     by_base = Dict(a.base => a for a in roster.composed(P))
     _enforce_interior_argmin(_sidecar_boundary_hits(tk, by_base), path, "deployed_budget_settings")
     out = Pair{String,@NamedTuple{lo::Any, sel::Float64, ref::Float64, kind::WidthAxis}}[]
@@ -455,14 +459,16 @@ function deployed_budget_settings(roster::Roster, path::AbstractString;
 end
 
 """
-    deployed_arm_settings(roster::Roster, path; problem = nothing) -> Vector{label => (lo, fixed_native)}
+    deployed_arm_settings([P::Type,] roster::Roster, path) -> Vector{label => (lo, fixed_native)}
 
 Each pipeline's DEPLOYED configuration: the LO strategy at its tuned width and its fixed native.
 It is the `(lo, ref)` projection of
 [`deployed_budget_settings`](@ref), under the same interior-argmin gate.
 """
-deployed_arm_settings(roster::Roster, path::AbstractString; problem::Union{Nothing,Type} = nothing) =
-    [b => (s.lo, s.ref) for (b, s) in deployed_budget_settings(roster, path; problem)]
+deployed_arm_settings(roster::Roster, path::AbstractString) = _arm_settings(deployed_budget_settings(roster, path))
+deployed_arm_settings(P::Type, roster::Roster, path::AbstractString) =
+    _arm_settings(deployed_budget_settings(P, roster, path))
+_arm_settings(budget) = [b => (s.lo, s.ref) for (b, s) in budget]
 
 """
     deployed_basin_settings(roster::Roster, path)
@@ -491,18 +497,20 @@ function deployed_basin_settings(roster::Roster, path::AbstractString)
 end
 
 """
-    audit_operating_points(roster::Roster, path; problem = nothing) -> true
+    audit_operating_points([P::Type,] roster::Roster, path) -> true
 
 Audit the tuning sidecar at `path` through its gate-enforced reader.
 A basin sidecar goes through [`deployed_basin_settings`](@ref), a composed one
-through [`deployed_budget_settings`](@ref); it throws on any clipped arm (a
+through [`deployed_budget_settings`](@ref) (with `P` when given); it throws on any clipped arm (a
 boundary argmin never reaches a consumer) and on any other artifact format, and
 returns `true`. MANDATORY before a figure or table consumes the sidecar.
 """
-function audit_operating_points(roster::Roster, path::AbstractString;
-                                problem::Union{Nothing,Type} = nothing)
-    _is_basin(load_tuning_artifact(path)) ? deployed_basin_settings(roster, path) :
-        deployed_budget_settings(roster, path; problem)
+audit_operating_points(roster::Roster, path::AbstractString) =
+    _audit(path, () -> deployed_basin_settings(roster, path), () -> deployed_budget_settings(roster, path))
+audit_operating_points(P::Type, roster::Roster, path::AbstractString) =
+    _audit(path, () -> deployed_basin_settings(roster, path), () -> deployed_budget_settings(P, roster, path))
+function _audit(path, basin, composed)
+    _is_basin(load_tuning_artifact(path)) ? basin() : composed()
     @info "audit OK (interior argmins)" path
     return true
 end

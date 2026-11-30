@@ -17,7 +17,8 @@ unchanged: the golden records of the prior fit (`ci/golden/`, group `eval_noise`
 - **A roster's readers take the problem TYPE** (the owner's ruling on the class, as LocalOptimizationDoneRight's):
   `Roster`'s `composed(P)`, `solo(P; role)` and `basin(P)` are called with `EssentialProblem`, `FundMatProblem` or
   `HomographyProblem` (was the `Symbol` `:E`/`:F`/`:H`), and `deployed_budget_settings`, `deployed_arm_settings` and
-  `audit_operating_points` take `problem::Type`. A sidecar's and a pool's stored `problem` label (`"E"`, `"F"`, `"H"`) is
+  `audit_operating_points` take the type as an optional leading positional argument, `f([P,] roster, path)`
+  (was the keyword `problem`); without it, the sidecar's label's type. A sidecar's and a pool's stored `problem` label (`"E"`, `"F"`, `"H"`) is
   data and stays; the readers map it to its type through `problem_type`, the one map.
 - Every `[tuning]` strategy type takes its fields as keywords too (`@kwdef`): a tuning table builds its type by keyword
   through VisualGeometryToolkitCore's `construct_from_table` (no positional field splat; no DUPLICATION.toml entry).

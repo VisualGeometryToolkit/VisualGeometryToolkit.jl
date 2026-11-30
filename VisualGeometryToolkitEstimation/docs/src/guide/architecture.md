@@ -182,7 +182,7 @@ of `public`-declared interface methods: `init_state!`, `update_model!`,
 loop runs as `solve(RefineProblem(problem, θ₀), BlockCoordinateDescent(method;
 likelihood); stops = StopAfterIteration(max_iter))` — the method and likelihood configuration, the state (built by
 `init_state!`, owned by the cache `init` returns, re-seeded in place by `reinit!`, read with `solver_state`) the
-run's; the likelihood's hooks take the state, `update_nuisance!(lh, state)` — and it dispatches
+run's; the likelihood's hooks take the state, `update_nuisance!(state, lh)` — and it dispatches
 on the method and calls through these hooks generically. (There is no trust-region hook: each model update carries its
 own damping.)
 

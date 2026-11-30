@@ -23,16 +23,16 @@
     struct StopWhenMeanSettled <: VgtkCore.StoppingCriterion end
     VgtkCore.stop_reason(::StopWhenMeanSettled, state, ::MeanIRLS, data, θ, θ_old, iter) =
         abs(θ - θ_old) < 1.0e-12 ? (VgtkCore.ReturnCode.Success, VgtkCore.ParameterChange) : VgtkCore.CONTINUE
-    VgtkCore.update_nuisance!(::CountingPolicy, s::MeanState) = (s.nuisance_updates += 1; nothing)
-    VgtkCore.update_weights!(::CountingPolicy, s::MeanState) = (s.weight_updates += 1; nothing)
-    VgtkCore.init_state!(::MeanIRLS, data, θ₀) = MeanState(similar(data), 0, 0)
+    VgtkCore.update_nuisance!(s::MeanState, ::CountingPolicy) = (s.nuisance_updates += 1; nothing)
+    VgtkCore.update_weights!(s::MeanState, ::CountingPolicy) = (s.weight_updates += 1; nothing)
+    VgtkCore.init_state!(::MeanIRLS, data, θ₀, stops) = MeanState(similar(data), 0, 0)
     VgtkCore.update_model!(state, ::MeanIRLS, data, θ) = sum(data) / length(data)
     VgtkCore.update_residuals!(state, ::MeanIRLS, data, θ) = (state.r .= data .- θ; state)
     VgtkCore.stopping_criterion(::MeanIRLS) = StopWhenMeanSettled()
     VgtkCore.block_coordinate_result(state, ::MeanIRLS, data, θ, code, iter, rule) = (; θ, code, iter, rule)
 
     data = [1.0, 2.0, 6.0]
-    state = init_state!(MeanIRLS(), data, 0.0)
+    state = init_state!(MeanIRLS(), data, 0.0, StopAfterIteration(10))
     res = _block_coordinate_descent!(state, CountingPolicy(), MeanIRLS(), data, 0.0, StopAfterIteration(10))
     @test res.θ ≈ 3.0
     @test res.code === VgtkCore.ReturnCode.Success && res.rule === VgtkCore.ParameterChange
@@ -51,6 +51,18 @@
     @test occursin("StopAfterIteration", VgtkCore.thrown_message(() -> VgtkCore.init(VgtkCore.RefineProblem(data, 0.0), alg;
                                                                                         stops = VgtkCore.StopWhenSolveFailed() | VgtkCore.StopNever())))
     @test VgtkCore.solve(VgtkCore.RefineProblem(data, 0.0), alg; stops = VgtkCore.StopNever() | StopAfterIteration(10)).θ ≈ 3.0
+    # the run's stops reach the seed (a seed that lays its work out over the budget reads iteration_budget there),
+    # at init and at every reinit!
+    struct BudgetSeed <: AbstractBlockCoordinateMethod end
+    VgtkCore.init_state!(::BudgetSeed, data, θ₀, stops) = MeanState(similar(data), VgtkCore.iteration_budget(stops), 0)
+    VgtkCore.init_state!(s::MeanState, ::BudgetSeed, data, θ₀, stops) = (s.nuisance_updates = VgtkCore.iteration_budget(stops); s)
+    VgtkCore.update_model!(state, ::BudgetSeed, data, θ) = θ
+    VgtkCore.update_residuals!(state, ::BudgetSeed, data, θ) = nothing
+    VgtkCore.block_coordinate_result(state, ::BudgetSeed, data, θ, code, iter, rule) = (; θ, code, iter, rule)
+    cs = VgtkCore.init(VgtkCore.RefineProblem(data, 0.0), VgtkCore.BlockCoordinateDescent(BudgetSeed()); stops = StopAfterIteration(3))
+    @test VgtkCore.solver_state(cs).nuisance_updates == 3
+    VgtkCore.reinit!(cs, 0.0; stops = StopAfterIteration(8))
+    @test VgtkCore.solver_state(cs).nuisance_updates == 8
     @test VgtkCore.iteration_budget(StopAfterIteration(7)) == 7
     @test VgtkCore.iteration_budget(VgtkCore.StopNever() | StopAfterIteration(9) | StopAfterIteration(4)) == 4   # the least
     @test_throws ArgumentError VgtkCore.iteration_budget(VgtkCore.StopNever())
@@ -87,10 +99,10 @@ end
         cost::Float64
     end
     struct NoPolicy <: AbstractWeightPolicy end
-    VgtkCore.update_nuisance!(::NoPolicy, ::HalveState) = nothing
-    VgtkCore.update_weights!(::NoPolicy, ::HalveState) = nothing
+    VgtkCore.update_nuisance!(::HalveState, ::NoPolicy) = nothing
+    VgtkCore.update_weights!(::HalveState, ::NoPolicy) = nothing
     VgtkCore.current_s2(::NoPolicy, ::HalveState) = 4.0
-    VgtkCore.init_state!(::Halve, prob, θ₀) = HalveState(0, NaN)
+    VgtkCore.init_state!(::Halve, prob, θ₀, stops) = HalveState(0, NaN)
     VgtkCore.update_model!(s::HalveState, m::Halve, prob, θ) = s.iter + 1 == m.fail_at ? nothing : θ / 2
     VgtkCore.update_residuals!(s::HalveState, ::Halve, prob, θ) = (s.cost = θ^2; s)
     VgtkCore.post_iteration!(s::HalveState, ::Halve, prob, θ, iter) = (s.iter = iter; nothing)

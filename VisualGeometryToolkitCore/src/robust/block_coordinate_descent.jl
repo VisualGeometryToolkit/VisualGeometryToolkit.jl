@@ -31,8 +31,9 @@ residuals, the nuisance parameters, the weights, the incumbent, the method's own
 a field of the method; the data a seed reads (a consensus set, a score's buffers) is the problem's.
 
 Each concrete subtype defines extension points:
-- `init_state!(method, prob, θ₀)` — build the state at `θ₀` (its buffers, the initial r/σ/w, the incumbent), and
-  `init_state!(state, method, prob, θ₀)` — the same seed IN PLACE on a kept state (a cache's `reinit!`)
+- `init_state!(method, prob, θ₀, stops)` — build the state at `θ₀` (its buffers, the initial r/σ/w, the incumbent),
+  and `init_state!(state, method, prob, θ₀, stops)` — the same seed IN PLACE on a kept state (a cache's `reinit!`);
+  `stops` the run's (a seed that lays its work out over the budget reads [`iteration_budget`](@ref)`(stops)`)
 - `update_model!(state, method, prob, θ)` — the model block: one weighted
   update of θ (weighted least squares, LM, Newton), or θ unchanged; `nothing`
   when there is no update to make (the run stops with `(Failure, NonFinite)`)
@@ -49,27 +50,29 @@ abstract type AbstractBlockCoordinateMethod end
 # Extension-point generic functions. The framework only calls them; concrete
 # methods live downstream (VisualGeometryToolkitEstimation problems, BlobBoards adapters).
 """
-    init_state!(method::AbstractBlockCoordinateMethod, prob, θ₀) -> state
+    init_state!(method::AbstractBlockCoordinateMethod, prob, θ₀, stops) -> state
 
 Build the solver state of [`BlockCoordinateDescent`](@ref) — its own buffers — and seed it at `θ₀`: the initial
-residuals, nuisance and weights, by the method's seeding policy (its fields) from the problem's data. What `init`
-and the one-shot `solve` call. An extension point: the method's package adds the method (and its in-place form
+residuals, nuisance and weights, by the method's seeding policy (its fields) from the problem's data, for a run under
+the solve's `stops` (a seed whose work depends on the budget, a schedule laid out over the iterations, reads it as
+[`iteration_budget`](@ref)`(stops)`: the method holds no copy). What `init` and the one-shot `solve` call. An extension point: the method's package adds the method (and its in-place form
 below, whose `!` this generic carries).
 """
 function init_state! end
-init_state!(method::AbstractBlockCoordinateMethod, _prob, _θ₀) =
+init_state!(method::AbstractBlockCoordinateMethod, _prob, _θ₀, _stops) =
     _no_method(method, init_state!, "BlockCoordinateDescent builds its state with it")
 
 """
-    init_state!(state, method::AbstractBlockCoordinateMethod, prob, θ₀) -> state′
+    init_state!(state, method::AbstractBlockCoordinateMethod, prob, θ₀, stops) -> state′
 
-Re-seed a [`BlockCoordinateDescent`](@ref) cache's kept `state` for a run of `method` on `prob` from `θ₀`: what
-`reinit!(cache, θ₀; f, alg)` calls, the same seed as the building form in the same operation order. A method whose
+Re-seed a [`BlockCoordinateDescent`](@ref) cache's kept `state` for a run of `method` on `prob` from `θ₀` under the
+cache's `stops`: what `reinit!(cache, θ₀; f, alg, stops)` calls, the same seed as the building form in the same operation order. A method whose
 state is reusable overwrites `state` in place (its buffers, resized to the problem's data, its nuisance, its
 incumbent, its counters) and returns it, so the cache's reuse allocates nothing; the returned state has the cache's
-state type. The default builds a new one, `init_state!(method, prob, θ₀)`.
+state type. The default builds a new one, `init_state!(method, prob, θ₀, stops)`. (No four-argument form re-seeds:
+the build form is the four-argument one.)
 """
-init_state!(_state, method::AbstractBlockCoordinateMethod, prob, θ₀) = init_state!(method, prob, θ₀)
+init_state!(_state, method::AbstractBlockCoordinateMethod, prob, θ₀, stops) = init_state!(method, prob, θ₀, stops)
 """
     update_model!(state, method::AbstractBlockCoordinateMethod, prob, θ) -> θ′ | nothing
 
@@ -302,8 +305,8 @@ trace(r::Recorded) = (; r.iterates, r.cost, r.s2, reason = r.reason[])
 
 # A recorded cache's re-seed (`reinit!`): the wrapped state re-seeded by its method, the recorder kept (its trace is
 # emptied when the next run starts). A method that builds a new state in place of the kept one gets it recorded.
-function init_state!(r::Recorded, method::AbstractBlockCoordinateMethod, prob, θ₀)
-    s = init_state!(r.state, method, prob, θ₀)
+function init_state!(r::Recorded, method::AbstractBlockCoordinateMethod, prob, θ₀, stops)
+    s = init_state!(r.state, method, prob, θ₀, stops)
     return s === r.state ? r : Recorded(s, r.iterates, r.cost, r.s2, r.reason)
 end
 
@@ -368,16 +371,16 @@ end
 
 One iteration — one cycle through the blocks, in the frozen order:
 `update_model!` (the model block; `nothing` ends the cycle there, with no
-other block run), `update_residuals!`, `update_nuisance!(likelihood, state)`,
-`update_weights!(likelihood, state)`, `post_iteration!`. Returns the new model.
+other block run), `update_residuals!`, `update_nuisance!(state, likelihood)`,
+`update_weights!(state, likelihood)`, `post_iteration!`. Returns the new model.
 """
 @inline function step_solver!(state, likelihood, method, prob, θ, iter::Int)
     s = _bare(state)
     θ_new = update_model!(s, method, prob, θ)
     isnothing(θ_new) && return nothing
     update_residuals!(s, method, prob, θ_new)
-    update_nuisance!(likelihood, s)
-    update_weights!(likelihood, s)
+    update_nuisance!(s, likelihood)
+    update_weights!(s, likelihood)
     post_iteration!(s, method, prob, θ_new, iter)
     _record_iteration!(state, likelihood, θ_new)
     return θ_new
@@ -438,9 +441,9 @@ run's criterion is `StopWhenSolveFailed() | stopping_criterion(method) | stops`.
 
 The method and the likelihood are configuration; the STATE is the run's workspace (its buffers, its nuisance, its
 weights, its incumbent), so it is never the problem's context (`p` is refused). The one-shot `solve` builds a state
-with the method's [`init_state!`](@ref)`(method, prob, θ₀)` and runs on it; a cache (`init`) OWNS the state
+with the method's [`init_state!`](@ref)`(method, prob, θ₀, stops)` and runs on it; a cache (`init`) OWNS the state
 `init_state!` built (read with [`solver_state`](@ref)), and `reinit!(c, θ₀′; f, alg, stops)` re-seeds it in place
-through `init_state!(c's state, method′, prob′, θ₀′)` (default: a new state), so `solve!(reinit!(c, θ₀′; alg))`
+through `init_state!(c's state, method′, prob′, θ₀′, stops′)` (default: a new state), so `solve!(reinit!(c, θ₀′; alg))`
 allocates nothing for a method whose re-seed is in place, and `solve!` is inferred. What a seed starts from is the
 method's seeding policy (its fields, given anew through `alg`) applied to the problem's data (a consensus set, a
 score's buffers: given anew through `f`).
@@ -532,7 +535,7 @@ __init(prob::RefineProblem, alg::BlockCoordinateDescent; stops::StoppingCriterio
 function __solve(prob::RefineProblem, alg::BlockCoordinateDescent; stops::StoppingCriterion)
     _refuse_box(prob, :BlockCoordinateDescent)
     _budgeted(stops)
-    return _block_coordinate_descent!(_bcd_state(alg.method, prob.f, prob.u0, prob.p), alg.likelihood, alg.method,
+    return _block_coordinate_descent!(_bcd_state(alg.method, prob.f, prob.u0, prob.p, stops), alg.likelihood, alg.method,
                                       prob.f, prob.u0, stops)
 end
 # A run's stops hold its budget (R11): a run without one could never end.
@@ -560,16 +563,16 @@ _iteration_budget(::Nothing, stops) = throw(ArgumentError(string(
 @inline _least(a::Int, ::Nothing) = a
 @inline _least(a::Int, b::Int) = min(a, b)
 # The run's state: the method's `init_state!`. The state is the run's workspace, never the problem's context.
-_bcd_state(method, f, u0, ::NullParameters) = init_state!(method, f, u0)
-_bcd_state(_method, _f, _u0, p) = _refuse_bcd_context(p)
+_bcd_state(method, f, u0, ::NullParameters, stops) = init_state!(method, f, u0, stops)
+_bcd_state(_method, _f, _u0, p, _stops) = _refuse_bcd_context(p)
 const _BCD_NO_CONTEXT = "BlockCoordinateDescent reads no context `p`: its state is the run's workspace — the method's " *
-    "`init_state!(method, prob, θ₀)` builds it, a cache owns it (`init`) and `reinit!(c, θ₀; alg)` re-seeds it; a " *
+    "`init_state!(method, prob, θ₀, stops)` builds it, a cache owns it (`init`) and `reinit!(c, θ₀; alg)` re-seeds it; a " *
     "seed's data are the problem's (`f`)"
 _refuse_bcd_context(_p) = throw(ArgumentError(_BCD_NO_CONTEXT))
 # The cache: it OWNS the state the method's `init_state!` built.
 function _bcd_cache(prob::RefineProblem, alg::BlockCoordinateDescent, stops::StoppingCriterion)
     _refuse_box(prob, :BlockCoordinateDescent)
-    return _BcdCache(prob.f, prob.u0, alg, stops, _bcd_state(alg.method, prob.f, prob.u0, prob.p))
+    return _BcdCache(prob.f, prob.u0, alg, stops, _bcd_state(alg.method, prob.f, prob.u0, prob.p, stops))
 end
 solve!(c::_BcdCache) = _block_coordinate_descent!(c.state, c.alg.likelihood, c.alg.method, c.f, c.u0, c.stops)
 
@@ -600,7 +603,7 @@ function reinit!(c::_BcdCache{F, U, A, C, S}, u0 = c.u0; f = c.f, p = NullParame
     p isa NullParameters || _refuse_bcd_context(p)
     alg === nothing || (c.alg = alg)
     c.f = f; c.u0 = u0; c.stops = stops
-    c.state = init_state!(c.state, c.alg.method, f, u0)::S
+    c.state = init_state!(c.state, c.alg.method, f, u0, stops)::S
     return c
 end
 

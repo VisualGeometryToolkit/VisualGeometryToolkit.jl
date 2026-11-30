@@ -10,7 +10,7 @@ docs/design/core-0.14-spec.md in the monorepo). Numerics are unchanged: the gold
 ### The posterior-weight iteration's state is its cache's (VisualGeometryToolkitCore 0.14, ruling R9)
 - **Breaking:** `PosteriorLikelihood(; scale_update, prior_update = FixedPrior(1/2), nu_update)` and
   `LossPlainWeights(loss[, restricted = false])` are configuration: the posterior they move is the run's
-  `PosteriorIrlsState`'s, their hooks `update_nuisance!(policy, state)`, `update_weights!(policy, state)` and their
+  `PosteriorIrlsState`'s, their hooks `update_nuisance!(state, policy)`, `update_weights!(state, policy)` and their
   readings `robust_weight(policy, state)`, `inlier_weight(policy, state)`, `is_inlier(policy, state, i)` (were
   `PosteriorLikelihood(rws, n; …)`, `LossPlainWeights(rws, n, loss[, consensus])` and the one-argument forms).
   `LossPlainWeights`' consensus restriction is its `restricted` flag; its seed rebuilds the scorer's mask.
@@ -27,7 +27,8 @@ docs/design/core-0.14-spec.md in the monorepo). Numerics are unchanged: the gold
   residual buffers moved into the caches' states). `ResidualMixture`'s fitted mixture is its cache's state's posterior;
   `DivisionCameraFit`'s legs re-seed one cache (the first at the median residual, an audited leg refreshed at the
   audited guess, a continued leg on the posterior the last run left), its verbose trace the cache's `trace`.
-  Bit-identical (the golden records in both modes).
+  The hooks take the mutated state first (`update_nuisance!(state, policy)`), and `PosteriorIrlsMethod`'s
+  `init_state!` the run's stops (Core 0.14's forms). Bit-identical (the golden records in both modes).
 ### Reuse: a cached camera-regression refine allocates nothing (lead's ruling R6, 2026-11-28)
 - The camera-regression refine's per-sample errors and their norms (`metadata.residuals`) are its workspace's buffers
   (the chart problem's `chart_workspace`), so `solve!(reinit!(c, guess))` allocates nothing (bench014 `camreg_kb4`

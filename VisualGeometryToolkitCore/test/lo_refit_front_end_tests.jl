@@ -116,13 +116,13 @@
 
     # Ruling 1 / R9: the block-coordinate state is the run's workspace, never the problem's context, and the method is
     # configuration (its per-run seed a field). The one-shot solve builds the state with the method's
-    # `init_state!(method, prob, θ₀)`; a cache owns it (`solver_state`) and `reinit!` re-seeds it in place through
-    # `init_state!(state, method, prob, θ₀)`: zero allocation, `solve!` inferred
+    # `init_state!(method, prob, θ₀, stops)`; a cache owns it (`solver_state`) and `reinit!` re-seeds it in place through
+    # `init_state!(state, method, prob, θ₀, stops)`: zero allocation, `solve!` inferred
     struct _Mean <: VgtkCore.AbstractBlockCoordinateMethod
         start::Int     # the per-run seed, the method's field
     end
-    VgtkCore.init_state!(m::_Mean, data, θ₀) = (; k = Ref(m.start))
-    VgtkCore.init_state!(st, m::_Mean, data, θ₀) = (st.k[] = m.start; st)
+    VgtkCore.init_state!(m::_Mean, data, θ₀, stops) = (; k = Ref(m.start))
+    VgtkCore.init_state!(st::NamedTuple, m::_Mean, data, θ₀, stops) = (st.k[] = m.start; st)
     VgtkCore.update_model!(st, ::_Mean, data, θ) = (st.k[] += 1; sum(data) / length(data))
     VgtkCore.update_residuals!(st, ::_Mean, data, θ) = nothing
     VgtkCore.block_coordinate_result(st, ::_Mean, data, θ, code, iter, rule) =

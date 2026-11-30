@@ -93,7 +93,7 @@
           alg isa VgtkCore.BlockCoordinateDescent{<:PosteriorIrlsMethod{WeightedRefine, ParameterChangeStop}}
     # the state is built at the guess (VisualGeometryToolkitCore's init_state! of the method): its own posterior and
     # residual buffers; a cache owns it and re-seeds it in place for every later leg
-    st = VgtkCore.init_state!(PosteriorIrlsMethod(em, seed), pb, state0)
+    st = VgtkCore.init_state!(PosteriorIrlsMethod(em, seed), pb, state0, VgtkCore.StopAfterIteration(2))
     @test st isa PosteriorIrlsState && length(st.residuals) == st.n == VgtkEstimation.data_size(pb)
     c = VgtkCore.init(VgtkCore.RefineProblem(pb, state0), alg; stops = VgtkCore.StopAfterIteration(2))
     r1 = VgtkCore.solve!(c)

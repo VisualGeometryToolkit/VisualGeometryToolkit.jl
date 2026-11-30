@@ -209,7 +209,7 @@ required_outlier_halfwidth(::Nothing, scoring) = throw(
 # scoring_glue.jl; what they move is the run's `PosteriorIrlsState`)
 # -----------------------------------------------------------------------------
 
-function update_nuisance!(lh::PosteriorLikelihood, state::PosteriorIrlsState)
+function update_nuisance!(state::PosteriorIrlsState, lh::PosteriorLikelihood)
     update_scale!(state.rws, state.n, lh.scale_update)
     update_nu!(state.rws, state.n, lh.nu_update)
     update_inlier_prior!(state.rws, state.n, lh.prior_update)
@@ -217,12 +217,12 @@ function update_nuisance!(lh::PosteriorLikelihood, state::PosteriorIrlsState)
 end
 # The E-step is VisualGeometryToolkitCore's: a datum whose squared residual is not finite
 # (Inf or NaN) gets robust weight and inlier posterior 0 there (Core's posterior weights, its E-step `update_weights!`).
-update_weights!(lh::PosteriorLikelihood, state::PosteriorIrlsState) = (update_weights!(state.rws, state.n); nothing)
+update_weights!(state::PosteriorIrlsState, lh::PosteriorLikelihood) = (update_weights!(state.rws, state.n); nothing)
 current_s2(::PosteriorLikelihood, state::PosteriorIrlsState) = s_hat_sq(state.rws)   # the posterior's ŝ² (VGC `Recorded`)
 
-update_nuisance!(::LossPlainWeights, ::PosteriorIrlsState) = nothing   # scale FROZEN at the seed
+update_nuisance!(::PosteriorIrlsState, ::LossPlainWeights) = nothing   # scale FROZEN at the seed
 current_s2(lh::LossPlainWeights, ::PosteriorIrlsState) = scale_s2(lh.loss)   # the scale the loss runs at (VGC `Recorded`)
-function update_weights!(lh::LossPlainWeights, state::PosteriorIrlsState)
+function update_weights!(state::PosteriorIrlsState, lh::LossPlainWeights)
     rws = state.rws
     # Read the shape and its width ONCE. `sq_loss_width` is
     # `efficiency_constant²·ŝ²`, computed from the two stored slots, so calling it
@@ -303,8 +303,10 @@ _refine_ws(_prob) = nothing
 # The state of a run: built on fresh buffers (`init` and the one-shot solve), seeded in place by the method's seed
 # (`reinit!`); a recorded seed's state recorded (VGC's `Recorded`, re-seeded in place by VGC; a DivisionCameraFit
 # verbose fit's).
-init_state!(m::PosteriorIrlsMethod, prob, θ₀) = _recorded(m.seed, init_state!(_irls_state_type(prob, θ₀)(), m, prob, θ₀))
-init_state!(state::PosteriorIrlsState, m::PosteriorIrlsMethod, prob, θ₀) = _seed!(state, m, m.seed, prob, θ₀)
+# (No seed reads the run's stops: the posterior-weight iteration lays nothing out over its budget.)
+init_state!(m::PosteriorIrlsMethod, prob, θ₀, stops) =
+    _recorded(m.seed, init_state!(_irls_state_type(prob, θ₀)(), m, prob, θ₀, stops))
+init_state!(state::PosteriorIrlsState, m::PosteriorIrlsMethod, prob, θ₀, _stops) = _seed!(state, m, m.seed, prob, θ₀)
 _recorded(_seed, state) = state
 
 # The buffers at the run's data size (the posterior's at `n`, the residuals' at `nr`): a no-op on reuse at one size.
@@ -344,8 +346,8 @@ function _seed!(state::PosteriorIrlsState, _m::PosteriorIrlsMethod, seed::_Conse
 end
 _reweigh!(::PosteriorIrlsState, ::Nothing) = nothing
 function _reweigh!(state::PosteriorIrlsState{M}, lh::AbstractWeightPolicy) where {M}
-    update_nuisance!(lh, state)
-    update_weights!(lh, state)
+    update_nuisance!(state, lh)
+    update_weights!(state, lh)
     cost = weighted_rss(robust_weight(state.rws), sq_distances(state.rws), state.n)
     state.best = _with_cost(M, state.best.value, cost)
     state.current_cost = cost

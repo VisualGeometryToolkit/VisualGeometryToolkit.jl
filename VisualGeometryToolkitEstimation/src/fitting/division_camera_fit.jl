@@ -190,7 +190,7 @@ function _seed!(state::PosteriorIrlsState, m::PosteriorIrlsMethod, seed::_Divisi
     elseif seed.from === :refresh
         mahalanobis_distances!(state.residuals, p, θ)
         square_distances!(sq_distances(state.rws), state.residuals, n)
-        update_nuisance!(seed.likelihood, state); update_weights!(seed.likelihood, state)
+        update_nuisance!(state, seed.likelihood); update_weights!(state, seed.likelihood)
     end
     copyto!(state.best_residuals, state.residuals)
     return _reset_incumbent!(state, θ, _seed_cost(m, state.rws, state.residuals, n))

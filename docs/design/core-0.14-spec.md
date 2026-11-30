@@ -1307,11 +1307,10 @@ These are done in Core 0.14, each with its own commit:
   `jacobian` stays the dense matrix its docstring promises (Estimation's robot–world hand–eye covariance reads it). Bits `===`.
 - 2026-11-28 (BCD-state helper, coordinator ruling R9, option (c)): the block-coordinate state is the cache's; methods
   and likelihoods are configuration. SUPERSEDES the 2026-11-27 ruling-1 entry's "a method holds its own buffers".
-  - Hooks: `update_nuisance!(likelihood, state)`, `update_weights!(likelihood, state)`, `current_s2(likelihood, state)`
+  - Hooks: `update_nuisance!(state, likelihood)`, `update_weights!(state, likelihood)`, `current_s2(likelihood, state)`
     (default `NaN`), each method typed on its own state type; Core declares the generics on `(::AbstractWeightPolicy,
     state)` with no untyped fallback, so a posterior's `update_weights!(pws::PosteriorWeightState, n::Int)` (an `Int`
-    never a state) meets no ambiguity. `FrozenNuisance`'s hooks are no-ops on any state. The ruling's argument order
-    `(likelihood, state)` is kept (the mutated argument is the state, second: noted to the lead, not changed).
+    never a state) meets no ambiguity. `FrozenNuisance`'s hooks are no-ops on any state. (Argument order: R18 below.)
   - `init_state!(method, prob, θ₀)` builds a state on its own buffers and seeds it; `init_state!(state, method, prob,
     θ₀)` re-seeds in place in the same operation order (`reinit!`); the one-shot `solve` builds one per call. Core's
     `init_state!(::Recorded, method, …)` re-seeds the wrapped state and keeps the recorder.
@@ -1422,3 +1421,22 @@ These are done in Core 0.14, each with its own commit:
     kept scale input (`_kept_scale_spec`: a scale re-deployed by the new strategy, a width under the same shape as the
     kept loss runs it); plain least squares or another loss type is an `ArgumentError` before anything moves.
   Bits `===` in both golden replay modes.
+- 2026-11-28 (BCD-state helper, coordinator rulings R18 and A, lead's item 3): on top of cf9909dd1.
+  - R18: the two mutating policy hooks take the mutated state FIRST, `update_nuisance!(state, likelihood)` and
+    `update_weights!(state, likelihood)`; the reader keeps the policy first, `current_s2(likelihood, state)`
+    (conventions/signatures.md: it mutates nothing). Each method types both arguments; a posterior's
+    `update_weights!(pws::PosteriorWeightState, n::Int)` still meets none (a `PosteriorWeightState` is no run's state,
+    an `Int` no policy). Mechanical across Core, Estimation and LocalOptimizationDoneRight; bits `===`.
+  - Ruling A (the ruling's "the budget reaches init_state! through the solve's stops"): `init_state!` takes the run's
+    stops in both forms, build `init_state!(method, prob, θ₀, stops)` and in place `init_state!(state, method, prob,
+    θ₀, stops)` (`init`, the one-shot `solve` and `reinit!` hand it the cache's); no four-argument form re-seeds, so no
+    ambiguity with the build form. A seed that lays its work out over the budget reads `iteration_budget(stops)`:
+    LocalOptimizationDoneRight's `ManifoldLiftGnc` loses its `max_iter` field (the copy of the stops' budget). Bits
+    `===`.
+  - `migrate_config` refuses, in a file of version `v`, a name or form that a step before `v` replaced (it was refused
+    only in a current file): a version-2 file still holding a version-1 name is no longer migrated silently. The
+    first instance: CaliBlobs' run file delegating `[find_boards]` to BlobBoards at its version 2 with the version-1
+    `[find_boards.ransac]` (CaliBlobs' test config.jl:315), which BlobBoards' `FindBoardsConfig(table)` then re-read
+    from version 1 and laundered into `[find_boards.geometry.ransac]` (its refusal had come only by accident, from a
+    geometry table without a `type`, until BlobBoards 8aec5ae let such a table inherit the default arm). A tightening:
+    every stored configuration of record was checked against it before the joint gate.

@@ -75,6 +75,11 @@
     @test occursin("[q] is not a table of Pkg's configuration version 1", msg(Dict{String, Any}("q" => Dict{String, Any}())))
     @test occursin("[b] is Pkg's configuration version 2's name; version 3 calls it [c]",
         msg(Dict{String, Any}(CONFIG_VERSION_KEY => 3, "b" => Dict{String, Any}())))
+    # a stored file of an earlier version holds no name a step before ITS version replaced: a version-2 file with the
+    # version-1 name [a] (renamed by step 1) is refused, as a current one is (it was accepted and silently kept)
+    @test occursin("[a] is Pkg's configuration version 1's name; version 2 calls it [x.a]",
+        msg(Dict{String, Any}(CONFIG_VERSION_KEY => 2, "a" => Dict{String, Any}(), "b" => Dict{String, Any}())))
+    @test occursin("version 1's name", msg(Dict{String, Any}(CONFIG_VERSION_KEY => 3, "a" => Dict{String, Any}())))
     @test occursin("newer", msg(Dict{String, Any}(CONFIG_VERSION_KEY => 4)))
     @test occursin("positive integer", msg(Dict{String, Any}(CONFIG_VERSION_KEY => 0)))
     @test occursin("[q] is not a table of Pkg's configuration version 3", msg(Dict{String, Any}(CONFIG_VERSION_KEY => 3, "q" => Dict{String, Any}())))

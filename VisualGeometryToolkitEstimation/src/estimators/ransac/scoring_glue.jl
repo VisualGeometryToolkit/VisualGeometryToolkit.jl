@@ -130,7 +130,7 @@ PosteriorLikelihood(; scale_update = Estimated(), prior_update = FixedPrior(0.5)
 # order, since ν reads ŝ²), then `update_inlier_prior!(pws, n, policy)` (π from
 # the E-step's posteriors, which neither of the others writes). All three are
 # VisualGeometryToolkitCore's toolkit functions on the state's posterior, DIFFERENT from the verb defined here
-# (`update_nuisance!(policy, state)`, the loop's), which calls the parts. The E-step `update_weights!` below is the
+# (`update_nuisance!(state, policy)`, the loop's), which calls the parts. The E-step `update_weights!` below is the
 # same VGC generic on the policy and the run's state, and on the posterior and its size (`update_weights!(pws, n)`:
 # VGC's E-step): the state argument is a `PosteriorIrlsState`, never an `Int`.
 # (Methods on `PosteriorIrlsState`, defined with it: local_optimization.jl.)

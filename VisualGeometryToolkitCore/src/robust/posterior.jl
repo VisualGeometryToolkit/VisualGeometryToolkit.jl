@@ -7,7 +7,7 @@
 # =============================================================================
 #
 # `update_scale!` here is the state's OWN 2-arg scale block, on
-# `PosteriorWeightState` — NOT the policy verb `update_nuisance!(policy, state)` that
+# `PosteriorWeightState` — NOT the policy verb `update_nuisance!(state, policy)` that
 # `BlockCoordinateDescent` drives. Across the downstream policies that verb
 # moves ŝ², ν, π, α or nothing at all; this function does the narrow thing its
 # name claims: ŝ² from the weighted RSS, one block; ν is the separate block

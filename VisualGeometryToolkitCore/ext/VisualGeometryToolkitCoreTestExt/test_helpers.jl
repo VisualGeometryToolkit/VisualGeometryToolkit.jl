@@ -89,7 +89,7 @@ function test_recorded(make; nested = RECORDED_NESTED_STATES)
     bare, st = cached(max_iter)
     bare_state = _snap_state(st, nested)
     prob2, alg2, _ = make()
-    st2 = init_state!(alg2.method, prob2.f, prob2.u0)
+    st2 = init_state!(alg2.method, prob2.f, prob2.u0, StopAfterIteration(max_iter))
     rec = Recorded(st2)
     Test.@test isequal(_fingerprint(_block_coordinate_descent!(rec, alg2.likelihood, alg2.method, prob2.f, prob2.u0,
                                                               StopAfterIteration(max_iter)), nested), _fingerprint(bare, nested))

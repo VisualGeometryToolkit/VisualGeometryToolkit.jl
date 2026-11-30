@@ -98,7 +98,7 @@ end
     for loss in (deploy(WelschShape(), 1.0; efficiency_constant = 2.0), deploy(GaussianShape(), Inf; efficiency_constant = 1.0))
         st = state()
         lh = VgtkEstimation.LossPlainWeights(loss)
-        update_weights!(lh, st)
+        update_weights!(st, lh)
         w = robust_weight(st.rws)
         @test w[1] > 0 && w[4] > 0
         @test w[2] === 0.0 && w[3] === 0.0
@@ -107,7 +107,7 @@ end
     end
     st = state(); rws = st.rws
     lh = VgtkEstimation.PosteriorLikelihood()
-    update_weights!(lh, st)
+    update_weights!(st, lh)
     @test robust_weight(rws)[1] > 0
     @test robust_weight(rws)[2] === 0.0 && robust_weight(rws)[3] === 0.0
     @test inlier_weight(rws)[3] === 0.0

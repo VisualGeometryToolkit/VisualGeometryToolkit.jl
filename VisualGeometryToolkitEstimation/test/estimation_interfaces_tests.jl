@@ -97,8 +97,8 @@ end
             VgtkEstimation.LossPlainWeights,
         )   # the moved strategies' policies: LocalOptimizationDoneRight's suite
         # a policy is configuration: its blocks take the run's state (the posterior-weight iteration's)
-        @test hasmethod(update_nuisance!, Tuple{T, VgtkEstimation.PosteriorIrlsState})
-        @test hasmethod(update_weights!, Tuple{T, VgtkEstimation.PosteriorIrlsState})
+        @test hasmethod(update_nuisance!, Tuple{VgtkEstimation.PosteriorIrlsState, T})
+        @test hasmethod(update_weights!, Tuple{VgtkEstimation.PosteriorIrlsState, T})
         @test !hasmethod(update_weights!, Tuple{T})
     end
     # The verbs ARE the VGC verbs (one generic across the stack).

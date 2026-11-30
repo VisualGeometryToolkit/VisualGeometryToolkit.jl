@@ -108,8 +108,8 @@ inlier prior and the Student-t dof — each under its policy: `Estimated()`, or
 held at a value (VisualGeometryToolkitCore's `FixedS2(s2)`, `FixedPrior(π)`,
 `FixedNu(ν)` and `ConsensusDof()`).
 
-Every weight policy here is configuration: what it moves is its run's state's (`update_nuisance!(policy, state)`,
-`update_weights!(policy, state)`), and its readings take that state (`robust_weight(policy, state)`,
+Every weight policy here is configuration: what it moves is its run's state's (`update_nuisance!(state, policy)`,
+`update_weights!(state, policy)`), and its readings take that state (`robust_weight(policy, state)`,
 `inlier_weight(policy, state)`, `is_inlier(policy, state, i)`).
 
 ```@docs

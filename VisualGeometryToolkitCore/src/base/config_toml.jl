@@ -437,8 +437,8 @@ The configuration `d` (a parsed TOML file of `versions.package`) at the current 
 with it: each migration from the file's version on renames its tables and converts its changed values (`d` is not
 modified). Refused with an `ArgumentError` that names the key: a version newer than the package's, a version that is
 not a positive integer, a table the file's version does not have (an unknown key, old or current), a renamed table or
-converted value whose new path is taken, and, in a current file, a table under a name an earlier version used (it
-names the current one) or a key in a form an earlier version used.
+converted value whose new path is taken, and a table under a name, or a key in a form, that a step before the file's
+own version replaced (a version-`v` file holds version `v`'s names only; it names the replacement).
 """
 function migrate_config(d::AbstractDict, v::ConfigVersions; source::AbstractString = "a configuration")
     cur = current_config_version(v)
@@ -469,6 +469,19 @@ function migrate_config(d::AbstractDict, v::ConfigVersions; source::AbstractStri
         any(o -> last(o).package == k, v.delegates) || throw(ArgumentError(
             "$source: [$CONFIG_VERSIONS_KEY] names $k, which owns no table of $(v.package)'s configuration"))
     end
+    # A file of version `ver` holds no name or form a step before `ver` replaced (its own version's names only): checked
+    # on the file as stored, before any step of its own runs (a current file's every earlier step; a stored file's too).
+    for k in 1:(ver - 1)
+        mig = v.migrations[k]
+        for (old, new) in mig.renames
+            _config_get(out, old) === nothing || throw(ArgumentError(
+                "$source: [$old] is $(v.package)'s configuration version $k's name; version $ver calls it [$new]"))
+        end
+        for (old, _) in mig.values
+            _config_get(out, old) === nothing || throw(ArgumentError(
+                "$source: [$old] is $(v.package)'s configuration version $k's form; version $(k + 1) states it differently"))
+        end
+    end
     for k in ver:(cur - 1)
         mig = v.migrations[k]
         for key in sort!(collect(keys(out)))
@@ -490,16 +503,6 @@ function migrate_config(d::AbstractDict, v::ConfigVersions; source::AbstractStri
             _config_get(out, new) === nothing || throw(ArgumentError(
                 "$source: [$old] moves to [$new] in $(v.package)'s configuration version $(k + 1), and [$new] is already there"))
             _config_put!(out, new, y)
-        end
-    end
-    if ver == cur
-        for (k, mig) in enumerate(v.migrations), (old, new) in mig.renames
-            _config_get(out, old) === nothing || throw(ArgumentError(
-                "$source: [$old] is $(v.package)'s configuration version $k's name; version $cur calls it [$new]"))
-        end
-        for (k, mig) in enumerate(v.migrations), (old, _) in mig.values
-            _config_get(out, old) === nothing || throw(ArgumentError(
-                "$source: [$old] is $(v.package)'s configuration version $k's form; version $(k + 1) states it differently"))
         end
     end
     for key in sort!(collect(keys(out)))

@@ -14,6 +14,11 @@ unchanged: the golden records of the prior fit (`ci/golden/`, group `eval_noise`
   through their retcodes; an exception is a bug and surfaces). Only an external refiner's throw is a fallback.
 - **A `SoloSpec`'s role is a type**: `SoloSpec(base, role::ArmRole, axis, ctor)` with `SelectionRole()` or
   `RefinementRole()` (was the `Symbol` `:selection` / `:refinement`); a roster's `solo(problem; role)` takes the same.
+- **A roster's readers take the problem TYPE** (the owner's ruling on the class, as LocalOptimizationDoneRight's):
+  `Roster`'s `composed(P)`, `solo(P; role)` and `basin(P)` are called with `EssentialProblem`, `FundMatProblem` or
+  `HomographyProblem` (was the `Symbol` `:E`/`:F`/`:H`), and `deployed_budget_settings`, `deployed_arm_settings` and
+  `audit_operating_points` take `problem::Type`. A sidecar's and a pool's stored `problem` label (`"E"`, `"F"`, `"H"`) is
+  data and stays; the readers map it to its type through `problem_type`, the one map.
 - Every `[tuning]` strategy type takes its fields as keywords too (`@kwdef`): a tuning table builds its type by keyword
   through VisualGeometryToolkitCore's `construct_from_table` (no positional field splat; no DUPLICATION.toml entry).
   The same values: an `==` round trip.

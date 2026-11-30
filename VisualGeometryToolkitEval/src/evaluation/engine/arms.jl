@@ -246,11 +246,11 @@ A paper's arm roster, the argument of every reader that rebuilds arms from a tun
 sidecar ([`deployed_budget_settings`](@ref), [`deployed_basin_settings`](@ref),
 [`audit_operating_points`](@ref)). Each field is the paper's builder:
 
-- `composed(problem::Symbol) -> Vector{ComposedSpec}` — the composed
+- `composed(P::Type) -> Vector{ComposedSpec}` — the composed
   score+LO roster (efficiency-constant / outlier-half-width / natively delivered
   loss-width arms) of the composed miscal and budget evaluations;
-- `solo(problem::Symbol; role::ArmRole) -> Vector{SoloSpec}` — the solo roster;
-- `basin(problem::Symbol) -> Vector{ComposedSpec}` — the basin roster
+- `solo(P::Type; role::ArmRole) -> Vector{SoloSpec}` — the solo roster;
+- `basin(P::Type) -> Vector{ComposedSpec}` — the basin roster
   (loss-width and outlier-half-width arms only; an efficiency constant has no
   meaning on the basin axis).
 """
@@ -260,8 +260,8 @@ struct Roster{C,S,B}
     basin::B
 end
 
-function _basin_specs(r::Roster, problem::Symbol)
-    specs = r.basin(problem)
+function _basin_specs(r::Roster, P::Type)
+    specs = r.basin(P)
     bad = [a.base for a in specs if a.kind isa EfficiencyConstant]
     isempty(bad) || error("basin roster: efficiency-constant arms $(bad) — only LossWidth() / " *
                           "OutlierHalfwidth() arms have a basin width")
@@ -400,6 +400,10 @@ function tuned_width(art::TuningArtifact, arm::ComposedSpec)
     return art.format < 7 && arm.kind isa EfficiencyConstant ? Float64(arm.format6_constant(w)) : w
 end
 
+# A sidecar's problem: its stored label (`"E"`, `"F"`, `"H"`, a pool's format label: data) as the problem type the
+# roster is called with, through the one map of a label to its type (`problem_type`).
+_sidecar_problem(tk) = problem_type(Symbol(tk["problem"]))
+
 # -----------------------------------------------------------------------------
 # The deployed readers
 # -----------------------------------------------------------------------------
@@ -410,13 +414,14 @@ end
 
 Per-arm tuned operating points of a composed tuning sidecar, rebuilt through the roster.
 The sidecar is read through VisualGeometryToolkitEval `load_tuning_artifact`, which
-refuses another format; each arm is rebuilt through `roster.composed(problem)`: the LO instance (the tuned scale
+refuses another format; each arm is rebuilt through `roster.composed(P)`: the LO instance (the tuned scale
 multiple baked in for efficiency-constant arms), the SELECTION native and the
 REFINEMENT native (efficiency-constant arms refit at the selection native —
 consensus-anchored; native parameterizations at their tuned value) and the
 arm's width parameterization `kind` — the roster's, the one source of an
-arm's kind (a sidecar's own `kinds` list is not read). `problem` defaults to
-the sidecar's own `"problem"`.
+arm's kind (a sidecar's own `kinds` list is not read). `problem` is the problem TYPE the roster is
+called with (`EssentialProblem`, …); it defaults to the type of the sidecar's stored `"problem"` label
+(`"E"`, `"F"`, `"H"`: data, read through [`problem_type`](@ref)).
 
 INTERIOR-ARGMIN INVARIANT: a HARD ERROR on any arm whose persisted
 `boundary_hits` is non-empty — expand the window on the flagged side and
@@ -430,12 +435,12 @@ read through the arm's `format6_constant` hook ([`tuned_width`](@ref)), so the
 deployed LO is the one the sidecar was tuned with.
 """
 function deployed_budget_settings(roster::Roster, path::AbstractString;
-                                  problem::Union{Nothing,Symbol} = nothing)
+                                  problem::Union{Nothing,Type} = nothing)
     tk = load_tuning_artifact(path)
     _is_basin(tk) && error("deployed_budget_settings: $path is a basin (loss-width) sidecar — " *
                            "the composed readers refuse it; read it with deployed_basin_settings")
-    prob = problem === nothing ? Symbol(tk["problem"]) : problem
-    by_base = Dict(a.base => a for a in roster.composed(prob))
+    P = problem === nothing ? _sidecar_problem(tk) : problem
+    by_base = Dict(a.base => a for a in roster.composed(P))
     _enforce_interior_argmin(_sidecar_boundary_hits(tk, by_base), path, "deployed_budget_settings")
     out = Pair{String,@NamedTuple{lo::Any, sel::Float64, ref::Float64, kind::WidthAxis}}[]
     for b in tk["arms"]
@@ -456,7 +461,7 @@ Each pipeline's DEPLOYED configuration: the LO strategy at its tuned width and i
 It is the `(lo, ref)` projection of
 [`deployed_budget_settings`](@ref), under the same interior-argmin gate.
 """
-deployed_arm_settings(roster::Roster, path::AbstractString; problem::Union{Nothing,Symbol} = nothing) =
+deployed_arm_settings(roster::Roster, path::AbstractString; problem::Union{Nothing,Type} = nothing) =
     [b => (s.lo, s.ref) for (b, s) in deployed_budget_settings(roster, path; problem)]
 
 """
@@ -464,7 +469,7 @@ deployed_arm_settings(roster::Roster, path::AbstractString; problem::Union{Nothi
         -> Vector{base => (spec::SoloSpec, width::Float64)}
 
 Each basin arm's tuned width from a basin tuning sidecar (`mode = "basin"`).
-The arms are rebuilt through `roster.basin(problem)` and repackaged as a refinement
+The arms are rebuilt through `roster.basin(P)` (`P` the type of the sidecar's stored `"problem"` label) and repackaged as a refinement
 `SoloSpec` whose axis is the arm's parameterization, so tuning and test
 deliver the width identically via [`solo_refit_imc!`](@ref). Refuses a
 non-basin sidecar. Same interior-argmin gate as the composed readers.
@@ -474,7 +479,7 @@ function deployed_basin_settings(roster::Roster, path::AbstractString)
     _is_basin(tk) ||
         error("deployed_basin_settings: $path is not a basin sidecar (mode = " *
               "$(repr(tk["mode"]))) — composed sidecars go through deployed_budget_settings")
-    by_base = Dict(a.base => a for a in _basin_specs(roster, Symbol(tk["problem"])))
+    by_base = Dict(a.base => a for a in _basin_specs(roster, _sidecar_problem(tk)))
     _enforce_interior_argmin(_sidecar_boundary_hits(tk, by_base), path, "deployed_basin_settings")
     out = Pair{String,@NamedTuple{spec::SoloSpec, width::Float64}}[]
     for b in tk["arms"]
@@ -495,7 +500,7 @@ boundary argmin never reaches a consumer) and on any other artifact format, and
 returns `true`. MANDATORY before a figure or table consumes the sidecar.
 """
 function audit_operating_points(roster::Roster, path::AbstractString;
-                                problem::Union{Nothing,Symbol} = nothing)
+                                problem::Union{Nothing,Type} = nothing)
     _is_basin(load_tuning_artifact(path)) ? deployed_basin_settings(roster, path) :
         deployed_budget_settings(roster, path; problem)
     @info "audit OK (interior argmins)" path

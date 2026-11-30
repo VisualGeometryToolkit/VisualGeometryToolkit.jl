@@ -1525,6 +1525,12 @@ These are done in Core 0.14, each with its own commit:
   renamed (no RETIRED_NAMES row); `features`/`dataset` stay provenance labels. Core's `argorder_check.jl` runs in
   Estimation's quality gate (no allowlist). The same rule names Core's `Synthetic.epipolar_band_trial` model by its type,
   `epipolar_band_trial(EssentialMat; …)` / `(FundMat; …)` (was the Symbol `:E`/`:F`; audit4 N2). Bits `===`.
+- 2026-11-30 (owner, the Eval roster; audit5): the same rule for VisualGeometryToolkitEval's roster readers. `Roster`'s
+  `composed(P)`, `solo(P; role)` and `basin(P)` take the problem TYPE, and `deployed_budget_settings`,
+  `deployed_arm_settings` and `audit_operating_points` a `problem::Type`. A pool's and a sidecar's stored `problem`
+  (`"E"`, `"F"`, `"H"`, `ScoringPool.problem`) is a format label, data, and stays; the readers map it to its type through
+  Eval's `problem_type`, the one map of a label to its type. BlobBoards' Python find builds its arm through the arm's
+  one reader (`_geometry_from_keywords` → `_geometry_from_toml`), tested without Python. Bits `===`.
 - 2026-11-30 (owner, RC NEW-1 follow-up): an `EstimationCache`'s fields are public readings (§2), so RadiometricCamera's
   drivers read the started problem as `init(EstimationProblem(CalibrationEstimate, data), alg).cache.prob`: the
   calibration's `__init` returns its refinement stage's `init`, documented by RC. One construction path.

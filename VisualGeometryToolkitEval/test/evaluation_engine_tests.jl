@@ -731,22 +731,23 @@
     end
 
     @testset "Roster: the gate-enforced readers" begin
-        composed = p -> [
+        # The readers call the roster with the problem TYPE (the sidecar's stored "E" read through `problem_type`).
+        composed = (::Type{EssentialProblem}) -> [
             ComposedSpec("HW +Irls",   :hw, OutlierHalfwidth(), OutlierHalfwidth(), _ -> irls()),
             ComposedSpec("HW +Irls(m)", :hw, OutlierHalfwidth(), EfficiencyConstant(), m -> irls_sm(m)),
             ComposedSpec("MSAC +Ext",  :msac, LossWidth(), LossWidth(), _ -> WidthRefit(25)),
             ComposedSpec("HW +Irls@a*", :hw, OutlierHalfwidth(), OutlierHalfwidth(), _ -> irls(); source = SelectionWidth()),
         ]
-        basin = p -> [
+        basin = (::Type{EssentialProblem}) -> [
             ComposedSpec("HW +Irls(w)", :hw, OutlierHalfwidth(), LossWidth(), _ -> irls_sm(1.0)),
             ComposedSpec("HW +Ext",     :hw, OutlierHalfwidth(), LossWidth(), _ -> WidthRefit(25)),
         ]
-        roster = Roster(composed, (p; role = RefinementRole()) -> SoloSpec[], basin)
+        roster = Roster(composed, (::Type{EssentialProblem}; role = RefinementRole()) -> SoloSpec[], basin)
         rt = roster_tuning()
         spec, gs, g = rt.spec, rt.grids, rt.values
         write_sidecar(path, arms; kw...) = write_roster_sidecar(path, rt, arms; code = (VisualGeometryToolkitEval,), kw...)
         mktempdir() do dir
-            cpath = joinpath(dir, "composed.jld2"); write_sidecar(cpath, composed(:E); mode = "miscal")
+            cpath = joinpath(dir, "composed.jld2"); write_sidecar(cpath, composed(P); mode = "miscal")
             bud = Dict(deployed_budget_settings(roster, cpath))
             @test bud["HW +Irls(m)"].ref == bud["HW +Irls(m)"].sel        # efficiency constant: refit at the selection native
             @test bud["MSAC +Ext"].ref == g[:loss_width][3]                # a native width at its tuned value
@@ -755,10 +756,12 @@
             @test bud["HW +Irls(m)"].lo == irls_sm(g[:efficiency_constant][3])
             @test bud["HW +Irls@a*"].ref == bud["HW +Irls@a*"].sel == g[:outlier_halfwidth][3]   # pinned at a*
             @test Dict(deployed_arm_settings(roster, cpath))["MSAC +Ext"][2] == g[:loss_width][3]
+            @test deployed_budget_settings(roster, cpath; problem = EssentialProblem) == deployed_budget_settings(roster, cpath)
+            @test_throws TypeError deployed_budget_settings(roster, cpath; problem = :E)   # a label is data, never the argument
             @test @test_logs (:info,) match_mode = :any audit_operating_points(roster, cpath)
             @test_throws ErrorException deployed_basin_settings(roster, cpath)
 
-            bpath = joinpath(dir, "basin.jld2"); write_sidecar(bpath, basin(:E); mode = "basin")
+            bpath = joinpath(dir, "basin.jld2"); write_sidecar(bpath, basin(P); mode = "basin")
             dep = Dict(deployed_basin_settings(roster, bpath))
             @test dep["HW +Ext"].spec.axis === LossWidth() && dep["HW +Ext"].width == g[:loss_width][3]
             @test dep["HW +Irls(w)"].spec.role === RefinementRole()
@@ -766,8 +769,8 @@
             @test_throws ErrorException deployed_budget_settings(roster, bpath)
 
             epath = joinpath(dir, "clipped.jld2")
-            write_sidecar(epath, composed(:E); mode = "miscal",
-                          hits = Dict(a.base => (a.base == "MSAC +Ext" ? ["loss_width_hi"] : String[]) for a in composed(:E)))
+            write_sidecar(epath, composed(P); mode = "miscal",
+                          hits = Dict(a.base => (a.base == "MSAC +Ext" ? ["loss_width_hi"] : String[]) for a in composed(P)))
             err = try deployed_budget_settings(roster, epath) catch e; e end
             @test occursin("MSAC +Ext", err.msg) && occursin("expand the window on the flagged side", err.msg)
             @test_throws ErrorException audit_operating_points(roster, epath)
@@ -786,7 +789,7 @@
             @test_throws ErrorException deployed_basin_settings(bad, bpath)
             # a loss-width arm of a native refiner is basin-only: refused by the composed readers
             lwn = Roster(p -> basin(p), roster.solo, basin)
-            write_sidecar(joinpath(dir, "lwn.jld2"), basin(:E); mode = "miscal")
+            write_sidecar(joinpath(dir, "lwn.jld2"), basin(P); mode = "miscal")
             @test_throws "basin-only" deployed_budget_settings(lwn, joinpath(dir, "lwn.jld2"))
         end
     end

@@ -293,7 +293,7 @@ scale_interface(::Union{Irls{GaussianShape}, Triggs{GaussianShape}}) = NoScale()
 #   `lo_validate(lo)`                      cross-field checks on the built value
 #   `lo_concrete(T, d, section; tags)`     the concrete type a TOML table names
 #   `lo_efficiency_constant_shape(T)`           the shape a `efficiency_constant` is read for
-#   `lo_resolve_efficiency_constant(T, K, v; class)`   a TOML `efficiency_constant` → a number
+#   `lo_resolve_efficiency_constant(T, K, class, v)`   a TOML `efficiency_constant` → a number (`class`: the problem type)
 
 """
     lo_tag(T) -> String

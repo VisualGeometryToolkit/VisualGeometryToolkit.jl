@@ -39,7 +39,7 @@ ordering similar to Julia Base"; the model-first rule never overrides it):
   whose contents don't matter afterwards (`sort(v; scratch)`). A positional
   scratch buffer becomes such a keyword; an output the caller reads back is
   either returned or the leading argument of a `!` function
-  (`score_residuals!(sws, q, scoring, residuals, n)`, `refine!(ws, problem, θ, weights)`).
+  (`score_sq_residuals!(sws, q, scoring, problem, model, n)`, `refine!(ws, problem, θ, weights)`).
 - Base's order: (1) a function argument, (2) an IO stream — an RNG takes this slot
   (Random: "accept an optional `AbstractRNG` object as first argument"), (3) the
   input(s) being mutated, (4) a type, (5) inputs not mutated, (6) key, (7) value,
@@ -48,7 +48,7 @@ ordering similar to Julia Base"; the model-first rule never overrides it):
 - So only a function argument, an IO or an RNG may precede what a `!` call
   mutates; a strategy or method object may not: `map!(f, dst, src)`,
   `rand!(rng, A)`, `draw_sample!(rng, indices, problem)`,
-  `undistort!(dst, model, src)`, `score_residuals!(sws, q, scoring, residuals, n)`.
+  `undistort!(dst, model, src)`, `score_sq_residuals!(sws, q, scoring, problem, model, n)`.
   The in-place and allocating forms agree on the order of the rest.
 - **A type argument takes slot (4), positionally** — precision and element types,
   frame tags and problem types alike, never a keyword. In a `!` call it follows the mutated inputs:

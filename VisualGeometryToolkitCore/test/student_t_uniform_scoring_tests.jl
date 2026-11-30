@@ -37,7 +37,7 @@ end
     using Random: MersenneTwister
     import VisualGeometryToolkitCore as VgtkCore
     using VisualGeometryToolkitCore: StudentTUniformScoring, Predictive, JeffreysPrior, IGPrior, FlatLabelPrior,
-        ProfiledLabelPrior, BetaLabelPrior, alloc_scoring_workspace, score_residuals!, sweep!, sweep_order,
+        ProfiledLabelPrior, BetaLabelPrior, scoring_workspace, score!, inlier_count, sweep!, sweep_order,
         penalties, sort_key
 
     rng = MersenneTwister(11)
@@ -47,8 +47,8 @@ end
         r = [rand(rng) < 0.6 ? 0.3randn(rng) : 20 * (2rand(rng) - 1) for _ in 1:n]
         h = 5.0 + 10rand(rng)
         s = StudentTUniformScoring(m, h; codimension = dg, scale_prior = prior, label_prior = label)
-        sws = alloc_scoring_workspace(n, dg, s)
-        S, k = score_residuals!(sws, zeros(n), s, r, n)
+        sws = scoring_workspace(s, n, dg)
+        S = score!(sws, s, zeros(n), r, n); k = inlier_count(s, sws)
         @test S ≈ brute(r .^ 2, m, dg, h, prior, label) rtol = 1e-12
         # the support is the k smallest residuals, and its score is S
         I = falses(n); I[sweep_order(sws)[1:k]] .= true
@@ -61,7 +61,7 @@ end
         n = 10; m = 2
         q = [rand(rng) < 0.6 ? 0.1rand(rng) : 50rand(rng) for _ in 1:n]
         s = StudentTUniformScoring{Predictive}(m, 8.0; scale_prior = prior, label_prior = FlatLabelPrior())
-        sws = alloc_scoring_workspace(n, 1, s)
+        sws = scoring_workspace(s, n, 1)
         pen = penalties(sws); key = sort_key(sws)
         for i in 1:n
             pen[i] = 2rand(rng); key[i] = q[i]
@@ -79,7 +79,7 @@ end
     import KernelAbstractions
     import VisualGeometryToolkitCore as VgtkCore
     using VisualGeometryToolkitCore: StudentTUniformScoring, JeffreysPrior, IGPrior, FlatLabelPrior, BetaLabelPrior,
-        FixedHalfwidth, OutlierHalfwidth, alloc_scoring_workspace, default_scoring_workspace, score_residuals!, sweep!,
+        FixedHalfwidth, OutlierHalfwidth, default_scoring_workspace, sweep!,
         sweep_order, ig_sweep_kernel!, log_gamma_table, label_prior_table, partition_score, RadixPermBuffers,
         radix_sortperm!, radix_key, test_scoring_contract, scoring_workspace, score!, with_width, outlier_halfwidth,
         width_axis, scale_prior, label_prior, outlier_model, minimal_sample_size, codimension, SCORING_TAGS,
@@ -148,7 +148,7 @@ end
     using Test
     using Random: MersenneTwister
     using VisualGeometryToolkitCore: StudentTUniformScoring, JeffreysPrior, IGPrior, FlatLabelPrior, ProfiledLabelPrior,
-        BetaLabelPrior, alloc_scoring_workspace, default_scoring_workspace, scoring_workspace, score_residuals!, sweep!,
+        BetaLabelPrior, default_scoring_workspace, scoring_workspace, score!, sweep!,
         check_workspace, codimension, RadixPermBuffers, radix_sortperm!
     rng = MersenneTwister(21)
     n = 11; m = 2; h = 9.0
@@ -156,7 +156,6 @@ end
     s1 = StudentTUniformScoring(m, h; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
     s2 = StudentTUniformScoring(m, h; codimension = 2, scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
     @test codimension(s1) == 1
-    @test_throws ArgumentError alloc_scoring_workspace(n, 2, s1)
     @test_throws ArgumentError scoring_workspace(s1, n, 2)
     @test_throws ArgumentError check_workspace(s2, scoring_workspace(s1, n, 1))
     @test check_workspace(s2, scoring_workspace(s2, n, 2)) === nothing
@@ -171,12 +170,12 @@ end
             @test first(sweep!(sws, copy(q), n; model_dof = m, log_two_outlier_halfwidth = log(2h))) ≈ ref rtol = 1e-12
             # the partial-buffer path (a workspace for 13 points sweeping 11): the label prior of n = 11
             s = StudentTUniformScoring(m, h; codimension = dg, scale_prior = prior, label_prior = label)
-            big = alloc_scoring_workspace(13, dg, s)
+            big = scoring_workspace(s, 13, dg)
             r13 = vcat(r, [0.1, 15.0])
-            @test first(score_residuals!(big, zeros(13), s, r13, n)) ≈ ref rtol = 1e-12
+            @test score!(big, s, zeros(13), r13, n) ≈ ref rtol = 1e-12
             @test first(sweep!(big, vcat(q, Inf, Inf), n; model_dof = m, log_two_outlier_halfwidth = log(2h))) ≈ ref rtol = 1e-12
             # and back on the exact-size path of the same workspace: the label prior of n = 13 again
-            @test first(score_residuals!(big, zeros(13), s, r13, 13)) ≈ brute(r13 .^ 2, m, dg, h, prior, label) rtol = 1e-12
+            @test score!(big, s, zeros(13), r13, 13) ≈ brute(r13 .^ 2, m, dg, h, prior, label) rtol = 1e-12
         end
     end
     # the codimension is the workspace's: the bare sweep's keyword is retired

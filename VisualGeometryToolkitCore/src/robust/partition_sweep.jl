@@ -483,7 +483,7 @@ Read it through its accessors: [`sweep_order`](@ref) (the order of the last
 sweep; its first `k*` entries are the consensus set), [`penalties`](@ref) and
 [`sort_key`](@ref) (the predictive score's per-point penalty and ordering key,
 filled before a sweep), [`lg_table`](@ref), [`scale_prior`](@ref). Build it
-with `scoring_workspace(scoring, n, d_g)` (= [`alloc_scoring_workspace`](@ref))
+with `scoring_workspace(scoring, n, d_g)`
 or [`default_scoring_workspace`](@ref)`(n; dg, scale_prior, label_prior)`.
 """
 mutable struct ScoringWorkspace{K<:Unsigned}

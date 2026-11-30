@@ -1440,3 +1440,12 @@ These are done in Core 0.14, each with its own commit:
     from version 1 and laundered into `[find_boards.geometry.ransac]` (its refusal had come only by accident, from a
     geometry table without a `type`, until BlobBoards 8aec5ae let such a table inherit the default arm). A tightening:
     every stored configuration of record was checked against it before the joint gate.
+- 2026-11-28 (zero duplication, the scoring contract): `alloc_scoring_workspace` and `score_residuals!` were second
+  public spellings of the hooks `scoring_workspace` and `score!` (the hook forwarded to them with all its arguments):
+  retired to RETIRED_NAMES, their bodies the hooks' Student-t methods, bits `===`. `check_duplication(M)` gains the
+  structural rule (`:hook_spelling`): a package-owned public non-hook function that one of its hook methods forwards to
+  with every positional argument, or whose whole body is one call of a hook with every one of its own, is a second
+  spelling. It lives
+  in the duplication gate, not R22: R22 reads a caller's files, the rule reads the owner's definitions. Out of its
+  reach by construction: a builder with other arguments than the hook's (`default_scoring_workspace(n; dg, priors)`, no
+  scorer) and a form over other data (`score_sq_residuals!`, problem and model), which stay public.

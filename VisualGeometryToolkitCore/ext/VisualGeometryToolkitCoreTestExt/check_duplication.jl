@@ -659,5 +659,85 @@ function check_duplication(M::Module; kwargs...)
     root = _repo_root(dir)
     entries = _duplication_exceptions(root)
     names_found = _name_violations(M, _stack_upstream(M), root, entries["name"])
-    return sort!(vcat(names_found, check_duplication(dir; kwargs...)); by = v -> (v.check, v.file, v.line, v.text))
+    spellings = _hook_spelling_violations(M, dir, root)
+    return sort!(vcat(names_found, spellings, check_duplication(dir; kwargs...)); by = v -> (v.check, v.file, v.line, v.text))
+end
+
+# --- a second public spelling of a solver hook -------------------------------------------------------------------
+# One public name per thing: a solver hook (`SOLVER_HOOKS`) has no public twin in the package that implements it. A
+# twin is a function the package OWNS and declares public (exported or `public`), not itself a hook, that is one of
+#   (a) the callee of one of the package's methods of a hook, called with EVERY positional argument of that method
+#       (in any order): the hook forwards to it (`scoring_workspace(s, n, d) = alloc(n, d, s)`), or
+#   (b) a function whose method's whole body is one call of a hook with every one of its own positional arguments (a
+#       `return` of it included): it forwards to the hook, and is nothing else.
+# A method without positional arguments forwards nothing and is not read. CommonSolve's verbs (`solve`, `init`,
+# `solve!`) are no twin of `__solve`/`__init`: the package does not own them. Parsed from `src/` and `ext/`.
+function _hook_spelling_violations(M::Module, dir::AbstractString, root::AbstractString)
+    hooks = Set{Symbol}(nameof(h) for h in VisualGeometryToolkitCore.SOLVER_HOOKS)
+    mods = _module_tree(M)
+    function owned_public(n::Symbol)
+        startswith(String(n), "_") && return false
+        for S in mods
+            (isdefined(S, n) && Base.ispublic(S, n)) || continue
+            f = getfield(S, n)
+            f isa Function && !(f isa Type) && parentmodule(f) in mods && return true
+        end
+        return false
+    end
+    argname(a) = a isa Symbol ? a : a isa Expr && a.head === :(::) && length(a.args) == 2 && a.args[1] isa Symbol ? a.args[1] :
+                 a isa Expr && a.head === :kw ? argname(a.args[1]) : nothing
+    positional(call) = Symbol[n for n in (argname(a) for a in call.args[2:end] if !(a isa Expr && a.head === :parameters)) if n !== nothing]
+    function calls!(acc, x)
+        x isa Expr || return acc
+        if x.head === :call && (c = _type_symbol(x.args[1])) !== nothing
+            push!(acc, (c, Set(a for a in x.args[2:end] if a isa Symbol), x))
+        end
+        foreach(a -> calls!(acc, a), x.args)
+        return acc
+    end
+    out = DuplicationViolation[]
+    for sub in ("src", "ext")
+        base = joinpath(dir, sub)
+        isdir(base) || continue
+        for (r, _, fs) in walkdir(base), f in sort(fs)
+            endswith(f, ".jl") || continue
+            path = joinpath(r, f)
+            rel = relpath(path, root)
+            ex = try
+                Meta.parseall(read(path, String); filename = rel)
+            catch
+                continue
+            end
+            line = Ref(0)
+            _visit_lines(ex, line) do x
+                _is_definition(x) && _is_signature(x.args[1]) || return
+                sig = _unwrap_signature(x.args[1])
+                name = _type_symbol(sig.args[1])
+                name === nothing && return
+                args = positional(sig)
+                isempty(args) && return
+                whole = _whole_call(x.args[2])
+                for (c, given, call) in calls!(Tuple{Symbol, Set{Symbol}, Expr}[], x.args[2])
+                    c === name && continue
+                    issubset(args, given) || continue
+                    if name in hooks && !(c in hooks) && owned_public(c)
+                        push!(out, DuplicationViolation(:hook_spelling, rel, line[], String(c), "the hook $(name), which forwards to it"))
+                    elseif !(name in hooks) && c in hooks && call === whole && owned_public(name)
+                        push!(out, DuplicationViolation(:hook_spelling, rel, line[], String(name), "the hook $(c), to which it forwards"))
+                    end
+                end
+            end
+        end
+    end
+    return unique!(out)
+end
+# A body that is one call and nothing else (a block of one expression, a `return` of it): that call, else `nothing`.
+function _whole_call(body)
+    while body isa Expr && body.head === :block
+        stmts = filter(a -> !(a isa LineNumberNode), body.args)
+        length(stmts) == 1 || return nothing
+        body = only(stmts)
+    end
+    body isa Expr && body.head === :return && (body = body.args[1])
+    return body isa Expr && body.head === :call ? body : nothing
 end

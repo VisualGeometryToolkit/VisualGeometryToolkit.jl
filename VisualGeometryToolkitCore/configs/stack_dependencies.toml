@@ -22,7 +22,7 @@ RANSACScoringDoneRight = ["VisualGeometryToolkitCore", "VisualGeometryToolkitEst
 # PoseLib is a weak dependency here.
 LocalOptimizationDoneRight = ["VisualGeometryToolkitCore", "VisualGeometryToolkitEstimation", "PoseLib"]
 BlobBoards = ["VisualGeometryToolkitCore", "VisualGeometryToolkitIO", "VisualGeometryToolkitFeatures", "VisualGeometryToolkitEstimation", "RANSACScoringDoneRight", "LocalOptimizationDoneRight"]
-# CaliBlobs, the package icra2026 builds on (its own test/stack_dependencies.toml states the same row).
+# CaliBlobs, the package icra2026 builds on.
 CaliBlobs = ["VisualGeometryToolkitCore", "VisualGeometryToolkitIO", "VisualGeometryToolkitFeatures", "VisualGeometryToolkitEstimation", "LocalOptimizationDoneRight", "BlobBoards"]
 
 # The paper projects: a research project beside a package (its own directory, at the root of the package's repository).

@@ -739,6 +739,9 @@ const RETIRED_NAMES = String[
     "VisualGeometryToolkitEval" * ".Pools", "VgtkEval" * ".Pools",   # VisualGeometryToolkitEval.PoolFiles (Core.Pools is the record types)
     # the front-end gaps (2026-11-27): no public estimator outside `solve`
     "consensus" * "_s2",                         # solve(EstimationProblem(SquaredScale, residuals, (; order, inlier_count, model_dof, codimension)), ConsensusScale(scoring)).u
+    # second spellings of a solver hook (zero duplication, 2026-11-28): one public name per thing
+    "alloc" * "_scoring_workspace",              # the scoring contract's hook: scoring_workspace(scoring, n, d_g)
+    "score" * "_residuals!",                     # the scoring contract's hook: S = score!(ws, scoring, q, residuals, n; sample), then inlier_count(scoring, ws)
     # RadiometricCamera's public LM read-backs (RC CHANGELOG): the bundle's `block_result` assembles `u`, the parameters the
     # solved variables encode; RC's internals `_read_back!`, `_extract_variables`, `_extract_variables_grid` are not hits
     "read" * "_back!",                           # the bundle's block_result assembles u

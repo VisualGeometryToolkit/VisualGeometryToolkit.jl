@@ -143,7 +143,7 @@ end
     using Random: MersenneTwister
     import VisualGeometryToolkitCore as VgtkCore
     using VisualGeometryToolkitCore: RansacScoring, MsacScoring, StudentTUniformScoring, Predictive, JeffreysPrior,
-        FlatLabelPrior, AbstractConstraintProblem, scoring_workspace, alloc_scoring_workspace, score!, inlier_count,
+        FlatLabelPrior, AbstractConstraintProblem, scoring_workspace, score!, inlier_count,
         consensus_order, ConsensusScale, EstimationProblem, SquaredScale, solve, score_sq_residuals!, penalties, zero_sample!
     marginal = StudentTUniformScoring(2, 25.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
     rng = MersenneTwister(5)
@@ -189,7 +189,7 @@ end
     prob = _LocProblem(x, row)
     pred = StudentTUniformScoring{Predictive}(1, 25.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
     @testset "predictive: one decision for score and penalty" begin
-    sws = alloc_scoring_workspace(n, 1, pred)
+    sws = scoring_workspace(pred, n, 1)
     qs = zeros(n)
     S, k = score_sq_residuals!(sws, qs, pred, prob, 0.0, SMatrix{1, 1}(0.01), [5, 9, 20], n)
     @test isinf(qs[5]) && isfinite(penalties(sws)[5]) && penalties(sws)[5] != 0   # not held: left whole

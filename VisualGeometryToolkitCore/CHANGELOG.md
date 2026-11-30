@@ -31,6 +31,17 @@ implementation spec `docs/design/core-0.14-spec.md`. Every removed name below is
   `iteration_budget(stops)` (the least `StopAfterIteration`'s `n`; the same refusal when there is none).
 - **R13: `StopWhenIncrementLess`'s guard is `max(T(1e-300), floatmin(T))`**: 1e-300 in Float64 (bits unchanged), the
   smallest normal in Float32, where 1e-300 underflows to 0 (a zero model's 0/0 was NaN, a run that never converged).
+### One public name per hook: the scoring contract's second spellings retired
+- **`alloc_scoring_workspace` and `score_residuals!` are retired** (RETIRED_NAMES, no aliases): they were second
+  public spellings of the scoring contract's hooks. A Student-t workspace is `scoring_workspace(scoring, n, d_g)` (its
+  docstring and its codimension refusal are that method's; the problem form is `scoring_workspace(scoring,
+  data_size(problem), codimension(problem))`), and the model-certain score from residuals is `S = score!(ws, scoring, q,
+  residuals, n; sample)` (was `score_residuals!(ws, q, scoring, residuals, n; sample_idx)`), its inlier count
+  `inlier_count(scoring, ws)`. The same sweep, so the bits are unchanged.
+- `check_duplication(M)` finds a second public spelling of a solver hook (`:hook_spelling`): a function the package
+  owns and declares public, not a hook, that one of its hook methods forwards to with every positional argument, or
+  whose whole body is one call of a hook with every one of its own (a pure forward).
+
 ### Quality gates: every allow-list derived
 - **The dependency allow-list names its paper projects**: `configs/stack_dependencies.toml`'s `[paper_projects]`
   table holds accv2026, neurips2026, bmvc2026 and icra2026 (new), and the new public `paper_projects()` names them;

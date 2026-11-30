@@ -4,7 +4,7 @@
 # extreme_value_sweep.jl, 2026-11-11, not rewritten)
 #
 #   1. StudentTUniformScoring{P, DG, L, O} (P = Nothing | Predictive)
-#   2. its workspace and the buffer-based score_residuals!/score_sq_residuals!
+#   2. its workspace (`scoring_workspace`) and the problem-and-model score_sq_residuals!
 #   3. the sweeps it dispatches to: the supplied half-width, the predictive
 #      penalties, and the estimated-support sweep (an outlier model's hooks)
 #   4. its scoring contract (scoring_workspace, score!, inlier_count, …)
@@ -193,34 +193,6 @@ _check_provider(::Type{Predictive}, ::Type{P}) where {P} =
     "`VisualGeometryToolkitCore.solver_covariance(::$(nameof(P)), model, sample_indices)` and declare " *
     "`VisualGeometryToolkitCore.provides_solver_covariance(::Type{<:$(nameof(P))}) = true`, or score $(nameof(P)) model-certain"))
 
-# =============================================================================
-# alloc_scoring_workspace — build ScoringWorkspace from problem + scoring
-# =============================================================================
-
-"""
-    alloc_scoring_workspace(problem, scoring::StudentTUniformScoring) -> ScoringWorkspace
-    alloc_scoring_workspace(n::Int, dg::Int, scoring::StudentTUniformScoring) -> ScoringWorkspace
-
-The scratch of the Algorithm 1 sweep for `n` points (`data_size(problem)`) of
-codimension `dg` (`codimension(problem)`): the log Γ table at the scorer's scale
-prior, the label prior's table, the estimated-support buffers when the outlier
-model estimates the support. The scoring contract's
-`scoring_workspace(scoring, n, dg)` is the second form. `dg` must be the
-scorer's own [`codimension`](@ref), the one its sweep's `ν = d_g·(k − m)` reads
-(an `ArgumentError` otherwise: a scorer built from a bare model DOF has `d_g = 1`
-unless given `codimension`; one built from the problem has the problem's).
-"""
-alloc_scoring_workspace(problem::AbstractConstraintProblem, scoring::StudentTUniformScoring) =
-    alloc_scoring_workspace(data_size(problem), codimension(problem), scoring)
-
-function alloc_scoring_workspace(n::Int, dg::Int, scoring::StudentTUniformScoring)
-    dg == codimension(scoring) || throw(ArgumentError(
-        "the scoring's codimension is $(codimension(scoring)) but the workspace is asked for $dg: build the scoring " *
-        "from the problem (StudentTUniformScoring(problem, …)) or give it `codimension = $dg`"))
-    return _scoring_workspace(n, dg, scoring.scale_prior, scoring.label_prior,
-                              estimates_outlier_support(scoring.outlier_model) ? Vector{Float64}(undef, 3n + 2) : Float64[])
-end
-
 """
     score_sq_residuals!(sws, q, scoring, problem, model, [Σ̃_θ,] [sample_idx,] n) -> (S, k)
 
@@ -230,7 +202,7 @@ over them in the workspace `sws`, and the result is `(S, k)`, the sweep's score 
 its optimal inlier count. The generic function of the Student-t + uniform scoring's
 problem-and-model form; its methods (below) are the plain score, the predictive score
 of a model with covariance `Σ̃_θ`, and its minimal-sample form (`sample_idx`). The
-residual-buffer form is [`score_residuals!`](@ref).
+residual-buffer form is the scoring contract's [`score!`](@ref).
 """
 function score_sq_residuals! end
 
@@ -253,45 +225,6 @@ function score_sq_residuals!(sws::ScoringWorkspace, q::AbstractVector{T}, s::Stu
     @inbounds for i in n+1:length(q)
         q[i] = typemax(T)
     end
-    _zero_penalties!(sws, s)
-    return sweep!(sws, s, q, n)
-end
-
-"""
-    score_residuals!(sws, q, scoring, residuals, n; sample_idx = nothing) -> (S, k)
-
-Score from precomputed residuals (model-certain, isotropic noise): squares
-`residuals[1:n]` into `q`, pads `q[n+1:end]` with `typemax`, zeros the `sws`
-penalties, and sweeps for the optimal partition (overwriting the `sws` sweep
-buffers). The `sample_idx` points get `q = 0`. Returns `(S, k)`: sweep score
-and optimal inlier count. The residuals are in the caller's unit, the one
-`scoring`'s outlier half-width is in.
-
-```jldoctest
-julia> using VisualGeometryToolkitCore: StudentTUniformScoring, JeffreysPrior, FlatLabelPrior,
-           alloc_scoring_workspace, score_residuals!
-
-julia> r = [0.010, -0.020, 0.015, 0.005, -0.010, 0.012, -0.008, 0.40, -0.45, 0.30];
-
-julia> scoring = StudentTUniformScoring(2, 0.5; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior());
-
-julia> sws = alloc_scoring_workspace(length(r), 1, scoring);
-
-julia> S, k = score_residuals!(sws, zeros(length(r)), scoring, r, length(r));
-
-julia> k   # the seven small residuals are the inliers
-7
-```
-"""
-function score_residuals!(sws::ScoringWorkspace, q::AbstractVector{T}, s::StudentTUniformScoring,
-                          residuals::AbstractVector{<:Real},
-                          n::Int;
-                          sample_idx::Union{Nothing,AbstractVector{Int}}=nothing) where T
-    square_distances!(q, residuals, n)
-    @inbounds for i in n+1:length(q)
-        q[i] = typemax(T)
-    end
-    zero_sample!(q, sample_idx)     # bounds-checked: an invalid index throws
     _zero_penalties!(sws, s)
     return sweep!(sws, s, q, n)
 end
@@ -489,14 +422,59 @@ _zero_penalties!(sws::ScoringWorkspace, ::StudentTUniformScoring{Predictive}) = 
 # score, k* (cached on the workspace for `inlier_count`) and the sorted order
 # (`consensus_order`), whose first k* entries are the consensus set.
 
-scoring_workspace(s::StudentTUniformScoring, n::Int, d_g::Int) = alloc_scoring_workspace(n, d_g, s)
+"""
+    scoring_workspace(scoring::StudentTUniformScoring, n, d_g) -> ScoringWorkspace
 
-# Model-certain: the residuals are given; `q` receives rᵢ² (the sample's points
-# zeroed). Under predictive scoring a PLAIN model is scored this way too (a
-# seed scored model-certain to find its consensus set): the penalties are zeroed.
-function score!(sws::ScoringWorkspace, s::StudentTUniformScoring, q::AbstractVector,
-                residuals::AbstractVector, n::Int; sample = nothing, bound::Float64 = -Inf)
-    S, k = score_residuals!(sws, q, s, residuals, n; sample_idx = sample)
+The scratch of the Algorithm 1 sweep for `n` points of codimension `d_g` (a problem's `data_size` and
+`codimension`): the log Γ table at the scorer's scale prior, the label prior's table, the estimated-support buffers
+when the outlier model estimates the support. `d_g` must be the scorer's own [`codimension`](@ref), the one its
+sweep's `ν = d_g·(k − m)` reads (an `ArgumentError` otherwise: a scorer built from a bare model DOF has `d_g = 1`
+unless given `codimension`; one built from the problem has the problem's).
+"""
+function scoring_workspace(s::StudentTUniformScoring, n::Int, d_g::Int)
+    d_g == codimension(s) || throw(ArgumentError(
+        "the scoring's codimension is $(codimension(s)) but the workspace is asked for $d_g: build the scoring " *
+        "from the problem (StudentTUniformScoring(problem, …)) or give it `codimension = $d_g`"))
+    return _scoring_workspace(n, d_g, s.scale_prior, s.label_prior,
+                              estimates_outlier_support(s.outlier_model) ? Vector{Float64}(undef, 3n + 2) : Float64[])
+end
+
+"""
+    score!(sws::ScoringWorkspace, scoring::StudentTUniformScoring, q, residuals, n; sample = nothing) -> S
+
+The model-certain score from precomputed residuals (isotropic noise): squares `residuals[1:n]` into `q`, pads
+`q[n+1:end]` with `typemax`, zeros the `sample` points' `q` and the workspace's penalties, and sweeps for the optimal
+partition (overwriting the sweep buffers). Returns the sweep score `S`; the optimal inlier count is
+`inlier_count(scoring, sws)`. The residuals are in the caller's unit, the one `scoring`'s outlier half-width is in.
+Under predictive scoring a PLAIN model is scored this way too (a seed scored model-certain to find its consensus
+set).
+
+```jldoctest
+julia> using VisualGeometryToolkitCore: StudentTUniformScoring, JeffreysPrior, FlatLabelPrior, scoring_workspace,
+           score!, inlier_count
+
+julia> r = [0.010, -0.020, 0.015, 0.005, -0.010, 0.012, -0.008, 0.40, -0.45, 0.30];
+
+julia> scoring = StudentTUniformScoring(2, 0.5; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior());
+
+julia> sws = scoring_workspace(scoring, length(r), 1);
+
+julia> S = score!(sws, scoring, zeros(length(r)), r, length(r));
+
+julia> inlier_count(scoring, sws)   # the seven small residuals are the inliers
+7
+```
+"""
+function score!(sws::ScoringWorkspace, s::StudentTUniformScoring, q::AbstractVector{T},
+                residuals::AbstractVector{<:Real}, n::Int;
+                sample::Union{Nothing, AbstractVector{Int}} = nothing, bound::Float64 = -Inf) where {T}
+    square_distances!(q, residuals, n)
+    @inbounds for i in n+1:length(q)
+        q[i] = typemax(T)
+    end
+    zero_sample!(q, sample)     # bounds-checked: an invalid index throws
+    _zero_penalties!(sws, s)
+    S, k = sweep!(sws, s, q, n)
     sws.k = k
     return S
 end

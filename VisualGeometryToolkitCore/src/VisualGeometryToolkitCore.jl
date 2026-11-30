@@ -590,9 +590,9 @@ public scoring_workspace, score!, inlier_count, consensus_order, decision_bounda
 public StudentTUniformScoring, Predictive, AbstractLabelPrior, FlatLabelPrior, ProfiledLabelPrior, BetaLabelPrior,
     LABEL_PRIOR_TAGS, label_prior_table, AbstractOutlierModel, FixedHalfwidth, outlier_model, label_prior,
     estimates_outlier_support, outlier_context!, outlier_cost, scored_outlier_halfwidth, suffix_sums!,
-    ScoringWorkspace, alloc_scoring_workspace, default_scoring_workspace, sweep!, sweep_order, penalties, sort_key,
+    ScoringWorkspace, default_scoring_workspace, sweep!, sweep_order, penalties, sort_key,
     lg_table, log_gamma_table, partition_score, prefix_sweep, ig_sweep_kernel!, RadixPermBuffers, radix_key, radix_sortperm!,
-    score_residuals!, score_sq_residuals!
+    score_sq_residuals!
 # The local-optimization contract.
 public lo_workspace, locally_optimize!, lo_estimate, LoInfo, lo_width, loss_at,
     width_scale_interface, width_s2, check_composition, width_value,

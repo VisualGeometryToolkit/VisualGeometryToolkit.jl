@@ -14,7 +14,7 @@
     DuplicationViolation
 
 One finding of [`check_duplication`](@ref): the check that found it (`:name`,
-`:similar`, `:file`, `:pattern`, `:backend_branch`, `:twin_name` or `:stale_exception`), the file (relative to
+`:similar`, `:file`, `:pattern`, `:backend_branch`, `:twin_name`, `:hook_spelling` or `:stale_exception`), the file (relative to
 the repository root) and line, the text found (a name, a function, a code line
 or an exception entry), and `other` — the upstream owner, the matching function
 or file elsewhere (`<Repository>:<path>:<line>` outside this repository, a
@@ -36,6 +36,7 @@ const _DUPLICATION_RULE_TEXT = Dict{Symbol, String}(
     :stale_exception => "a DUPLICATION.toml entry that matches nothing: remove it",
     :backend_branch => "a branch on the backend that runs other code: run the same KernelAbstractions kernel on every backend",
     :twin_name => "two names that differ only by a CPU/GPU marker: keep one, the same kernel on every backend",
+    :hook_spelling => "a second public spelling of a solver hook: call the hook (or solve through the front end)",
 )
 
 Base.show(io::IO, v::DuplicationViolation) =
@@ -47,7 +48,7 @@ Base.show(io::IO, v::DuplicationViolation) =
                       shingle = 8, min_file_tokens = 25) -> Vector{DuplicationViolation}
 
 The stack's no-duplication rule, checked over a package (`M`, its directory
-`pkgdir(M)`) or a directory `dir`. Six checks:
+`pkgdir(M)`) or a directory `dir`. Seven checks:
 
 1. **Name ownership** (the `Module` form only). Every binding `M` (or a
    submodule of it) owns — defined there, not imported, a function or type
@@ -94,6 +95,14 @@ The stack's no-duplication rule, checked over a package (`M`, its directory
    differ only by a CPU/GPU marker: `_cpu`/`_gpu`, `_host`/`_device`,
    `cpu_`/`gpu_`, or `_cuda` beside the plain name (the transfer helpers'
    whole names excepted).
+7. **A second spelling of a solver hook** (`:hook_spelling`, the `Module` form
+   only). A function the package owns and declares public, not itself a
+   [`SOLVER_HOOKS`](@ref) name, that a method of a hook in the package's `src/`
+   or `ext/` calls with every one of its positional arguments (the hook
+   forwards to it), or whose own method's whole body is one call of a hook
+   with every one of its positional arguments (a pure forward to the hook):
+   one public name per thing.
+   CommonSolve's verbs are not the package's, so the front end is no twin.
 
 The repository is the git checkout holding `dir`. Inside a monorepo the other
 packages' files are compared too (the package's own files are the ones checked;

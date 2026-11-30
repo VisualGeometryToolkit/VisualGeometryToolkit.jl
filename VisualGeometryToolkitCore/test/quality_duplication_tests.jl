@@ -199,6 +199,30 @@
     # Core is the bottom of the stack: nothing is upstream of it
     @test isempty(ext._stack_upstream(VisualGeometryToolkitCore))
 
+    # a second public spelling of a solver hook: a public function the hook forwards to with all its arguments, and
+    # one that forwards to the hook; a hook calling a public helper with part of its arguments, a private one, and a
+    # public function calling a hook with other arguments, are none
+    src = """
+    import VisualGeometryToolkitCore as VgtkCore
+    struct SpellSc <: VgtkCore.AbstractScoring end
+    public twin_ws, fwd_score, helper, other_use
+    twin_ws(n, d, s) = (n, d, s)
+    helper(n) = n
+    _private_ws(n, d, s) = (n, d, s)
+    VgtkCore.scoring_workspace(s::SpellSc, n::Int, d::Int) = twin_ws(n, d, s)
+    VgtkCore.score!(ws, s::SpellSc, q, r, n::Int; kw...) = (helper(n); _private_ws(n, n, s); 0.0)
+    fwd_score(ws, sc, q, r, n) = VgtkCore.score!(ws, sc, q, r, n)
+    other_use(ws, sc, extra) = VgtkCore.score!(ws, sc, Float64[], Float64[], 0)
+    """
+    spelled = Module(:Spelled)
+    Core.eval(spelled, Meta.parseall(src))
+    sdir = mktempdir(); mkpath(joinpath(sdir, "src")); write(joinpath(sdir, "src", "a.jl"), src)
+    found = ext._hook_spelling_violations(spelled, sdir, sdir)
+    @test sort!([(v.check, v.text) for v in found]) == [(:hook_spelling, "fwd_score"), (:hook_spelling, "twin_ws")]
+    @test all(v -> v.file == "src/a.jl", found)
+    # Core itself has no second spelling of its hooks
+    @test isempty(ext._hook_spelling_violations(VisualGeometryToolkitCore, pkgdir(VisualGeometryToolkitCore), pkgdir(VisualGeometryToolkitCore)))
+
     # one-expression bodies: their shingles normalize identifiers, so every one-line forward of one shape is
     # token-identical; a pair that calls no function in common restates nothing. Two unrelated forwards (VRTK's
     # vignetting coefficients and a target's albedo: Jaccard 1.0 at 29 tokens) are no duplicate ...

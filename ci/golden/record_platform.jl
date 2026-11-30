@@ -45,7 +45,7 @@ n_cases = 0
 for g in GROUPS
     global n_cases
     t = time()
-    entries = replayed_entries(replay_cases(g))
+    entries = case_entries(replay_cases(g))
     path = write_records(g, entries; dir = DIR)
     n_cases += length(entries) ÷ 2
     println(rpad(g, 28), lpad(length(entries) ÷ 2, 6), " cases  ", round(time() - t; digits = 1), " s  → ", path)

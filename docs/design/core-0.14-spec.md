@@ -1501,6 +1501,13 @@ These are done in Core 0.14, each with its own commit:
   - VisualRadiometryToolkitCore 0.2.0: `VignettingLeastSquares` takes the camera as the problem's context,
     `EstimationProblem(typeof(field), (f, field), (; camera))`, read by `read_context` (N1).
   - PanoramaStitching: the example README names the bundle's termination record (`ReturnCode`, `StopRule`) (P2).
+- 2026-11-30 (golden harness, the thetis recording 13885 at 5051/5086): the 35 misses were serialisation, not numbers —
+  a recording and a replay printed one value two ways. One serialisation now: `bit_record` (and an exception's
+  `exception_record`) runs in the latest world, so a function or a `showerror` method a group defined after the process
+  started prints by its own name and message (an older world printed `var"#f"` and the default `show`); a lock in a result
+  is opaque (its words are a mutex's state); record.jl, record_platform.jl and the replayed comparison take a group's
+  entries from one `case_entries`. The framework tests round-trip a replayed set (a lock, an exception, a closure) `===`.
+  The thetis set is recorded again from the next desktop-confirmed commit.
 - 2026-11-30 (owner, LODR N2 and the class Symbol, option (a)): a problem class is named by its problem TYPE. Estimation's
   public `class` keyword (`optimization_strategy_from_toml(table; class)`, `lo_from_toml`) and the
   `lo_resolve_efficiency_constant(T, K, v; class)` hook take the type (`class = HomographyProblem`; a non-family table's

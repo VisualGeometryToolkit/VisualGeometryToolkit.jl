@@ -141,9 +141,14 @@ end
 """
     bit_record(x) -> Vector{Tuple{String, String, String}}
 
-Every leaf of `x` as `(path, type, value)`, in walk order. The root's path is `""`; a field's `parent.name`.
+Every leaf of `x` as `(path, type, value)`, in walk order. The root's path is `""`; a field's `parent.name`. THE one
+serialisation of a value, the record side's, the replay side's and a replayed set's alike: it runs in the latest world
+(`invokelatest`), so a type or a function a group's files defined after the caller started prints by its name
+(`typeof(f)`, not the `var"#f"` an older world shows) and a `showerror` method loaded since is the one used
+(`exception_record`). A lock is opaque (its type only): its words are a mutex's state and owner, no result's bits.
 """
-function bit_record(x)
+bit_record(x) = Base.invokelatest(_bit_record, x)
+function _bit_record(x)
     out = Tuple{String, String, String}[]
     _walk!(out, "", x, IdDict{Any, Nothing}(), 0)
     return out
@@ -166,6 +171,8 @@ function _walk!(out, path, x, seen, depth)
         push!(out, (path, "type", string(nameof(x))))     # its name, not its module path
     elseif x isa Module
         push!(out, (path, "type", string(x)))
+    elseif x isa Union{Base.AbstractLock, Base.GenericCondition, Task}
+        push!(out, (path, "lock", _tstr(T)))             # a mutex's (a condition's, a task's) state and owner: no result's bits
     elseif x isa AbstractArray
         push!(out, (path, string("array ", _tstr(typeof(x)), " [", join(size(x), "x"), "]"), _digest(x)))
     elseif x isa AbstractDict

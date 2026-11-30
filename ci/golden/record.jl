@@ -44,12 +44,8 @@ for g in GROUPS
     Base.include(mod, joinpath(@__DIR__, "fixtures", g * ".jl"))
     Base.include(mod, joinpath(@__DIR__, "record", g * ".jl"))
     Base.invokelatest(Base.invokelatest(getglobal, mod, Symbol("record_", g)), cases)
-    entries = Pair{String, Vector{Tuple{String, String, String}}}[]
     t = time()
-    for c in cases
-        push!(entries, c.id * "#fixture" => bit_record(c.fixture))
-        push!(entries, c.id => outcome_record(() -> Base.invokelatest(c.run, c.fixture)))
-    end
+    entries = case_entries(cases)
     path = write_records(g, entries)
     open(joinpath(RECORDS_DIR, g * ".source"), "w") do io
         println(io, "commit\t", SOURCE_COMMIT)

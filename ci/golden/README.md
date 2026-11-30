@@ -7,7 +7,7 @@ the listed deliberate changes (`intended_changes.toml`). The design is the spec'
 | File | What it does |
 |---|---|
 | `bits.jl` | the record format and walker, the comparator (`FieldMap`), the record sets and the CPU selection |
-| `cases.jl` | a case, a replay case, the group module, `replay_cases(g)` and the replayed-set entries and comparison |
+| `cases.jl` | a case, a replay case, the group module, `replay_cases(g)`, a group's record entries (`case_entries`) and the replayed comparison |
 | `fixtures/`, `record/`, `replay/` | per group: the fixtures both sides solve, the old solves (the record side) and the new ones |
 | `record.jl` | records the reference set, at the pre-migration commit (its header says how) |
 | `replay.jl` | the gate: every group of the running CPU's record set, `===` |
@@ -26,6 +26,11 @@ record is `===` only on the CPU model it was made on. The comparison stays exact
 - `platforms/<cpu slug>/` holds a **replayed** set: the outputs of `replay.jl`'s cases (each case's fixture and outcome) at a
   commit whose replay against the reference set was `===` on the reference CPU, run on one node of another CPU model. Its
   `PLATFORM.toml` states `kind = "replayed"`, the `cpu`, the `commit`, the `node`, the Julia version and the date.
+
+Every side serialises a value one way: `bit_record` (an exception, `outcome_record`'s `exception_record`) in the latest world
+— a function or a `showerror` method a group defined after the process started is the one printed — and a group's entries
+are `case_entries` for `record.jl`, `record_platform.jl` and the replayed comparison alike. A lock in a result is opaque
+(its type): its words are a mutex's state and owner.
 
 `replay.jl` reads the set of the running CPU and refuses a CPU without one, naming the CPU and every set. On a replayed set it
 compares each case's fixture and outcome `===` under no mapping: the field mappings and the intended changes were applied

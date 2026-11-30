@@ -63,11 +63,43 @@ end
 @testset "a replayed set: the replay's own outputs, `===` under no mapping" begin
     cases = ReplayCase[]
     replay!(cases, "toy/seed1", [1.0, 2.0], x -> (; s = sum(x), n = length(x)))
-    recorded = Dict(replayed_entries(cases))
+    recorded = Dict(case_entries(cases))
     @test isempty(compare_replayed(recorded, only(cases)))
     # one bit of the outcome, or of the fixture, is a difference
     moved = ReplayCase("toy/seed1", [1.0, 2.0], x -> (; s = nextfloat(sum(x)), n = length(x)), IDENTITY_MAP, IDENTITY_MAP, identity)
     @test !isempty(compare_replayed(recorded, moved))
     fx = ReplayCase("toy/seed1", [1.0, prevfloat(2.0)], x -> (; s = 3.0, n = 2), IDENTITY_MAP, IDENTITY_MAP, identity)
     @test any(d -> startswith(d, "FIXTURE"), compare_replayed(recorded, fx))
+end
+
+# One serialisation (bit_record, outcome_record, case_entries): a replayed set written and read back compares `===` to
+# itself. The cases a cluster recording showed apart (job 13885): a lock in a result (its words are a mutex's state), an
+# exception whose `showerror` method was defined after the caller started, and a function defined then (its type's name).
+# The whole round trip in ONE world, as a recording runs: the group's types and methods are defined while it runs, after
+# the caller's world began (a function's body keeps its caller's world; only `invokelatest` sees the new methods).
+function _roundtrip_records(dir)
+    mod = Module(:golden_roundtrip)
+    Core.eval(mod, quote
+        struct RoundTripError <: Exception end
+        Base.showerror(io::IO, ::RoundTripError) = print(io, "RoundTripError: the custom message")
+        fisheye_ray(x) = 2x
+    end)
+    err_type = getglobal(mod, :RoundTripError)
+    ray = getglobal(mod, :fisheye_ray)
+    cases = ReplayCase[]
+    replay!(cases, "rt/lock", [1.0], x -> (lk = ReentrantLock(); lock(lk); unlock(lk); (; v = x[1], lk)))
+    replay!(cases, "rt/exception", [2.0], x -> throw(Base.invokelatest(err_type)))
+    replay!(cases, "rt/closure", (ray, [3.0]), fx -> Base.invokelatest(fx[1], fx[2][1]))
+    write_records("rt", case_entries(cases); dir)
+    recorded = read_records("rt"; dir)
+    return cases, recorded, [compare_replayed(recorded, c) for c in cases]
+end
+
+@testset "a replayed set read back compares `===` to itself: a lock, an exception, a closure" begin
+    cases, recorded, diffs = _roundtrip_records(mktempdir())
+    @test all(isempty, diffs)
+    # the exception type's own showerror and the function's name, never an older world's fallbacks; a lock is opaque
+    @test ("exception.msg", "String", "RoundTripError: the custom message") in recorded["rt/exception"]
+    @test occursin("typeof(fisheye_ray)", recorded["rt/closure#fixture"][1][3])
+    @test any(((p, t, v),) -> p == "lk" && t == "lock", recorded["rt/lock"])
 end

@@ -38,12 +38,18 @@ function outcome_record(f)
         bit_record(f())
     catch err
         err isa InterruptException && rethrow()
-        [("exception", "type", _tstr(typeof(err))), ("exception.msg", "String", escape_string(_portable_message(err)))]
+        exception_record(err)
     end
 end
 
-# An exception's message as recorded: its first line, without file paths or line numbers (a MethodError's
-# "Closest candidates" list names the checkout's paths, which neither belong in a record nor survive the move).
+"""
+    exception_record(err) -> record
+
+A thrown exception's record: its type and its portable message (the first line of its `showerror`, paths blanked), in
+the latest world like [`bit_record`](@ref): the exception type's own `showerror`, whenever its package was loaded.
+"""
+exception_record(err) = Base.invokelatest(_exception_record, err)
+_exception_record(err) = [("exception", "type", _tstr(typeof(err))), ("exception.msg", "String", escape_string(_portable_message(err)))]
 function _portable_message(err)
     line = first(split(sprint(showerror, err; context = :module => _GoldenNoImports), '\n'))   # types fully qualified, whatever the process has loaded
     return replace(line, r"(@ \S+ )?(?<![\w.])/(?:[^\s/:]+/)+[^\s/:]+(:\d+)?" => "<path>")
@@ -119,12 +125,13 @@ function replay_cases(g::AbstractString)
 end
 
 """
-    replayed_entries(cases) -> Vector{Pair{String, record}}
+    case_entries(cases) -> Vector{Pair{String, record}}
 
-A replayed record set's entries of one group: per case its fixture (`<id>#fixture`, the fixture itself) and its
-outcome, in the case order — what record_platform.jl writes and what a replay on that set compares.
+The record entries of one group's cases: per case its fixture (`<id>#fixture`, the fixture itself) and its outcome, in
+the case order — what record.jl writes for the reference set and record_platform.jl for a replayed set, and what a
+replay on a replayed set compares (`compare_replayed`), through the one serialisation (`bit_record`, `outcome_record`).
 """
-function replayed_entries(cases)
+function case_entries(cases)
     entries = Pair{String, Vector{Tuple{String, String, String}}}[]
     for c in cases
         push!(entries, c.id * "#fixture" => bit_record(c.fixture))
@@ -141,7 +148,8 @@ its outcome, leaf for leaf, `===` under no mapping — the field mappings and th
 (`intended_changes.toml`) were already applied when the set was recorded, so none applies here. Empty when it agrees.
 """
 function compare_replayed(recorded, c::ReplayCase)
-    d = String["FIXTURE: " * x for x in compare_record(recorded[c.id * "#fixture"], bit_record(c.fixture))]
+    fixture, outcome = last.(case_entries((c,)))   # the entries the set was written from, made the same way
+    d = String["FIXTURE: " * x for x in compare_record(recorded[c.id * "#fixture"], fixture)]
     isempty(d) || return d
-    return compare_record(recorded[c.id], outcome_record(() -> Base.invokelatest(c.run, c.fixture)))
+    return compare_record(recorded[c.id], outcome)
 end

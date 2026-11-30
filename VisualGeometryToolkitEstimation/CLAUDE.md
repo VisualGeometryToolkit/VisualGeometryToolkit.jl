@@ -176,7 +176,7 @@ src/
 │   ├── interface.jl           # AbstractRansacProblem{K} API, refit_workspace, lo_workspace, RansacWorkspace constructors
 │   ├── scoring_glue.jl        # LO strategy types + width modes, PosteriorLikelihood, OPTIMIZATION_STRATEGY_TAGS
 │   ├── loop.jl                # the contract-only RANSAC loop (_ransac!, _try_model!, _finalize)
-│   ├── local_optimization.jl  # the hosted strategies' locally_optimize!, PosteriorIrlsMethod, consensus_posterior, rescore_and_optimize!
+│   ├── local_optimization.jl  # the hosted strategies' locally_optimize!, PosteriorIrlsMethod, consensus_posterior!, rescore_and_optimize!
 │   ├── hypotheses.jl          # _draw_hypotheses: the RANSAC trial, repeated, no scoring
 │   ├── extent_traits.jl       # ExtentTrait / BoundedProblem validity-region wrapper
 │   ├── problems/

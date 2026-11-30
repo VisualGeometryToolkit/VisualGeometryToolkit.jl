@@ -114,6 +114,6 @@ end
     @test median(abs.(rr[gt])) < 0.4
     @test count(inlier_mask(est) .& .!gt) == 0
     # the shipped default: the core's TLS IRLS, following the scorer
-    @test VgtkEstimation._dflt_lo(:radial_camera) == Irls{TLSShape}()
+    @test VgtkEstimation._dflt_lo(VgtkEstimation.RadialCameraProblem) == Irls{TLSShape}()
 end
 end

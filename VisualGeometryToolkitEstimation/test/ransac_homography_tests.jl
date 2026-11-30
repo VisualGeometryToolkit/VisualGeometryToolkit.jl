@@ -548,7 +548,7 @@ VgtkCore.external_refit!(ws, a::_LoggedArm, _problem, θ, w::VgtkCore.LossWidth,
         # the core arms (the class default, Irls{TLS}, and the static Welsch IRLS);
         # the Student-t + uniform IRLS and the Welsch HQ lift on the mapped
         # problem are LocalOptimizationDoneRight's test
-        lo_default = VgtkEstimation._dflt_lo(:homography)
+        lo_default = VgtkEstimation._dflt_lo(HomographyProblem)
         for lo in (Irls{WelschShape}(efficiency_constant = 1.5), lo_default)
             cfg = RansacConfig(max_trials = 3000, min_trials = 200)
             rm = solve(EstimationProblem(pm), Ransac(; scoring = MsacScoring(pm; threshold = 3.0), local_optimization_strategy = lo, config = cfg); rng = StableRNG(129))

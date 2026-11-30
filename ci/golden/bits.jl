@@ -12,9 +12,77 @@
 # algorithms: one Julia thread and one BLAS thread (record.jl and replay.jl both set them).
 
 using SHA: SHA256_CTX, update!, digest!
+using TOML: TOML
 
 const GOLDEN_DIR = @__DIR__
 const RECORDS_DIR = joinpath(GOLDEN_DIR, "records")
+
+# ---------------------------------------------------------------------------------------------------------------
+# Record sets, one per CPU model: a record is exact for the CPU it was made on
+# ---------------------------------------------------------------------------------------------------------------
+# The bits of a float kernel depend on the CPU: the same code fuses and vectorizes differently on another
+# instruction set, so a record made on one CPU model is `===` only on that model. The comparison stays exact; the
+# records are keyed by the CPU instead. `records/` is the REFERENCE set: recorded by record.jl at the pre-migration
+# commit, on the owner's desktop. `platforms/<slug>/` holds a REPLAYED set: the outputs of replay.jl's cases at a commit
+# whose replay on the reference CPU was `===` (record_platform.jl), on one pinned node. Each set's `PLATFORM.toml` states
+# its `kind` ("reference" or "replayed") and `cpu` (the model string `Sys.cpu_info()`'s first entry names); a
+# replayed set also its `commit` and `node`.
+const PLATFORMS_DIR = joinpath(GOLDEN_DIR, "platforms")
+const PLATFORM_FILE = "PLATFORM.toml"
+
+"""
+    golden_cpu() -> String
+
+The CPU model of this process, as `Sys.cpu_info()` names it: the key of a record set.
+"""
+golden_cpu() = String(strip(first(Sys.cpu_info()).model))
+
+# A record set: its directory, its kind (`:reference` or `:replayed`), its CPU, and for a replayed set the commit it
+# replayed and the node it ran on.
+function _record_set(dir::AbstractString)
+    f = joinpath(dir, PLATFORM_FILE)
+    isfile(f) || error("golden record set `$dir` has no $PLATFORM_FILE (its kind and CPU)")
+    t = TOML.parsefile(f)
+    kind = get(t, "kind", "")
+    kind in ("reference", "replayed") || error("$f: `kind` is \"reference\" or \"replayed\", got $(repr(kind))")
+    cpu = get(t, "cpu", "")
+    isempty(cpu) && error("$f: `cpu` is missing")
+    if kind == "replayed"
+        (haskey(t, "commit") && haskey(t, "node")) || error("$f: a replayed set states the `commit` it replayed and its `node`")
+    end
+    return (; dir = String(dir), kind = Symbol(kind), cpu = String(cpu), commit = get(t, "commit", nothing), node = get(t, "node", nothing))
+end
+
+"""
+    record_sets(golden = GOLDEN_DIR) -> Vector
+
+Every record set: the reference `records/` and each `platforms/<slug>/`, as `(; dir, kind, cpu, commit, node)`.
+"""
+function record_sets(golden::AbstractString = GOLDEN_DIR)
+    p = joinpath(golden, "platforms")
+    dirs = vcat([joinpath(golden, "records")], isdir(p) ? [joinpath(p, d) for d in sort!(readdir(p)) if isdir(joinpath(p, d))] : String[])
+    sets = map(_record_set, dirs)
+    count(s -> s.kind === :reference, sets) == 1 || error("golden: exactly one reference record set (records/), got $(count(s -> s.kind === :reference, sets))")
+    return sets
+end
+
+"""
+    golden_platform(cpu = golden_cpu(); golden = GOLDEN_DIR) -> record set
+
+The record set of the CPU `cpu`. A CPU with no set is refused: the comparison is exact, and a record of another CPU
+model is not `===` on this one. Two sets of one CPU are refused too.
+"""
+function golden_platform(cpu::AbstractString = golden_cpu(); golden::AbstractString = GOLDEN_DIR)
+    sets = record_sets(golden)
+    hits = filter(s -> s.cpu == cpu, sets)
+    length(hits) == 1 && return only(hits)
+    isempty(hits) && error("no golden record set for this CPU, \"$cpu\". The records are exact for the CPU they were made " *
+        "on, and the replay compares `===` only. The sets: " *
+        join(("\"$(s.cpu)\" ($(relpath(s.dir, golden)), $(s.kind)$(s.node === nothing ? "" : ", node $(s.node)"))" for s in sets), "; ") *
+        ". Run on a node of a listed CPU (ci/slurm/submit_golden.sh pins one), or record a set for this CPU from a commit " *
+        "whose reference replay is `===` (ci/golden/README.md).")
+    error("two golden record sets for the CPU \"$cpu\": " * join((relpath(s.dir, golden) for s in hits), ", "))
+end
 
 # ---------------------------------------------------------------------------------------------------------------
 # Leaves: a primitive scalar's bytes
@@ -127,29 +195,30 @@ end
 _tsv_field(s) = replace(s, '\t' => "\\t", '\n' => "\\n")
 
 """
-    write_records(group, entries)
+    write_records(group, entries; dir = RECORDS_DIR)
 
-Write `entries` (`id => record`, in order) to `records/<group>.tsv`, one line per leaf.
+Write `entries` (`id => record`, in order) to `<dir>/<group>.tsv` (the reference set's `records/` by default), one line
+per leaf.
 """
-function write_records(group::AbstractString, entries)
-    mkpath(RECORDS_DIR)
-    open(joinpath(RECORDS_DIR, group * ".tsv"), "w") do io
+function write_records(group::AbstractString, entries; dir::AbstractString = RECORDS_DIR)
+    mkpath(dir)
+    open(joinpath(dir, group * ".tsv"), "w") do io
         println(io, "# golden bit records, group ", group, ": id\tpath\ttype\tvalue")
         for (id, rec) in entries, (p, t, v) in rec
             println(io, _tsv_field(id), '\t', _tsv_field(p), '\t', _tsv_field(t), '\t', _tsv_field(v))
         end
     end
-    return joinpath(RECORDS_DIR, group * ".tsv")
+    return joinpath(dir, group * ".tsv")
 end
 
 """
-    read_records(group) -> Dict{String, Vector{Tuple{String, String, String}}}
+    read_records(group; dir = RECORDS_DIR) -> Dict{String, Vector{Tuple{String, String, String}}}
 
-The records of `group`, by id, each in its recorded order.
+The records of `group` in the set `dir`, by id, each in its recorded order.
 """
-function read_records(group::AbstractString)
+function read_records(group::AbstractString; dir::AbstractString = RECORDS_DIR)
     d = Dict{String, Vector{Tuple{String, String, String}}}()
-    for line in eachline(joinpath(RECORDS_DIR, group * ".tsv"))
+    for line in eachline(joinpath(dir, group * ".tsv"))
         startswith(line, "#") && continue
         id, p, t, v = split(line, '\t'; limit = 4)
         push!(get!(d, String(id), Tuple{String, String, String}[]), (String(p), String(t), String(v)))

@@ -1,0 +1,4 @@
+# The reference golden record set: recorded by record.jl at the pre-migration commit (each group's `<group>.source`),
+# on the owner's desktop. The comparison is exact, so a record is `===` only on the CPU it was made on (bits.jl).
+kind = "reference"
+cpu = "13th Gen Intel(R) Core(TM) i9-13900K"

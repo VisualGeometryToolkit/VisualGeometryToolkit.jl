@@ -10,6 +10,7 @@ another.
 | `suites.sbatch` | one array task: package `SLURM_ARRAY_TASK_ID` of the launch — instantiate `<Pkg>/test`, then `Pkg.test()` of `<Pkg>` |
 | `common.sh` | the body both share: package names, the worker count, the instantiate lock, the log header and footer |
 | `summarize.sh <job id \| log dir>` | one table of a launch: per package the counts, wall time, exit code and GPU, then every failure and error |
+| `submit_golden.sh <set>` / `--record <node> <commit>` | the golden replay pinned (`--nodelist`) to the node of a replayed record set, or the recording of a new set on a named node from a confirmed commit (ci/golden/README.md); `golden.sbatch` is its one task |
 
 ## Running
 

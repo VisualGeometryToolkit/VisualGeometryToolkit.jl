@@ -1449,3 +1449,12 @@ These are done in Core 0.14, each with its own commit:
   in the duplication gate, not R22: R22 reads a caller's files, the rule reads the owner's definitions. Out of its
   reach by construction: a builder with other arguments than the hook's (`default_scoring_workspace(n; dg, priors)`, no
   scorer) and a form over other data (`score_sq_residuals!`, problem and model), which stay public.
+- 2026-11-30 (owner, golden records on the cluster): the golden records are keyed by CPU model. A record is `===` only on the
+  CPU it was made on (the cluster's apollo replay matched 2640 of 5086 cases, identically with and without the change under
+  test), so the comparison stays exact and a second, exact baseline is recorded per cluster CPU: `ci/golden/records/` stays the
+  reference (the desktop's, `kind = "reference"`); `ci/golden/platforms/<cpu slug>/` holds a replayed set — `replay.jl`'s own
+  outputs at a commit the desktop replay confirmed `===`, on one pinned node, its `PLATFORM.toml` stating the CPU, the commit
+  and the node (`record_platform.jl`). `replay.jl` selects the running CPU's set (`golden_platform`) and refuses a CPU without
+  one; a replayed set compares under no mapping and no intended changes. Cluster replays are pinned to the set's node
+  (`ci/slurm/submit_golden.sh`, `--nodelist`). No tolerance mode. `ci/golden/README.md` documents it; the framework tests pin
+  the selection and the refusal.

@@ -101,3 +101,47 @@ end
 # The SHA-256 of a whole record (`path\ttype\tvalue` lines in walk order): a whole-case intended change's value
 # (replay.jl `whole_case_change`, digest.jl).
 _record_digest(rec) = bytes2hex(SHA.sha256(join(("$p\t$t\t$v" for (p, t, v) in rec), "\n")))
+
+"""
+    replay_cases(g) -> Vector{ReplayCase}
+
+The replay cases of the group `g`: its fixture file and its replay file, included into the group's own module
+([`golden_module`](@ref)), and its `replay_<g>` run. What replay.jl compares, digest.jl hashes and record_platform.jl
+records.
+"""
+function replay_cases(g::AbstractString)
+    cases = ReplayCase[]
+    mod = golden_module(g)
+    Base.include(mod, joinpath(@__DIR__, "fixtures", g * ".jl"))
+    Base.include(mod, joinpath(@__DIR__, "replay", g * ".jl"))
+    Base.invokelatest(Base.invokelatest(getglobal, mod, Symbol("replay_", g)), cases)
+    return cases
+end
+
+"""
+    replayed_entries(cases) -> Vector{Pair{String, record}}
+
+A replayed record set's entries of one group: per case its fixture (`<id>#fixture`, the fixture itself) and its
+outcome, in the case order — what record_platform.jl writes and what a replay on that set compares.
+"""
+function replayed_entries(cases)
+    entries = Pair{String, Vector{Tuple{String, String, String}}}[]
+    for c in cases
+        push!(entries, c.id * "#fixture" => bit_record(c.fixture))
+        push!(entries, c.id => outcome_record(() -> Base.invokelatest(c.run, c.fixture)))
+    end
+    return entries
+end
+
+"""
+    compare_replayed(recorded, c) -> Vector{String}
+
+A case against a REPLAYED record set (the outputs of the same replay at a confirmed commit, on this CPU): its fixture and
+its outcome, leaf for leaf, `===` under no mapping — the field mappings and the intended changes of the reference set
+(`intended_changes.toml`) were already applied when the set was recorded, so none applies here. Empty when it agrees.
+"""
+function compare_replayed(recorded, c::ReplayCase)
+    d = String["FIXTURE: " * x for x in compare_record(recorded[c.id * "#fixture"], bit_record(c.fixture))]
+    isempty(d) || return d
+    return compare_record(recorded[c.id], outcome_record(() -> Base.invokelatest(c.run, c.fixture)))
+end

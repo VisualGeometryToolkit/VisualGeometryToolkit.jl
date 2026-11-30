@@ -1,4 +1,4 @@
-# logdir.sh — sourced by submit_suites.sh and submit_docs.sh: new_logdir <base> <name> creates and prints (absolute) a
+# logdir.sh — sourced by submit_suites.sh, submit_docs.sh and submit_golden.sh: new_logdir <base> <name> creates and prints (absolute) a
 # fresh log directory <base>/<YYYYmmdd-HHMMSS>-<name>-<nonce>. The nonce (mktemp's) keeps two launches of the same commit
 # in the same second apart; before it they shared one directory and overwrote each other's <Package>.log.
 new_logdir() {

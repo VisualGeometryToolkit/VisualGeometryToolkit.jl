@@ -11,6 +11,11 @@
 # and the leaf must match both. An entry that matches no leaf is itself a failure (a stale exception).
 #
 # Exit status 0 only when every group replays 100 % (listed changes included).
+#
+# The records are exact for the CPU they were made on: the replay reads the record set of the running CPU (bits.jl
+# `golden_platform`) and refuses a CPU without one. The reference set `records/` is the desktop's; a replayed set
+# `platforms/<slug>/` holds this same replay's outputs at a confirmed commit on one pinned node (record_platform.jl),
+# compared `===` with no mapping and no intended changes (README.md).
 
 using LinearAlgebra
 LinearAlgebra.BLAS.set_num_threads(1)
@@ -46,23 +51,26 @@ function whole_case_change(old, new_record, c, used)
     return ["`*`: whole-case intended change does not match — recorded digest $(_record_digest(old)), new digest $(_record_digest(new_record)); listed old $(c["old"]), new $(c["new"])"]
 end
 
-const GROUPS = isempty(ARGS) ? sort!([splitext(f)[1] for f in readdir(RECORDS_DIR) if endswith(f, ".tsv")]) : ARGS
+# The record set of this CPU: the reference set on the reference CPU, a replayed set on its pinned node; any other CPU is
+# refused (bits.jl `golden_platform`: the records are exact for the CPU they were made on).
+const PLATFORM = golden_platform()
+const REFERENCE = PLATFORM.kind === :reference
+println("golden record set ", relpath(PLATFORM.dir, GOLDEN_DIR), " (", PLATFORM.kind, "; CPU ", PLATFORM.cpu,
+        REFERENCE ? "" : "; replayed at $(PLATFORM.commit) on $(PLATFORM.node)", ")")
+
+const GROUPS = isempty(ARGS) ? sort!([splitext(f)[1] for f in readdir(PLATFORM.dir) if endswith(f, ".tsv")]) : ARGS
 
 failed = false
 total = 0
 for g in GROUPS
     global failed, total
-    recorded = read_records(g)
-    cases = ReplayCase[]
-    mod = golden_module(g)   # the group's own module (record.jl states why)
-    Base.include(mod, joinpath(@__DIR__, "fixtures", g * ".jl"))
-    Base.include(mod, joinpath(@__DIR__, "replay", g * ".jl"))
-    Base.invokelatest(Base.invokelatest(getglobal, mod, Symbol("replay_", g)), cases)
+    recorded = read_records(g; dir = PLATFORM.dir)
+    cases = replay_cases(g)   # in the group's own module (record.jl states why)
     ids = Set(c.id for c in cases)
     want = Set(k for k in keys(recorded) if !endswith(k, "#fixture"))
     bad = String[]
     for (gg, id) in keys(INTENDED)
-        gg == g && !(replace(id, r"#fixture$" => "") in ids) && push!(bad, "$id: an intended change is listed for a case not replayed")
+        REFERENCE && gg == g && !(replace(id, r"#fixture$" => "") in ids) && push!(bad, "$id: an intended change is listed for a case not replayed")
     end
     for id in sort!(collect(setdiff(want, ids)))
         push!(bad, "$id: recorded, not replayed")
@@ -73,6 +81,11 @@ for g in GROUPS
     n_ok = 0
     for c in cases
         c.id in want || continue
+        if !REFERENCE   # a replayed set: the same replay's outputs, `===` under no mapping
+            d = compare_replayed(recorded, c)
+            isempty(d) ? (n_ok += 1) : append!(bad, ["$(c.id): $x" for x in d])
+            continue
+        end
         # a fixture that holds an upstream result (a find feeding a refine) moves with it: its leaves may be listed as
         # intended changes of the case `<id>#fixture`, exact on both sides like any other
         fx_intended = get(INTENDED, (g, c.id * "#fixture"), Dict{String, Any}())

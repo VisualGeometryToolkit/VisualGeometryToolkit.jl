@@ -107,7 +107,7 @@ version: a `ConfigMigration` appended there, never a silent rename.
   `outlier_halfwidth` is no field of `Ransac` (`ArgumentError`): it belongs to a
   marginal scorer supplied as `scoring`.
 - **Use another file:** `RansacConfig(path)` loads a file's `[ransac]` table and
-  `optimization_strategy_from_toml(table; class, tags = OPTIMIZATION_STRATEGY_TAGS)` a strategy table; absent keys
+  `optimization_strategy_from_toml(class, table; tags = OPTIMIZATION_STRATEGY_TAGS)` a strategy table; absent keys
   inherit the shipped file, present keys override, UNKNOWN keys/tags are an
   `ArgumentError`, never ignored.
 - **Select a strategy in TOML:** `local_optimization_strategy = { type = "irls", loss =

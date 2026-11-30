@@ -710,6 +710,7 @@ const RETIRED_NAMES = String[
     # no estimator outside `solve`, the workspace the mutated positional argument
     "retcode" * "_from_symbol",              # C9: the producer records `(ReturnCode.T, StopRule)` directly (`lo_estimate(model, code, rule)`)
     "retcode" * "_symbol",                   # read the record's fields, `r.retcode` and `r.stop_rule`
+    "consensus" * "_posterior",              # VisualGeometryToolkitEstimation (audit3 M1): it re-seeds its state in place, `consensus_posterior!(pws, problem, cs, buf, scoring, a)`
     "median_seeded" * "_posterior",          # C10: `solve(EstimationProblem(NoiseScale, norms, (; codimension)), MedianNormScale())`, then `PosteriorWeightState(n; s_hat_sq = σ², …)` and `update_weights!`
     "mixture" * "_ecm!",                     # C11: its four updates in order: `square_distances!`, `update_weights!`, `update_scale!`, `update_inlier_prior!`
     "track_manifold" * "_solution",          # C13: `solve(RefineProblem(NoisePathProblem(ch, clean, noisy), u0), PathFollowing(); stops = ToleranceStops(…))`

@@ -149,7 +149,7 @@ The data a block-coordinate local optimization starts from, as the problem of it
 family `problem`, the consensus set `cs` of the score that just ran on `buf` (whose residuals, mask and scorer
 workspace hold that score), the scorer `scoring`, and `refine`, the local optimizer's refit workspace (`LoBuffers`'
 `refine`) the model block refits on. Read by field. A method's `init_state!` seeds from it (the posterior-weight
-iteration's [`consensus_posterior`](@ref); LocalOptimizationDoneRight's score-matched ascent and mixture lifts).
+iteration's [`consensus_posterior!`](@ref); LocalOptimizationDoneRight's score-matched ascent and mixture lifts).
 Freshness contract: `cs` must come from the most recent score on `buf`.
 """
 struct ScoredProblem{P, B <: ScoreBuffers, S, R}
@@ -161,7 +161,7 @@ struct ScoredProblem{P, B <: ScoreBuffers, S, R}
 end
 
 """
-    consensus_posterior(pws::PosteriorWeightState, problem, cs::ConsensusSet, buf::ScoreBuffers, scoring, a::Float64)
+    consensus_posterior!(pws::PosteriorWeightState, problem, cs::ConsensusSet, buf::ScoreBuffers, scoring, a::Float64)
         -> pws
 
 The Student-t + uniform posterior of the consensus set `cs`, re-seeded in place on `pws` (a run's state's posterior;
@@ -176,7 +176,7 @@ one extra DOF on top of the minimal sample size (ν = (k − m)·dg). A datum wh
 squared residual is not finite weighs 0 (robust weight and inlier posterior: Core's
 E-step, `seed_posterior!`).
 """
-function consensus_posterior(pws::PosteriorWeightState, problem, cs::ConsensusSet, buf::ScoreBuffers, scoring, a::Float64)
+function consensus_posterior!(pws::PosteriorWeightState, problem, cs::ConsensusSet, buf::ScoreBuffers, scoring, a::Float64)
     check_fresh(cs, buf)
     n = data_size(problem)
     square_distances!(sq_distances(pws), buf.residuals, n)
@@ -336,7 +336,7 @@ function _seed!(state::PosteriorIrlsState, _m::PosteriorIrlsMethod, seed::_Conse
     n = data_size(problem)
     _size_buffers!(state, n, length(buf.residuals))
     state.consensus = _lo_consensus(seed.reweigh, cs, buf, scoring)
-    rws = consensus_posterior(state.rws, problem, cs, buf, scoring, seed.outlier_halfwidth)
+    rws = consensus_posterior!(state.rws, problem, cs, buf, scoring, seed.outlier_halfwidth)
     cost = weighted_rss(robust_weight(rws), sq_distances(rws), n)
     copyto!(state.residuals, buf.residuals)
     copyto!(state.best_residuals, buf.residuals)

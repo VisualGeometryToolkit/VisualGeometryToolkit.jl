@@ -1329,7 +1329,7 @@ These are done in Core 0.14, each with its own commit:
     `ScoredProblem(problem, cs, buf, scoring, refine)` is a block-coordinate local optimization's run data (the family
     problem, the consensus set of the score on `buf`, the scorer, the local optimizer's refit workspace), read by
     field. `PosteriorIrlsMethod(model_update, stop, seed)`: the LO's seed is the consensus set's posterior (the
-    in-place `consensus_posterior(pws, …)`) and, for a frozen-width policy, that policy's weights in place of the
+    in-place `consensus_posterior!(pws, …)`) and, for a frozen-width policy, that policy's weights in place of the
     seed's. Chosen: because `init_state!` does not see the likelihood (four arguments, the ruling's), a seed that runs
     a policy's blocks names that policy in its own field (the same value `BlockCoordinateDescent` gets; `posterior_irls!`
     builds both from one value). Rejected: a fifth `likelihood` argument to `init_state!` (another signature than the
@@ -1458,3 +1458,42 @@ These are done in Core 0.14, each with its own commit:
   one; a replayed set compares under no mapping and no intended changes. Cluster replays are pinned to the set's node
   (`ci/slurm/submit_golden.sh`, `--nodelist`). No tolerance mode. `ci/golden/README.md` documents it; the framework tests pin
   the selection and the refusal.
+- 2026-11-28 (coordinator, ruling R1; recorded 2026-11-30, audit3 RC NEW-2): a problem's STRUCTURE moves into its data.
+  RadiometricCamera's `CalibrationData` holds the calibration's settings (`calibration_settings`: the blocks held, the grid,
+  the focus, the masks, …), so `RadiometricRefinement` holds only its algorithm's configuration and the problem's `p`
+  carries no run I/O (`NullParameters`). A run's checkpoints and its optimizer log are a `callback` (Core's LM contract,
+  `callback(state::LmIterationState) -> Bool`) that the driver builds from the started problem (`calibration_checkpoints`);
+  the live monitor is the refinement's printed output. A resume is `init` on a problem built from the loaded state
+  (`load_calibration_state!`). Output paths belong to the driver (bin/refine.jl), never the algorithm or the problem. The
+  start has one path, the calibration's `init` (audit3 RC NEW-1): its builder is internal, and a driver reads the started
+  problem from the cache (`init(EstimationProblem(CalibrationEstimate, data), alg).cache.prob`).
+- 2026-11-30 (coordinator, audit3 items 9 and 12): dated release and plan records (a repository's top-level
+  `.release/*.md`, `docs/superpowers/` plans and specs) are historical records, like a CHANGELOG. They keep the names of
+  their day, retired names included, and are not edited when a name retires. `naming_scope` already leaves both out.
+- 2026-11-30 (coordinator, audit3 R22 judgment): RadiometricCamera's Jacobian parity check (`jacobian_parity.jl`, in
+  experiments/test/pipeline at audit3 and now RadiometricCamera/bin/, because it builds the per-tile problem with RC's
+  internal builder) imports NLLSsolver directly and evaluates its residual protocol (`getvars`, `computeresjac`,
+  `computeresidual`, `nvars`) on RC's own residual blocks. That is reading the residual hooks, not using the solver: it
+  runs no solve and calls none of NLLSsolver's solver API (`optimize!`, `NLLSProblem`, `OptimizeCache`, `NLLSOptions`),
+  so it is no R22 violation and no LM-gate finding.
+- 2026-11-30 (audit3 Core A1): the LM gate (`check_duplication`'s `:lm_primitive`) finds NLLSsolver's solver API however
+  the PACKAGE binds the module: by its name, through an alias (`import NLLSsolver as NL`, `const NL = NLLSsolver`), or bare
+  (`using NLLSsolver: optimize!`, every API name under a whole-module `using NLLSsolver`). The bindings are learned once
+  over the package's Julia files by the private-name gate's own readers (`_learn_aliases!`, `_import_lists`, in
+  src/quality/stack_contracts.jl): one owner of the alias resolution. The regression test catches an aliased
+  `NL.optimize!` and an imported bare `optimize!` bound in one file and called in another.
+- 2026-11-30 (audit3 Estimation M1): `consensus_posterior` re-seeds its state in place, so it is `consensus_posterior!(pws,
+  problem, cs, buf, scoring, a)` (signatures.md); the old name is in RETIRED_NAMES. LocalOptimizationDoneRight's call
+  follows. Bits `===`.
+- 2026-11-30 (audit3, the downstream fixes; each repository's CHANGELOG states its own):
+  - RadiometricCamera: `build_problem`/`build_problem_grid` are internal (NEW-3); `load_session(…; lens = :grid)` returns the
+    grid start's `FitResult` as `lens_start`, and the examples and the benchmark read `GridStart` results as FitResults (N7);
+    the GCV selection's record keeps its solve's `retcode` and `stop_rule` (NEW-4); `rc/run_parameters/v5.0` drops the
+    stale `stopped` key, a v4.0 record reading through a version step that maps it to `stop_rule` where none is stored (NEW-5).
+  - CaliBlobs: `LinearCalibrationMetadata`'s dof is the field `dof` (was `ν`), read by `dof(r)` and `noise_scale(r)`; the
+    session record's stored key `nu` is unchanged, so no schema step (C1).
+  - LocalOptimizationDoneRight: `MuLadder`'s direction is a type, `Descending()` | `Ascending()` (`LadderDirection`); no
+    configuration stores it, so no converter step (N1).
+  - VisualRadiometryToolkitCore 0.2.0: `VignettingLeastSquares` takes the camera as the problem's context,
+    `EstimationProblem(typeof(field), (f, field), (; camera))`, read by `read_context` (N1).
+  - PanoramaStitching: the example README names the bundle's termination record (`ReturnCode`, `StopRule`) (P2).

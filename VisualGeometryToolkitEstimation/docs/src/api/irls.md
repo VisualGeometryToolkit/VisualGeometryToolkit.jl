@@ -88,7 +88,7 @@ A VisualGeometryToolkitCore
 [`PosteriorWeightState`](@extref `VisualGeometryToolkitCore.PosteriorWeightState-Tuple{AbstractVector{Float64}, Int64, Int64, Int64}`)
 is seeded from a consensus set:
 
-- **In the RANSAC loop**: [`consensus_posterior`](@ref) squares the seed
+- **In the RANSAC loop**: [`consensus_posterior!`](@ref) squares the seed
   model's residuals (already in the score buffers) into the run's state's posterior and seeds `(ν₀, ŝ²₀)` from
   the scorer's `consensus_order` and `inlier_count` — no re-score, no sort. The run's data is a
   [`ScoredProblem`](@ref) (the family problem, the consensus set, the score's buffers, the scorer and the refit
@@ -114,7 +114,7 @@ Every weight policy here is configuration: what it moves is its run's state's (`
 
 ```@docs
 PosteriorLikelihood
-consensus_posterior
+consensus_posterior!
 posterior_irls!
 ScoredProblem
 lo_cache!

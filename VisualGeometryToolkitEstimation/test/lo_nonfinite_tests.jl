@@ -71,7 +71,7 @@ end
 end
 
 @testset "the LO's posterior seeding zeroes a non-finite residual (Core's E-step)" begin
-    # `consensus_posterior` seeds every posterior-weight LO from the score that just ran:
+    # `consensus_posterior!` seeds every posterior-weight LO from the score that just ran:
     # a NaN point's robust weight and inlier posterior are 0, so the seed cost Σwᵢrᵢ² is finite.
     pts = [Point2{Float64}(Float64(i), 0.01 * randn(StableRNG(74))) for i in 0:56]
     push!(pts, Point2{Float64}(NaN, NaN))
@@ -80,7 +80,7 @@ end
     ws = RansacWorkspace(prob, sc, Irls{HuberShape}(efficiency_constant = 1.345))
     VgtkCore.score_model!(ws.buf, sc, prob, SEED)
     cs = VgtkCore.consensus_set(sc, ws.buf.scoring_ws, ws.buf.residuals; model_dof = 3, d_g = 1, epoch = ws.buf.epoch)
-    rws = VgtkEstimation.consensus_posterior(PosteriorWeightState(58; ν = 1.0, s_hat_sq = 1.0, log_two_outlier_halfwidth = 1.0,
+    rws = VgtkEstimation.consensus_posterior!(PosteriorWeightState(58; ν = 1.0, s_hat_sq = 1.0, log_two_outlier_halfwidth = 1.0,
                                                                   prior = JeffreysPrior()), prob, cs, ws.buf, sc, 1.0)
     @test isnan(ws.buf.residuals[58])
     @test robust_weight(rws)[58] === 0.0 && inlier_weight(rws)[58] === 0.0

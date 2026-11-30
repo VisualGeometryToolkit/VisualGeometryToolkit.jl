@@ -138,13 +138,9 @@ function private_name_violations(dir::AbstractString, name::AbstractString; excl
         skipped(path) && continue
         src = _blank_spans(read(path, String); strings = true)
         lines = split(src, '\n')
-        # `using/import Pkg[.Sub]: a, _b, …` — the list may span lines
-        for m in eachmatch(r"\b(?:using|import)[ \t]+(\w+)((?:\.\w+)*)[ \t]*:[ \t]*((?:[^\n]*,[ \t]*\n)*[^\n]*)", src)
-            pkg, sub, list = something(m[1]), something(m[2], ""), something(m[3])
+        for (pkg, sub, items, line) in _import_lists(src)
             haskey(alias, pkg) || continue
-            line = count(==('\n'), src[1:prevind(src, m.offset)]) + 1
-            for nm in split(list, ',')
-                n = strip(first(split(strip(nm), r"\s+as\s+")))
+            for (n, _) in items
                 startswith(n, '_') && !startswith(n, "__") && push!(out, "$(relpath(path, dir)):$line: $(alias[pkg])$sub.$n")
             end
         end
@@ -189,6 +185,21 @@ function _learn_aliases!(alias::Dict{String, String}, src::AbstractString, pkgs)
         c !== nothing && d !== nothing && c in pkgs && (alias[d] = c)
     end
     return alias
+end
+# Every `using/import Pkg[.Sub]: a, b as c, …` (the list may span lines) in a source with its comments and strings
+# blanked, as `(pkg, sub, items, line)`: `items` the `(name, bound name)` pairs, `line` the statement's first line.
+function _import_lists(src::AbstractString)
+    out = Tuple{String, String, Vector{Tuple{String, String}}, Int}[]
+    for m in eachmatch(r"\b(?:using|import)[ \t]+(\w+)((?:\.\w+)*)[ \t]*:[ \t]*((?:[^\n]*,[ \t]*\n)*[^\n]*)", src)
+        items = Tuple{String, String}[]
+        for nm in split(something(m[3]), ',')
+            parts = split(strip(nm), r"\s+as\s+")
+            n = String(strip(first(parts)))
+            isempty(n) || push!(items, (n, String(strip(last(parts)))))
+        end
+        push!(out, (something(m[1]), something(m[2], ""), items, count(==('\n'), src[1:prevind(src, m.offset)]) + 1))
+    end
+    return out
 end
 
 # The generic functions of VisualGeometryToolkitCore another package may add methods

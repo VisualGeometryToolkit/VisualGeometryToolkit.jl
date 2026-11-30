@@ -364,7 +364,7 @@ public RansacMetadata, inlier_ratio, PooledScaleMetadata, PosteriorLikelihood, L
 # Outside RANSAC the posterior weighting is `solve(EstimationProblem(PosteriorWeightState, d, (; model_dof)),
 # ResidualMixture())`, or `solve(RefineProblem(f, θ), LocalOptimization(strategy; scoring))`.
 public PosteriorIrlsMethod, PosteriorIrlsState, posterior, shape_parameter, WeightedRefine, KeepModel,
-    posterior_irls!, consensus_posterior, required_outlier_halfwidth, rescore_and_optimize!, ScoredProblem, lo_cache!,
+    posterior_irls!, consensus_posterior!, required_outlier_halfwidth, rescore_and_optimize!, ScoredProblem, lo_cache!,
     StopWhenNoImprovement, iterations_without_improvement,
     MixtureEmConfig, mixture_em_from_toml, MODEL_UPDATE_TAGS, NUISANCE_TAGS, ResidualMixtureMetadata,
     NoImprovementStop, ParameterChangeStop, StopWhenParameterChangeLess, change_parameters, STOP_TAGS

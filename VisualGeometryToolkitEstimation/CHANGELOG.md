@@ -7,6 +7,11 @@ A breaking release on VisualGeometryToolkitCore 0.14 (`[compat]` VisualGeometryT
 docs/design/core-0.14-spec.md in the monorepo). Numerics are unchanged: the golden records of 0.12.2 replay bit for bit
 (`ci/golden/`), the deliberate exceptions listed in `ci/golden/intended_changes.toml`.
 
+### `consensus_posterior!` (audit3 M1)
+
+`consensus_posterior(pws, problem, cs, buf, scoring, a)` re-seeds `pws` in place, so it is `consensus_posterior!` (the
+signatures rule: a function that modifies an argument ends in `!`). The old name is in Core's RETIRED_NAMES. Bits `===`.
+
 ### The posterior-weight iteration's state is its cache's (VisualGeometryToolkitCore 0.14, ruling R9)
 - **Breaking:** `PosteriorLikelihood(; scale_update, prior_update = FixedPrior(1/2), nu_update)` and
   `LossPlainWeights(loss[, restricted = false])` are configuration: the posterior they move is the run's

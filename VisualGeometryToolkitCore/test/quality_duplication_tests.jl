@@ -124,6 +124,17 @@
         @test isempty(uses(call; name = "VisualGeometryToolkitCore", file = "src/robust/lm_core.jl"))   # the home
         @test isempty(uses(call; name = "VisualGeometryToolkitCore", file = "test/other_tests.jl"))     # Core's own tests
     end
+    # NLLSsolver's API however the PACKAGE binds it (audit3 A1): an alias, or a bare imported name, bound in one file and
+    # called in another, is caught as the literal module name is; NLLSsolver's residual protocol is not its solver API
+    lm(files...) = [v.text[2:(findfirst(']', v.text) - 1)] for v in check_duplication(repo(files...); stack = String[])]
+    nlm = "NLLS" * "solver"; opt = "optimize" * "!"
+    @test lm("src/M.jl" => "import $nlm as NL\ninclude(\"a.jl\")\n", "src/a.jl" => "r = NL.$(opt)(p, o)\n") == ["lm_primitive"]
+    @test lm("src/M.jl" => "const NL = $nlm\n", "test/a.jl" => "c = NL.Optimize" * "Cache(p)\n") == ["lm_primitive"]
+    @test lm("src/M.jl" => "using $nlm: $opt, getvars\n", "src/a.jl" => "r = $(opt)(p, o)\n") == ["lm_primitive"]
+    @test lm("src/M.jl" => "using $nlm: $opt as go\n", "src/a.jl" => "r = go(p, o)\n") == ["lm_primitive"]
+    @test lm("src/M.jl" => "using $nlm\n", "src/a.jl" => "p = NLLS" * "Problem(T, R)\n") == ["lm_primitive"]
+    @test isempty(lm("src/M.jl" => "import $nlm as NL\n", "test/a.jl" => "J = NL.computeresjac(s, r, v...)\nx = NL.getvars(r, v)\n"))
+    @test isempty(lm("src/a.jl" => "r = $(opt)(p, o)\n"))     # a package's own optimize!, not NLLSsolver's
     # Core's internal kernels are primitives too (R22: the C1 allowance is gone), outside their home
     lk = "_lmsolve" * "_chart!("; lp = "_Lm" * "Problem("; cr = "_chart" * "_refit("; tr = "_triggs" * "_refit("
     for call in ("sol = VgtkCore.$(lk)p, LmStops())\n", "p = VgtkCore.$(lp)vars, blocks)\n", "r = $(cr)ws, f, ch, rows, w)\n",

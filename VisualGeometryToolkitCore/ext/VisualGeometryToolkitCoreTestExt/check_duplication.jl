@@ -29,8 +29,39 @@ const _MIN_INFORMATIVE = 10
 
 # --- the retired patterns ----------------------------------------------------
 
-# Each `(use, pattern, owner, home)`: `home` is `(package, files)`, the files of
-# that package (relative paths, or a Regex over them) where the pattern is the owner's own.
+# NLLSsolver's solver API (its optimize, problem and cache constructors; its options constructor is matched by name).
+const _NLLS_SOLVER_API = ("optimize" * "!", "NLLS" * "Problem", "Optimize" * "Cache")
+
+# THE LM GATE's pattern for one package, from its Julia files `paths`: NLLSsolver's solver API reached through any of
+# the package's names for the module (`NLLSsolver`, and each `import NLLSsolver as NL` / `const NL = NLLSsolver`) or
+# bound bare (`using NLLSsolver: optimize!`, or every one under a whole-module `using NLLSsolver`), plus Core's adapter
+# internals and kernels. The bindings are the PACKAGE's, learned once over all its files with the private-name gate's
+# own readers (`_learn_aliases!`, `_import_lists`): one owner of the alias resolution.
+function _lm_primitive_regex(paths)
+    alias = Dict("NLLSsolver" => "NLLSsolver")
+    bare = Set{String}()
+    for path in paths
+        src = VisualGeometryToolkitCore._blank_spans(read(path, String); strings = true)
+        VisualGeometryToolkitCore._learn_aliases!(alias, src, ("NLLSsolver",))
+        occursin(r"\busing[ \t]+(?:[\w.]+[ \t]*,[ \t]*)*(?:\w+\.)*NLLSsolver[ \t]*(?:,|;|$)"m, src) && union!(bare, _NLLS_SOLVER_API)
+        for (pkg, _, items, _) in VisualGeometryToolkitCore._import_lists(src)
+            pkg == "NLLSsolver" || continue
+            for (n, b) in items
+                n in _NLLS_SOLVER_API && push!(bare, b)
+            end
+        end
+    end
+    api = join(_NLLS_SOLVER_API, "|")
+    parts = ["\\bNLLS" * "Options\\s*\\(", "\\b(?:" * join(sort!(collect(keys(alias))), "|") * ")\\.(?:" * api * ")\\s*\\("]
+    isempty(bare) || push!(parts, "(?<![\\p{L}\\p{N}_!.])(?:" * join(sort!(collect(bare)), "|") * ")\\s*\\(")
+    push!(parts, "(?<![\\p{L}\\p{N}_!])(_?nlls_" * "options|nlls_" * "termination|nlls_" * "stop_code|_lm_" * "run!|_static_lm_" * "increment)\\s*\\(",
+        "(?<![\\p{L}\\p{N}!])(_lmsolve" * "_chart!|_Lm" * "Problem|_chart" * "_refit|_triggs" * "_refit)\\s*\\(")
+    return Regex(join(parts, "|"))
+end
+
+# Each `(use, pattern, owner, home)`: `pattern` a Regex, or a function of the package's Julia files returning one;
+# `home` is `(package, files)`, the files of that package (relative paths, or a Regex over them) where the pattern is
+# the owner's own.
 const _RETIRED_PATTERNS = (
     # THE LM GATE: a direct call of an LM primitive outside the one adapter. The primitives are NLLSsolver's solver API
     # (its optimize, problem, cache and options constructors), Core's internals of the adapter (the retired knob map
@@ -40,9 +71,8 @@ const _RETIRED_PATTERNS = (
     # `LevenbergMarquardt` or `StaticLevenbergMarquardt`. Every own file is scanned — src/, ext/, test/, benchmark/,
     # scripts — the home alone excepted: the adapter itself (Core's lm_core.jl and refine.jl) and Core's own tests (a
     # package testing its own internals; every other package's tests solve through the front end).
-    (:lm_primitive, Regex("\\bNLLS" * "Options\\s*\\(|\\bNLLSsolver\\.(optimize!|NLLS" * "Problem|Optimize" * "Cache)\\s*\\(|" *
-            "(?<![\\p{L}\\p{N}_!])(_?nlls_" * "options|nlls_" * "termination|nlls_" * "stop_code|_lm_" * "run!|_static_lm_" * "increment)\\s*\\(|" *
-            "(?<![\\p{L}\\p{N}!])(_lmsolve" * "_chart!|_Lm" * "Problem|_chart" * "_refit|_triggs" * "_refit)\\s*\\("),
+    # NLLSsolver's API is found however the package binds it (`_lm_primitive_regex`), so the entry is built per package.
+    (:lm_primitive, _lm_primitive_regex,
         "VisualGeometryToolkitCore's one LM front end: `solve`/`init` on a `RefineProblem` with `LevenbergMarquardt` (under `LmStops`), or with `StaticLevenbergMarquardt` (under `StaticLmStops`) on a device",
         ("VisualGeometryToolkitCore", ("src/robust/lm_core.jl", "src/robust/refine.jl", r"^test/"))),
     (:rotation_angle, Regex("\\ba" * "cos\\s*\\(\\s*clamp\\s*\\(\\s*\\(\\s*(LinearAlgebra\\.)?(tr|sum)\\s*\\("),
@@ -621,11 +651,13 @@ function _static_violations(dir, root, stack, entries; similarity, shingle, min_
     # retired patterns
     pattern_used = falses(length(entries["pattern"]))
     package = _package_name(dir)
+    julia_files = [p for (_, p) in code if endswith(p, ".jl")]
+    patterns = [(use, re isa Regex ? re : re(julia_files), owner, home) for (use, re, owner, home) in _RETIRED_PATTERNS]
     for (label, path) in code
         rel = label[(length(own_prefix) + 1):end]
         src = read(path, String)
         lines = endswith(path, ".jl") ? _julia_code_lines(src) : _hash_code_lines(src)
-        for (use, re, owner, (home_package, home)) in _RETIRED_PATTERNS
+        for (use, re, owner, (home_package, home)) in patterns
             package == home_package && _in_home(rel, home) && continue
             for (n, line) in enumerate(lines)
                 occursin(re, line) || continue

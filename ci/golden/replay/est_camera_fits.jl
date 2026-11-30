@@ -449,13 +449,13 @@ function _replay_ecf_division!(cases)
     allz = Dict(i => Correspondences(first.(b), last.(b); weights = zeros(length(b))) for (i, b) in vwc)
     rp!(cases, "divcam/golden_contaminated_offcentre/refused_all_zero", (rcc, allz), ((rc, v),) -> divfit(rc, v; focal_seed = 1800.0))
     # the shared scorer and EM tables
-    sc = scoring_from_toml(TOML.parsefile(default_config_path())["division_camera_fit"]["weighting"]; problem = DivisionCameraProblem)
+    sc = scoring_from_toml(DivisionCameraProblem, TOML.parsefile(default_config_path())["division_camera_fit"]["weighting"])
     em = ecf_em()
     rp!(cases, "divcam/golden_contaminated/explicit_tables", d, ((rc, v),) -> divfit(rc, v; image_size = sz, weighting = sc, mixture_em = em))
     rp!(cases, "divcam/golden_contaminated/em_cap3", d,
           ((rc, v),) -> divfit(rc, v; image_size = sz, mixture_em = MixtureEmConfig(em.model_update, em.nuisance, em.stop, 3)))
     rp!(cases, "divcam/golden_contaminated/halfwidth60", d, ((rc, v),) -> divfit(rc, v; image_size = sz,
-          weighting = scoring_from_toml(Dict("type" => "student_t_uniform", "outlier_halfwidth" => 60.0); problem = DivisionCameraProblem)))
+          weighting = scoring_from_toml(DivisionCameraProblem, Dict("type" => "student_t_uniform", "outlier_halfwidth" => 60.0))))
     for (lbl, kw) in (("outlier_halfwidth", (; outlier_halfwidth = 20.0)), ("max_iter", (; max_iter = 5)), ("scoring", (; scoring = sc)))
         rp!(cases, "divcam/golden_contaminated/refused_old_key_$lbl", d, ((rc, v),) -> divfit(rc, v; image_size = sz, kw...))
     end

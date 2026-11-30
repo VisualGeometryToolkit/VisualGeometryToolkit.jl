@@ -25,10 +25,10 @@
     @test VgtkEstimation._DIVISION_SEED_NU == tbl["seed_nu"] == 1.0e4   # the E-step's start ν, a TOML value
     @test !haskey(tbl, "outlier_halfwidth") && !haskey(tbl, "max_iter") && !haskey(tbl, "scoring")
     # the new form round-trips: scorer and EM read, written back, read back
-    sc = scoring_from_toml(tbl["weighting"]; problem = DivisionCameraProblem)
+    sc = scoring_from_toml(DivisionCameraProblem, tbl["weighting"])
     @test sc == StudentTUniformScoring(DivisionCameraProblem, 20.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
     @test codimension(sc) == 2 && outlier_halfwidth(sc) == 20.0
-    @test scoring_from_toml(config_dict(sc); problem = DivisionCameraProblem) == sc
+    @test scoring_from_toml(DivisionCameraProblem, config_dict(sc)) == sc
     @test all(config_dict(sc)[k] == v for (k, v) in tbl["weighting"])
     em = mixture_em_from_toml(tbl["mixture_em"]; section = "division_camera_fit.mixture_em")
     @test em.model_update isa WeightedRefine && em.max_iter == 30 && em.stop == ParameterChangeStop(1.0e-9)
@@ -73,7 +73,7 @@
     @test a.u == b.u && noise_scale(a) === noise_scale(b) && a.stats.nsteps == b.stats.nsteps
     # the scorer's half-width and the EM's cap act
     @test solve(EstimationProblem(CameraModel, (rc, vw), (; image_size = sz)), DivisionCameraFit(; mixture_em = MixtureEmConfig(em.model_update, em.nuisance, em.stop, 3))).stats.nsteps <= 3
-    c = solve(EstimationProblem(CameraModel, (rc, vw), (; image_size = sz)), DivisionCameraFit(; weighting = scoring_from_toml(Dict("type" => "student_t_uniform", "outlier_halfwidth" => 60.0); problem = DivisionCameraProblem)))
+    c = solve(EstimationProblem(CameraModel, (rc, vw), (; image_size = sz)), DivisionCameraFit(; weighting = scoring_from_toml(DivisionCameraProblem, Dict("type" => "student_t_uniform", "outlier_halfwidth" => 60.0))))
     @test noise_scale(c) != noise_scale(a)
     # the contract's record of the EM: the E-step posteriors as the weights (PosteriorWeights, the MAP cut),
     # its ŝ estimated; n the support, rms posterior-weighted

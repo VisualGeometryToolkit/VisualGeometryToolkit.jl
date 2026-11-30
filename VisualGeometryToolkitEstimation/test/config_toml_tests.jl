@@ -55,8 +55,7 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
 
     @testset "a cross-validated efficiency constant is LocalOptimizationDoneRight's to resolve" begin
         lo_from(loss, efficiency_constant) = optimization_strategy_from_toml(
-            Dict("type" => "irls", "loss" => loss, "efficiency_constant" => efficiency_constant); class = HomographyProblem
-        )
+            HomographyProblem, Dict("type" => "irls", "loss" => loss, "efficiency_constant" => efficiency_constant))
         for class in map(first, VgtkEstimation._CLASS_TABLE)
             @test _dflt_lo(class) isa AbstractOptimizationStrategy
         end
@@ -79,11 +78,9 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
         # The retired spellings fail loudly: an old `k` or `kernel` key is an
         # unknown key, never silently read.
         @test_throws ArgumentError optimization_strategy_from_toml(
-            Dict("type" => "irls", "kernel" => "welsch", "efficiency_constant" => 1.0); class = HomographyProblem
-        )
+            HomographyProblem, Dict("type" => "irls", "kernel" => "welsch", "efficiency_constant" => 1.0))
         @test_throws ArgumentError optimization_strategy_from_toml(
-            Dict("type" => "irls", "loss" => "welsch", "k" => 1.0); class = HomographyProblem
-        )
+            HomographyProblem, Dict("type" => "irls", "loss" => "welsch", "k" => 1.0))
     end
 
     @testset "the file is complete over every config field" begin
@@ -158,12 +155,12 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
 
             # A strategy table from the file: present keys override, absent inherit.
             run = TOML.parsefile(p)
-            h = optimization_strategy_from_toml(run["homography_problem"]["ransac"]["local_optimization_strategy"]; class = HomographyProblem)
+            h = optimization_strategy_from_toml(HomographyProblem, run["homography_problem"]["ransac"]["local_optimization_strategy"])
             @test h isa Irls{HuberShape}
             @test sm(h) == 2.0
             @test h.max_iter == VgtkCore.lo_defaults(Irls)["irls"]["max_iter"]   # inherited
 
-            e = optimization_strategy_from_toml(run["essential_problem"]["ransac"]["local_optimization_strategy"]; class = EssentialProblem)
+            e = optimization_strategy_from_toml(EssentialProblem, run["essential_problem"]["ransac"]["local_optimization_strategy"])
             @test e isa Irls{WelschShape}
             @test e.max_iter == 7
             @test VgtkCore.lo_width(e) === nothing                 # no width: follows the scorer
@@ -185,7 +182,7 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
             @test_throws ArgumentError RansacConfig(success_prob = 0.0)
             @test_throws ArgumentError RansacConfig(success_prob = 1.5)
             @test RansacConfig(success_prob = 1.0).success_prob == 1.0
-            lo_bad(tbl) = optimization_strategy_from_toml(tbl; class = HomographyProblem)
+            lo_bad(tbl) = optimization_strategy_from_toml(HomographyProblem, tbl)
             @test_throws ArgumentError lo_bad(Dict("type" => "irls", "loss" => "welch", "efficiency_constant" => 1.0))               # unknown loss
             @test_throws ArgumentError lo_bad(Dict("type" => "irlss", "loss" => "welsch", "efficiency_constant" => 1.0))             # unknown type
             @test_throws ArgumentError lo_bad(Dict("type" => "irls", "efficiency_constant" => 1.0))                                  # no loss
@@ -216,18 +213,18 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
                 takes_efficiency_constant && (tbl["efficiency_constant"] = 1.0)
                 hasfield(T, :inner) &&
                     (tbl["inner"] = Dict{String, Any}("type" => "irls", "loss" => "welsch", "efficiency_constant" => 1.0))
-                lo = optimization_strategy_from_toml(tbl; class = HomographyProblem)
+                lo = optimization_strategy_from_toml(HomographyProblem, tbl)
                 d = config_dict(lo)
                 for f in fieldnames(T)
                     f in VgtkCore.toml_skip_fields(T) && continue   # scale interface: not a config key
                     @test haskey(d, toml_key(Any, f))
                 end
-                @test optimization_strategy_from_toml(d; class = HomographyProblem) == lo
+                @test optimization_strategy_from_toml(HomographyProblem, d) == lo
             end
             # the null strategy and a width given as an absolute loss width round-trip too
-            @test optimization_strategy_from_toml(config_dict(nothing); class = HomographyProblem) == nothing
+            @test optimization_strategy_from_toml(HomographyProblem, config_dict(nothing)) == nothing
             lw = Irls{WelschShape}(loss_width = 2.5)
-            @test optimization_strategy_from_toml(config_dict(lw); class = HomographyProblem) == lw
+            @test optimization_strategy_from_toml(HomographyProblem, config_dict(lw)) == lw
         end
     end
 
@@ -249,7 +246,7 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
         sc = MsacScoring(prob; threshold = 5.0)
         @test_throws ArgumentError solve(EstimationProblem(HomographyProblem(pairs)), Ransac(; threshold = 5.0, scoring = sc))
         @test_throws ArgumentError solve(EstimationProblem(HomographyProblem(pairs)), Ransac(; threshold = 5.0))
-        r_tbl = solve(EstimationProblem(HomographyProblem(pairs)), Ransac(; scoring = VgtkEstimation.scoring_from_toml(_dflt("homography_problem.ransac", "scoring"); problem = HomographyProblem{Float64})); rng = StableRNG(282))
+        r_tbl = solve(EstimationProblem(HomographyProblem(pairs)), Ransac(; scoring = VgtkEstimation.scoring_from_toml(HomographyProblem{Float64}, _dflt("homography_problem.ransac", "scoring"))); rng = StableRNG(282))
         @test r_tbl.u == r_default.u && inlier_mask(r_tbl) == inlier_mask(r_default)
         lo = nothing
         θ₀ = r_default.u
@@ -269,14 +266,14 @@ end
     using VisualGeometryToolkitEstimation: scoring_from_toml, config_dict, HomographyProblem, EssentialProblem
     for (t, T) in (("msac", MsacScoring), ("ransac", RansacScoring)), P in (HomographyProblem, EssentialProblem)
         d = Dict("type" => t, "threshold" => 2.5)
-        sc = scoring_from_toml(d; problem = P)
+        sc = scoring_from_toml(P, d)
         @test sc == T(P; threshold = 2.5) && config_dict(sc) == d
-        @test scoring_from_toml(config_dict(sc); problem = P) == sc
+        @test scoring_from_toml(P, config_dict(sc)) == sc
     end
-    @test_throws r"needs `threshold`" scoring_from_toml(Dict("type" => "msac"); problem = HomographyProblem)
-    @test_throws ArgumentError scoring_from_toml(Dict("type" => "msac", "threshold" => 1.0, "width" => 2.0); problem = HomographyProblem)
-    @test_throws ArgumentError scoring_from_toml(Dict("type" => "lmeds", "threshold" => 1.0); problem = HomographyProblem)
-    @test_throws r"needs a `type`" scoring_from_toml(Dict("threshold" => 1.0); problem = HomographyProblem)
+    @test_throws r"needs `threshold`" scoring_from_toml(HomographyProblem, Dict("type" => "msac"))
+    @test_throws ArgumentError scoring_from_toml(HomographyProblem, Dict("type" => "msac", "threshold" => 1.0, "width" => 2.0))
+    @test_throws ArgumentError scoring_from_toml(HomographyProblem, Dict("type" => "lmeds", "threshold" => 1.0))
+    @test_throws r"needs a `type`" scoring_from_toml(HomographyProblem, Dict("threshold" => 1.0))
 end
 
 # Every threshold scorer's table is the one reader's and writer's (AbstractThresholdScoring): a downstream family built
@@ -294,10 +291,10 @@ end
     @threshold_scoring_constructors HalfMsacScoring
     tags = merge(SCORING_TAGS, TagRegistry(:scoring, "Scoring", "half_msac" => HalfMsacScoring))
     d = Dict("type" => "half_msac", "threshold" => 2.5)
-    sc = scoring_from_toml(d; problem = HomographyProblem, tags)
+    sc = scoring_from_toml(HomographyProblem, d; tags)
     @test sc === HalfMsacScoring(HomographyProblem; threshold = 2.5)
-    @test config_dict(sc; tags) == d && scoring_from_toml(config_dict(sc; tags); problem = HomographyProblem, tags) === sc
-    @test_throws r"`outlier_halfwidth` is" scoring_from_toml(Dict("type" => "half_msac", "outlier_halfwidth" => 2.0); problem = HomographyProblem, tags)
+    @test config_dict(sc; tags) == d && scoring_from_toml(HomographyProblem, config_dict(sc; tags); tags) === sc
+    @test_throws r"`outlier_halfwidth` is" scoring_from_toml(HomographyProblem, Dict("type" => "half_msac", "outlier_halfwidth" => 2.0); tags)
     @test config_dict(MsacScoring(HomographyProblem; threshold = 2.0)) == Dict("type" => "msac", "threshold" => 2.0)   # Core's, unchanged
 end
 
@@ -316,7 +313,7 @@ end
     @test dflt == Dict("scale_prior" => "jeffreys", "label_prior" => "flat")
     @test_throws UndefKeywordError StudentTUniformScoring(P, 20.0)
     # inherited: the stack default
-    sc = scoring_from_toml(Dict("type" => "student_t_uniform", "outlier_halfwidth" => 20.0); problem = P)
+    sc = scoring_from_toml(P, Dict("type" => "student_t_uniform", "outlier_halfwidth" => 20.0))
     @test sc == StudentTUniformScoring(P, 20.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
     @test config_dict(sc) == Dict("type" => "student_t_uniform", "outlier_halfwidth" => 20.0,
                                   "scale_prior" => "jeffreys", "label_prior" => "flat")
@@ -326,21 +323,21 @@ end
                         (Dict("scale_prior" => "jeffreys", "label_prior" => "beta", "alpha" => 0.5, "beta" => 2.0),
                          JeffreysPrior(), BetaLabelPrior(0.5, 2.0)))
         d = merge(Dict{String, Any}("type" => "student_t_uniform", "outlier_halfwidth" => 3.5), t)
-        sc = scoring_from_toml(d; problem = HomographyProblem)
+        sc = scoring_from_toml(HomographyProblem, d)
         @test scale_prior(sc) == sp && label_prior(sc) == lp && sc isa StudentTUniformScoring{Nothing, 2}
-        @test scoring_from_toml(config_dict(sc); problem = HomographyProblem) == sc
+        @test scoring_from_toml(HomographyProblem, config_dict(sc)) == sc
         @test all(config_dict(sc)[k] == v for (k, v) in d)
     end
     # a prior's parameters: required with it, refused with another; unknown tags and keys refused
     T(kw...) = merge(Dict{String, Any}("type" => "student_t_uniform", "outlier_halfwidth" => 1.0), Dict(kw...))
-    @test_throws r"needs `beta0`" scoring_from_toml(T("scale_prior" => "ig", "alpha0" => 1.0); problem = P)
-    @test_throws r"takes none" scoring_from_toml(T("alpha0" => 1.0, "beta0" => 1.0); problem = P)
-    @test_throws r"needs `alpha`" scoring_from_toml(T("label_prior" => "beta", "beta" => 1.0); problem = P)
-    @test_throws r"takes none" scoring_from_toml(T("label_prior" => "flat", "alpha" => 1.0); problem = P)
-    @test_throws ArgumentError scoring_from_toml(T("scale_prior" => "gamma"); problem = P)
-    @test_throws ArgumentError scoring_from_toml(T("label_prior" => "uniform"); problem = P)
-    @test_throws ArgumentError scoring_from_toml(T("prior" => "jeffreys"); problem = P)
-    @test_throws r"needs `outlier_halfwidth`" scoring_from_toml(Dict("type" => "student_t_uniform"); problem = P)
+    @test_throws r"needs `beta0`" scoring_from_toml(P, T("scale_prior" => "ig", "alpha0" => 1.0))
+    @test_throws r"takes none" scoring_from_toml(P, T("alpha0" => 1.0, "beta0" => 1.0))
+    @test_throws r"needs `alpha`" scoring_from_toml(P, T("label_prior" => "beta", "beta" => 1.0))
+    @test_throws r"takes none" scoring_from_toml(P, T("label_prior" => "flat", "alpha" => 1.0))
+    @test_throws ArgumentError scoring_from_toml(P, T("scale_prior" => "gamma"))
+    @test_throws ArgumentError scoring_from_toml(P, T("label_prior" => "uniform"))
+    @test_throws ArgumentError scoring_from_toml(P, T("prior" => "jeffreys"))
+    @test_throws r"needs `outlier_halfwidth`" scoring_from_toml(P, Dict("type" => "student_t_uniform"))
     @test SCORING_TAGS["student_t_uniform"] === StudentTUniformScoring
 end
 
@@ -351,7 +348,7 @@ end
     using VisualGeometryToolkitCore: StudentTUniformScoring, JeffreysPrior, FlatLabelPrior
     using VisualGeometryToolkitEstimation: default_student_t_uniform_scoring, scoring_from_toml, HomographyProblem
     sc = default_student_t_uniform_scoring(HomographyProblem{Float64}, 5)
-    @test sc == scoring_from_toml(Dict("type" => "student_t_uniform", "outlier_halfwidth" => 5.0); problem = HomographyProblem{Float64})
+    @test sc == scoring_from_toml(HomographyProblem{Float64}, Dict("type" => "student_t_uniform", "outlier_halfwidth" => 5.0))
     @test sc == StudentTUniformScoring(HomographyProblem{Float64}, 5.0; scale_prior = JeffreysPrior(), label_prior = FlatLabelPrior())
 end
 

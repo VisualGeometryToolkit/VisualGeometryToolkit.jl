@@ -76,7 +76,7 @@ function cr_find_replays!(cases, family, name, fx, find, problem, P; full = true
         cr_replay!(cases, "$family/$name/msac_class_threshold/seed$seed", fx, fx -> find(fx; scoring = MsacScoring(problem(fx); threshold = 1.0), rng = StableRNG(seed)))
         cr_replay!(cases, "$family/$name/ransac_scoring2/seed$seed", fx, fx -> find(fx; scoring = RansacScoring(problem(fx); threshold = 2.0), rng = StableRNG(seed)))
         cr_replay!(cases, "$family/$name/student_t_uniform_7.25/seed$seed", fx,
-            fx -> find(fx; scoring = scoring_from_toml(Dict("type" => "student_t_uniform", "outlier_halfwidth" => 7.25); problem = P), rng = StableRNG(seed)))
+            fx -> find(fx; scoring = scoring_from_toml(P, Dict("type" => "student_t_uniform", "outlier_halfwidth" => 7.25)), rng = StableRNG(seed)))
         cr_replay!(cases, "$family/$name/capped_2_2/seed$seed", fx, fx -> find(fx; config = RansacConfig(max_trials = 2, min_trials = 2), rng = StableRNG(seed)))
         cr_replay!(cases, "$family/$name/max_trials500/seed$seed", fx, fx -> find(fx; max_trials = 500, rng = StableRNG(seed)))
         cr_replay!(cases, "$family/$name/min_trials50/seed$seed", fx, fx -> find(fx; min_trials = 50, rng = StableRNG(seed)))

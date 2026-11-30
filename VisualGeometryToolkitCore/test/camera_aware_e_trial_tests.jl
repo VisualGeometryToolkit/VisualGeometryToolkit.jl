@@ -63,8 +63,8 @@
         # Textually untouched; this is the guard that the added branch did not
         # disturb them. The whole suite's F/H/E trials are the real coverage.
         @test essential_trial(σ_px = 0.5, npts = 8)(MersenneTwister(7)) !== nothing
-        @test epipolar_band_trial(:E; σ_px = 0.5, npts = 8)(MersenneTwister(9)) !== nothing
-        @test epipolar_band_trial(:F; σ_px = 0.5, npts = 9)(MersenneTwister(11)) !== nothing
+        @test epipolar_band_trial(EssentialMat; σ_px = 0.5, npts = 8)(MersenneTwister(9)) !== nothing
+        @test epipolar_band_trial(FundMat; σ_px = 0.5, npts = 9)(MersenneTwister(11)) !== nothing
     end
 
     @testset "σ MOVES WITH THE DATA — the whole point, made a number" begin
@@ -123,7 +123,7 @@
     @testset "the band trial hands its hooks bearings too" begin
         seen, covh = mk_hooks()
         out = epipolar_band_trial(
-            :E; σ_px = 0.5, npts = 8, cameras = (CAM1, CAM2), problem = anchor_problem, algorithm = AnchorModel(), covariance = covh
+            EssentialMat; σ_px = 0.5, npts = 8, cameras = (CAM1, CAM2), problem = anchor_problem, algorithm = AnchorModel(), covariance = covh
         )(MersenneTwister(33))
         @test out !== nothing
         _, cs, _ = seen[]
@@ -138,7 +138,7 @@
         out = essential_trial(σ_px = 0.5, npts = 8, cameras = (CAM1, CAM2))(MersenneTwister(41))
         @test out !== nothing
         @test all(isfinite, out[1]) && all(isfinite, out[2])
-        @test epipolar_band_trial(:E; σ_px = 0.5, npts = 8, cameras = (CAM1, CAM2))(MersenneTwister(43)) !== nothing
+        @test epipolar_band_trial(EssentialMat; σ_px = 0.5, npts = 8, cameras = (CAM1, CAM2))(MersenneTwister(43)) !== nothing
 
         # The per-pair factors ARE the tangent form, read from the set's columns.
         seen, covh = mk_hooks()
@@ -183,7 +183,7 @@
         # so beats accepting and ignoring the argument.
         _, covh = mk_hooks()
         @test_throws ArgumentError epipolar_band_trial(
-            :F; σ_px = 0.5, cameras = (CAM1, CAM2), problem = anchor_problem, algorithm = AnchorModel(), covariance = covh
+            FundMat; σ_px = 0.5, cameras = (CAM1, CAM2), problem = anchor_problem, algorithm = AnchorModel(), covariance = covh
         )
     end
 end

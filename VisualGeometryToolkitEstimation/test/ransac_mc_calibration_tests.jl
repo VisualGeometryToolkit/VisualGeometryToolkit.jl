@@ -51,7 +51,7 @@
 using Test, LinearAlgebra, Random, StaticArrays
 using StableRNGs
 using Rotations: AngleAxis, RotMatrix
-using VisualGeometryToolkitCore: VisualGeometryToolkitCore, minimal_manifold, unit_normalize, whitened_constraint_rows, retract, model, constraint_with_jacobians, exp_so3, rotation, translation, HomographyMat, FundMat, EuclideanMap, CameraModel, LeftRigidManifold6, Point2, to_euclidean, to_affine, transform_covariance, EuclideanManifold, Uncertain, CovMat, Line2D, focal_length, intrinsics, RefineProblem, LevenbergMarquardt, solve
+using VisualGeometryToolkitCore: VisualGeometryToolkitCore, minimal_manifold, unit_normalize, whitened_constraint_rows, retract, model, constraint_with_jacobians, exp_so3, rotation, translation, HomographyMat, FundMat, EssentialMat, EuclideanMap, CameraModel, LeftRigidManifold6, Point2, to_euclidean, to_affine, transform_covariance, EuclideanManifold, Uncertain, CovMat, Line2D, focal_length, intrinsics, RefineProblem, LevenbergMarquardt, solve
 using Rotations: RotXYZ
 using VisualGeometryToolkitCore: RadialCamera, Line2DManifold, local_coordinates
 using Statistics: median, quantile
@@ -337,9 +337,9 @@ end
     # first-order band composes the refit's model term with the query term.
     rH = run_containment(h_transfer_trial(σ = 0.5, npts = 30, problem = _refit(HomographyProblem), algorithm = LevenbergMarquardt(; optimization_strategy = nothing), covariance = _rvg_cov(HomographyProblem)), StableRNG(111), 600)
     @test containment_nominal(rH, 1)
-    rE = run_containment(epipolar_band_trial(:E; σ_px = 0.5, npts = 30, cameras = _E_CAMS, problem = _refit_E, algorithm = LevenbergMarquardt(; optimization_strategy = nothing), covariance = _rvg_cov_E), StableRNG(112), 600)
+    rE = run_containment(epipolar_band_trial(EssentialMat; σ_px = 0.5, npts = 30, cameras = _E_CAMS, problem = _refit_E, algorithm = LevenbergMarquardt(; optimization_strategy = nothing), covariance = _rvg_cov_E), StableRNG(112), 600)
     @test containment_nominal(rE, 1) && containment_nominal(rE, 2)
-    rF = run_containment(epipolar_band_trial(:F; σ_px = 0.5, npts = 30, problem = _refit(FundMatProblem), algorithm = LevenbergMarquardt(; optimization_strategy = nothing), covariance = _rvg_cov(FundMatProblem)), StableRNG(113), 600)
+    rF = run_containment(epipolar_band_trial(FundMat; σ_px = 0.5, npts = 30, problem = _refit(FundMatProblem), algorithm = LevenbergMarquardt(; optimization_strategy = nothing), covariance = _rvg_cov(FundMatProblem)), StableRNG(113), 600)
     @test containment_nominal(rF, 1) && containment_nominal(rF, 2)
     rP = run_containment(reprojection_trial(σ_px = 0.5, npts = 20, problem = _refit_pose, algorithm = LevenbergMarquardt(; optimization_strategy = nothing), covariance = _rvg_cov_pose), StableRNG(114), 600)
     @test containment_nominal(rP, 1)
@@ -642,7 +642,7 @@ end
     # (ambient error); F's MINIMAL-hypothesis predictive scoring at 0.5 px does
     # not (mean 1.47 on a tail, median NEES ratio 0.81 — see the narrow-FOV cell).
     @test is_calibrated(run_calibration(essential_trial(σ_px = 0.5, npts = 30, regime = :forward, cameras = _E_CAMS, problem = _refit_E, algorithm = LevenbergMarquardt(; optimization_strategy = nothing), covariance = _rvg_cov_E), StableRNG(307), 300, 5))
-    rEb = run_containment(epipolar_band_trial(:E; σ_px = 0.5, npts = 30, regime = :forward, cameras = _E_CAMS, problem = _refit_E, algorithm = LevenbergMarquardt(; optimization_strategy = nothing), covariance = _rvg_cov_E), StableRNG(309), 400)
+    rEb = run_containment(epipolar_band_trial(EssentialMat; σ_px = 0.5, npts = 30, regime = :forward, cameras = _E_CAMS, problem = _refit_E, algorithm = LevenbergMarquardt(; optimization_strategy = nothing), covariance = _rvg_cov_E), StableRNG(309), 400)
     @test containment_nominal(rEb, 1) && containment_nominal(rEb, 2)
     @test is_calibrated(run_calibration(_predictive_trial(:E; σ_px = 0.1, regime = :forward), StableRNG(310), 400, 1))
     @test is_calibrated(run_calibration(fundmat_trial(σ = 0.1, npts = 30, regime = :forward, error = :ambient, problem = _refit(FundMatProblem), algorithm = LevenbergMarquardt(; optimization_strategy = nothing), covariance = _rvg_cov(FundMatProblem)), StableRNG(308), 300, 7))

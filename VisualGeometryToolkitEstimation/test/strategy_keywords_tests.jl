@@ -37,7 +37,7 @@
     @test_throws r"needs a starting guess" lin(ReweightedLeastSquares(; optimization_strategy = Triggs{WelschShape}(efficiency_constant = 2.5)); scale = 0.01)
     @test_throws MethodError ReweightedLeastSquares(; local_optimization = Irls{HuberShape}())
 
-    @test optimization_strategy_from_toml(Dict("type" => "none"); class = HomographyProblem) === nothing
+    @test optimization_strategy_from_toml(HomographyProblem, Dict("type" => "none")) === nothing
 end
 
 @testitem "strategy keywords: a strategy that defines no lo_workspace composes (no method ambiguity)" begin

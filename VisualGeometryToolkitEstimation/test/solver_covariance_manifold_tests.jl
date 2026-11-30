@@ -157,7 +157,7 @@ end
     # containment is near-nominal (the headline statistic). Pin both facts.
     rc = run_calibration(essential_trial(σ_px = 0.5), rng, 600, 5; cond_cap = 1.0e8)
     @test !is_calibrated(rc)
-    rb = run_containment(epipolar_band_trial(:E; σ_px = 0.5), rng, 800)
+    rb = run_containment(epipolar_band_trial(EssentialMat; σ_px = 0.5), rng, 800)
     @test abs(rb.rates[1] - 0.95) < 0.03           # pointwise χ²₁
     @test rb.rates[2] > 0.9                        # whole-line χ²₂
 end

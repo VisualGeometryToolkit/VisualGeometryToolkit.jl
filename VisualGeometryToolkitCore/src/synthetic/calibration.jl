@@ -1124,12 +1124,12 @@ function h_transfer_trial(;
 end
 
 """
-    epipolar_band_trial(model_class::Symbol; σ_px, f=600.0, regime=:generic,
+    epipolar_band_trial(M::Type{<:Union{EssentialMat, FundMat}}; σ_px, f=600.0, regime=:generic,
                         aniso=false, img2_scale=1.0, level=0.95, nspan=40,
                         npts=minimal, problem=nothing, algorithm=nothing, covariance=nothing)
 
 Criminisi-protocol output-domain trial for the epipolar models
-(`model_class ∈ (:E, :F)`): per trial, perturb the minimal computation
+(`M` the model type, `EssentialMat` or `FundMat`): per trial, perturb the minimal computation
 correspondences in both images, TRACK the ground-truth-anchored solution on
 the perturbed constraints, perturb a query point x in image 1, form the MC
 epipolar line l̂ = θ̂·x̃_q, and test it against the analytic H–Z envelope band
@@ -1176,15 +1176,15 @@ bearing's tangent plane) is a post-release item; until it lands, a fisheye
 claim about this band is unsupported by anything here.
 """
 function epipolar_band_trial(
-        model_class::Symbol; σ_px::Float64, f::Float64 = 600.0,
+        ::Type{M}; σ_px::Float64, f::Float64 = 600.0,
         regime::Symbol = :generic, aniso::Bool = false,
         img2_scale::Float64 = 1.0, level::Float64 = 0.95,
-        nspan::Int = 40, npts::Int = model_class === :F ? 7 : 5,
+        nspan::Int = 40, npts::Int = M <: FundMat ? 7 : 5,
         problem = nothing, algorithm = nothing, covariance = nothing, cameras = nothing
-    )
+    ) where {M <: Union{EssentialMat, FundMat}}
     estimate = _trial_estimator(problem, algorithm)
-    cameras === nothing || model_class === :E || throw(
-        ArgumentError("epipolar_band_trial: `cameras` applies to :E only (F is a pixel-plane model).")
+    cameras === nothing || M <: EssentialMat || throw(
+        ArgumentError("epipolar_band_trial: `cameras` applies to EssentialMat only (FundMat is a pixel-plane model).")
     )
     k2_line = quantile(Chisq(2), level)
     k2_pt = quantile(Chisq(1), level)
@@ -1196,7 +1196,7 @@ function epipolar_band_trial(
         # where the data is pixels and the line is calibrated.
         local truth, cs, σ, rect
         Aq = SMatrix{2, 2, Float64, 4}(1, 0, 0, 1)
-        if model_class === :F
+        if M <: FundMat
             _, _, Fpx, _, cs_px, _ = sample_twoview_scene(rng, npts; regime = regime, f = f)
             truth = FundMat{Float64}(Tuple(Tit * SMatrix{3, 3, Float64, 9}(Fpx) * inv(T)))
             cs = [
@@ -1243,7 +1243,7 @@ function epipolar_band_trial(
         ch = minimal_manifold(truth)
         # The estimate and covariance get bearings when cameras are given —
         # what an E problem takes — and the untouched `cs`/`csn` otherwise.
-        cs_h, csn_h = if model_class === :E && cameras !== nothing
+        cs_h, csn_h = if M <: EssentialMat && cameras !== nothing
             bearing_correspondences(cameras[1], cameras[2], cs),
                 bearing_correspondences(cameras[1], cameras[2], csn)
         else

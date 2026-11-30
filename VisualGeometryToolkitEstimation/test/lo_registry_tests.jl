@@ -72,10 +72,10 @@ const TOY_TAGS = @lo_registry TOY_ROWS defaults = TOY_DEFAULTS retired = ("toy" 
 VgtkCore.lo_key(::Type{<:ToyArm}, ::Val{:max_iter}) = "toy_iters"
 VgtkCore.lo_validate(lo::ToyArm) =
     lo.μ > 0 ? lo : throw(ArgumentError("ToyArm: μ must be positive, got $(lo.μ)"))
-VgtkEstimation.lo_resolve_efficiency_constant(::Type{<:ToyArm}, ::Type{K}, v::AbstractString; class::Type) where {K} =
+VgtkEstimation.lo_resolve_efficiency_constant(::Type{<:ToyArm}, ::Type{K}, class::Type, v::AbstractString) where {K} =
     v == "tuned" ? (class === HomographyProblem && K === WelschShape ? 3.0 : 4.0) :
     throw(ArgumentError("toy: unknown efficiency constant $(repr(v))"))
-VgtkEstimation.lo_resolve_efficiency_constant(::Type{<:ToyEcm}, ::Type{K}, v::AbstractString; class::Type) where {K} =
+VgtkEstimation.lo_resolve_efficiency_constant(::Type{<:ToyEcm}, ::Type{K}, class::Type, v::AbstractString) where {K} =
     v == "cross_validated" ? (class === HomographyProblem ? 2.5 : 3.5) :
     throw(ArgumentError("toy_ecm: efficiency_constant must be a number or \"cross_validated\", got $(repr(v))"))
 VgtkCore.lo_admits(::Type{<:ToyFamily}, ::Type{K}) where {K} =
@@ -120,12 +120,12 @@ end
         # The terminal placement: a nested `inner` table, read through the same registry.
         term = Dict{String, Any}("type" => "terminal_lo",
                                  "inner" => Dict{String, Any}("type" => "irls", "loss" => "welsch", "efficiency_constant" => 1.5))
-        t = optimization_strategy_from_toml(term; class = EssentialProblem)
+        t = optimization_strategy_from_toml(EssentialProblem, term)
         @test t == VgtkEstimation.TerminalLO(Irls{WelschShape}(efficiency_constant = 1.5))
         @test lo_tag(t) == "terminal_lo"
         @test lo_config_dict(t) == config_dict(t) ==
             Dict{String, Any}("type" => "terminal_lo", "inner" => lo_config_dict(Irls{WelschShape}(efficiency_constant = 1.5)))
-        @test optimization_strategy_from_toml(config_dict(t); class = EssentialProblem) == t
+        @test optimization_strategy_from_toml(EssentialProblem, config_dict(t)) == t
         @test VgtkEstimation.TerminalLO(; inner = Irls{TLSShape}()) == VgtkEstimation.TerminalLO(Irls{TLSShape}())
         # The config-tag gate reads the nested strategy's tag too, at any depth.
         mktempdir() do dir
@@ -146,15 +146,15 @@ end
             @test any(f -> occursin("ransac.local_optimization_strategy.inner.type", f) && occursin("no_local_optimization", f), found)
             @test any(f -> occursin("other.local_optimization_strategy.inner.inner.type", f) && occursin("irls_typo", f), found)
         end
-        @test_throws ArgumentError optimization_strategy_from_toml(Dict("type" => "terminal_lo"); class = EssentialProblem)
+        @test_throws ArgumentError optimization_strategy_from_toml(EssentialProblem, Dict("type" => "terminal_lo"))
         @test_throws ArgumentError optimization_strategy_from_toml(
-            Dict("type" => "terminal_lo", "inner" => "irls"); class = EssentialProblem)
+            EssentialProblem, Dict("type" => "terminal_lo", "inner" => "irls"))
         @test_throws ArgumentError optimization_strategy_from_toml(
-            Dict("type" => "terminal_lo", "inner" => Dict("type" => "irls", "loss" => "tls"), "max_iter" => 3); class = EssentialProblem)
+            EssentialProblem, Dict("type" => "terminal_lo", "inner" => Dict("type" => "irls", "loss" => "tls"), "max_iter" => 3))
         # The reader, called on the registry entry directly.
-        @test lo_from_toml(Irls, Dict("type" => "irls", "loss" => "huber", "max_iter" => 7); class = HomographyProblem) ==
+        @test lo_from_toml(Irls, HomographyProblem, Dict("type" => "irls", "loss" => "huber", "max_iter" => 7)) ==
             Irls{VgtkCore.HuberShape}(max_iter = 7)
-        @test optimization_strategy_from_toml(Dict("type" => "none"); class = HomographyProblem) === nothing
+        @test optimization_strategy_from_toml(HomographyProblem, Dict("type" => "none")) === nothing
         # The admission check the parametric families share.
         @test_throws ArgumentError Irls{BarronShape}()
         @test_throws ArgumentError lo_admits_shape(Irls{BarronShape}, BarronShape)
@@ -162,15 +162,15 @@ end
         # Least squares takes no efficiency constant, by keyword or by key.
         @test_throws ArgumentError Irls{GaussianShape}(efficiency_constant = 1.0)
         @test_throws ArgumentError optimization_strategy_from_toml(
-            Dict("type" => "irls", "loss" => "gaussian", "efficiency_constant" => 1.0); class = HomographyProblem)
+            HomographyProblem, Dict("type" => "irls", "loss" => "gaussian", "efficiency_constant" => 1.0))
         # The core resolves no string efficiency constant.
         @test_throws ArgumentError optimization_strategy_from_toml(
-            Dict("type" => "irls", "loss" => "tls", "efficiency_constant" => "cross_validated"); class = HomographyProblem)
+            HomographyProblem, Dict("type" => "irls", "loss" => "tls", "efficiency_constant" => "cross_validated"))
     end
 
     @testset "an unknown loss is refused, naming every LOSS_TAGS key" begin
         msg = try
-            optimization_strategy_from_toml(Dict("type" => "irls", "loss" => "welch"); class = HomographyProblem)
+            optimization_strategy_from_toml(HomographyProblem, Dict("type" => "irls", "loss" => "welch"))
             ""
         catch e
             e isa ArgumentError ? sprint(showerror, e) : "not an ArgumentError: $e"
@@ -179,7 +179,7 @@ end
         for tag in keys(LOSS_TAGS)
             @test occursin(repr(tag), msg)
         end
-        @test_throws ArgumentError lo_from_toml(Irls, Dict("type" => "irls", "loss" => "welch"); class = HomographyProblem)
+        @test_throws ArgumentError lo_from_toml(Irls, HomographyProblem, Dict("type" => "irls", "loss" => "welch"))
     end
 
     @testset "a strategy registered downstream with @lo_registry" begin
@@ -214,7 +214,7 @@ end
         # a downstream registry holds no "none": the merge holds it once, from OPTIMIZATION_STRATEGY_TAGS (regression)
         @test !haskey(TOY_TAGS, "none")
         @test tags["none"] === nothing
-        load(d; class = HomographyProblem) = optimization_strategy_from_toml(d; class, tags)
+        load(d; class = HomographyProblem) = optimization_strategy_from_toml(class, d; tags)
         @test load(Dict("type" => "none")) === nothing
         t = load(Dict("type" => "toy_arm", "mu" => 0.25, "efficiency_constant" => "tuned"))
         @test t == ToyArm(; μ = 0.25, efficiency_constant = 3.0)                   # lo_resolve_efficiency_constant at its shape

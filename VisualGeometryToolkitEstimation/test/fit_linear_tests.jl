@@ -90,7 +90,7 @@ end
     A = randn(rng, m, n); x0 = randn(rng, n)
     y = A * x0 .+ 1.0e-3 .* randn(rng, m); y[1:60] .+= 3 .* randn(rng, 60)
     # The default IS the file's strategy table (Huber, the owner's choice for accuracy), read by the one strategy reader.
-    lo = optimization_strategy_from_toml(_dflt("reweighted_least_squares.linear", "optimization_strategy"); class = LinearModel)
+    lo = optimization_strategy_from_toml(LinearModel, _dflt("reweighted_least_squares.linear", "optimization_strategy"))
     @test lo == Irls{HuberShape}(max_iter = 50)
     @test VgtkCore.lo_width(lo) === nothing
     r = linear_fit(A, y; scale = 1.0e-3)

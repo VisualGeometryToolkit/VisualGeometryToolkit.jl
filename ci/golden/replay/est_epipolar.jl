@@ -30,8 +30,7 @@ function ep_find_replays!(cases, family, name, fx, find, problem, thr, P, n; ful
         replay!(cases, "$family/$name/ransac_scoring/seed$seed", fx,
             fx -> find(fx; scoring = RansacScoring(problem(fx); threshold = 2thr), rng = StableRNG(seed)); map = FIND_MAP)
         replay!(cases, "$family/$name/student_t_uniform_7.25/seed$seed", fx,
-            fx -> find(fx; scoring = scoring_from_toml(Dict("type" => "student_t_uniform", "outlier_halfwidth" => 7.25);
-                                                       problem = typeof(problem(fx))), rng = StableRNG(seed)); map = FIND_MAP)
+            fx -> find(fx; scoring = scoring_from_toml(typeof(problem(fx)), Dict("type" => "student_t_uniform", "outlier_halfwidth" => 7.25)), rng = StableRNG(seed)); map = FIND_MAP)
         replay!(cases, "$family/$name/capped_2_2/seed$seed", fx,
             fx -> find(fx; config = RansacConfig(max_trials = 2, min_trials = 2), rng = StableRNG(seed)); map = FIND_MAP)
         replay!(cases, "$family/$name/cfg5000_500_irls_welsch/seed$seed", fx,

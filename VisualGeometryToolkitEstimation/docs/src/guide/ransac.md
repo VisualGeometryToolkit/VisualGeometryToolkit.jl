@@ -244,8 +244,7 @@ its incumbent by the inner strategy):
 ```julia
 using VisualGeometryToolkitEstimation: optimization_strategy_from_toml
 
-lo = optimization_strategy_from_toml(Dict("type" => "irls", "loss" => "welsch", "efficiency_constant" => 2.5);
-    class = HomographyProblem)
+lo = optimization_strategy_from_toml(HomographyProblem, Dict("type" => "irls", "loss" => "welsch", "efficiency_constant" => 2.5))
 ```
 
 A table without a width key follows the scorer; `efficiency_constant` or
@@ -258,8 +257,7 @@ registry, for example LocalOptimizationDoneRight's:
 import LocalOptimizationDoneRight
 using VisualGeometryToolkitEstimation: OPTIMIZATION_STRATEGY_TAGS
 
-lo = optimization_strategy_from_toml(Dict("type" => "hq", "loss" => "welsch", "efficiency_constant" => 1.6);
-    class = HomographyProblem, tags = merge(OPTIMIZATION_STRATEGY_TAGS, LocalOptimizationDoneRight.LODR_STRATEGY_TAGS))
+lo = optimization_strategy_from_toml(HomographyProblem, Dict("type" => "hq", "loss" => "welsch", "efficiency_constant" => 1.6); tags = merge(OPTIMIZATION_STRATEGY_TAGS, LocalOptimizationDoneRight.LODR_STRATEGY_TAGS))
 ```
 
 ## Result Type

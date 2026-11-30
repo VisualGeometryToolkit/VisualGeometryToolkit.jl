@@ -50,8 +50,7 @@ coefficient mode and the stack's one normalization, built by
 [`DivisionCameraFit`](@ref). Its distances (`mahalanobis_distances!`) are the
 whitened residual norms of the correspondences (pixels, codimension 2) and its
 `refine!` is one weighted, whitened `the stacked focal solve`. As a TYPE it is what the
-fit's `weighting` (its Student-t + uniform E-step) is built for: `scoring_from_toml(table; problem =
-DivisionCameraProblem)` or `StudentTUniformScoring(DivisionCameraProblem, h;
+fit's `weighting` (its Student-t + uniform E-step) is built for: `scoring_from_toml(DivisionCameraProblem, table)` or `StudentTUniformScoring(DivisionCameraProblem, h;
 scale_prior, label_prior)` (codimension 2).
 """
 struct DivisionCameraProblem <: AbstractConstraintProblem
@@ -202,7 +201,7 @@ end
 function _check_division_config(weighting::StudentTUniformScoring, mixture_em::MixtureEmConfig)
     codimension(weighting) == 2 || throw(ArgumentError(
         "DivisionCameraFit: the residuals are whitened 2-vectors, so the weighting's codimension must be 2, got " *
-            "$(codimension(weighting)) — build it for the stack: `scoring_from_toml(table; problem = DivisionCameraProblem)`"))
+            "$(codimension(weighting)) — build it for the stack: `scoring_from_toml(DivisionCameraProblem, table)`"))
     required_outlier_halfwidth(weighting)
     mixture_em.model_update isa WeightedRefine || throw(ArgumentError(
         "DivisionCameraFit: the loop refits the stack each iteration, so `mixture_em.model_update` must be " *
@@ -217,8 +216,7 @@ end
 # The defaults of record: configs/default.toml [division_camera_fit] `weighting` and
 # `mixture_em`, absent keys inheriting [scoring.student_t_uniform] and [residual_mixture.config].
 function _division_weighting_default()
-    sc = scoring_from_toml(_dflt("division_camera_fit", "weighting"); problem = DivisionCameraProblem,
-                           section = "division_camera_fit.weighting")
+    sc = scoring_from_toml(DivisionCameraProblem, _dflt("division_camera_fit", "weighting"); section = "division_camera_fit.weighting")
     sc isa StudentTUniformScoring || throw(ArgumentError(
         "[DivisionCameraFit.weighting] must be a Student-t + uniform scorer (type = \"student_t_uniform\"), got $(typeof(sc))"))
     return sc

@@ -48,7 +48,7 @@ The class tag of the family problem type `P` (`class_tag(FundMatProblem) == "fun
 type with its `Problem` suffix stripped. A configuration names a problem class by it (its tables are
 `[<tag>_problem.ransac]` and `[<tag>_problem.levenberg_marquardt]`; a downstream package's per-class records, such as
 LocalOptimizationDoneRight's `[[tuning_constants]] problem`, store it), and code names the class by the type itself
-(`optimization_strategy_from_toml(table; class = HomographyProblem)`). A type without a class of record is an
+(`optimization_strategy_from_toml(HomographyProblem, table)`). A type without a class of record is an
 `ArgumentError` naming the classes.
 """
 class_tag(P::Type) = throw(ArgumentError(string(P, " has no problem class of record; the classes are ",
@@ -70,8 +70,7 @@ _class_scoring(problem, ::Nothing, ::ClassDefault) = throw(ArgumentError(
     "a $(nameof(typeof(problem))) has no class of record to default its scorer from: give `Ransac(; scoring = …)` " *
         "(a threshold scorer such as MsacScoring, the Student-t + uniform scorer with its outlier half-width, …)"))
 _class_scoring(problem, class::Type, ::ClassDefault) =
-    _in_problem_unit(scoring_from_toml(_dflt("$(_class_table(class)).ransac", "scoring"); problem = typeof(problem),
-                                       section = "$(_class_table(class)).ransac.scoring"), problem)
+    _in_problem_unit(scoring_from_toml(typeof(problem), _dflt("$(_class_table(class)).ransac", "scoring"); section = "$(_class_table(class)).ransac.scoring"), problem)
 
 # The local optimization a find runs: the algorithm's, or (`ClassDefault()`) the class's of record (configs/default.toml
 # `[<problem>.ransac] local_optimization_strategy`); a problem without a class takes its scorer's
@@ -102,7 +101,7 @@ _width_unit(_problem) = nothing   # a unit-free class's width unit is its proble
 # into the constant `_REFINE_STRATEGY_DEFAULTS` (after config_toml.jl), and looked up by a class known at compile time
 # (a method per class, indexing the constant tuple), so the default is inferred.
 _dflt_strategy(section::AbstractString, class::Type) =
-    optimization_strategy_from_toml(_dflt(section, "optimization_strategy"); class, section = "$section.optimization_strategy")
+    optimization_strategy_from_toml(class, _dflt(section, "optimization_strategy"); section = "$section.optimization_strategy")
 _read_refine_strategy_defaults() =
     map(row -> _dflt_strategy("$(_class_table(row[1])).levenberg_marquardt", row[1]), _CLASS_TABLE)
 for (i, (P, _, _)) in enumerate(_CLASS_TABLE)

@@ -298,10 +298,10 @@
         rng = Random.MersenneTwister(6)
         rH = CHar.run_containment(CHar.h_transfer_trial(σ = 0.5), rng, 2000)
         @test CHar.containment_nominal(rH, 1)
-        rF = CHar.run_containment(CHar.epipolar_band_trial(:F; σ_px = 0.5), rng, 2000)
+        rF = CHar.run_containment(CHar.epipolar_band_trial(VgtkCore.FundMat; σ_px = 0.5), rng, 2000)
         @test CHar.containment_nominal(rF, 1)          # pointwise χ²₁
         @test rF.rates[2] > 0.9                        # whole-line χ²₂ ≥ nominal-ish
-        rE = CHar.run_containment(CHar.epipolar_band_trial(:E; σ_px = 0.5), rng, 2000)
+        rE = CHar.run_containment(CHar.epipolar_band_trial(EssentialMat; σ_px = 0.5), rng, 2000)
         @test CHar.containment_nominal(rE, 1)
     end
 end

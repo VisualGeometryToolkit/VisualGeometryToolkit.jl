@@ -171,7 +171,7 @@ end
             @test deq(run(p, (; rng = StableRNG(seed))), run(p, (; scoring = MsacScoring(p; threshold = τ), rng = StableRNG(seed))))
             # a Student-t + uniform scorer from its table: exactly its outlier half-width, through the find_* unchanged
             h = 7.25
-            st = scoring_from_toml(Dict("type" => "student_t_uniform", "outlier_halfwidth" => h); problem = P)
+            st = scoring_from_toml(P, Dict("type" => "student_t_uniform", "outlier_halfwidth" => h))
             @test st isa StudentTUniformScoring && VgtkCore.outlier_halfwidth(st) === h
             @test deq(run(p, (; scoring = st, rng = StableRNG(seed))),
                       solve(EstimationProblem(p), Ransac(; scoring = st, local_optimization_strategy = _dflt_lo(class), config = RansacConfig()); rng = StableRNG(seed)))
@@ -179,12 +179,12 @@ end
             @test VgtkCore.lo_width(_dflt_lo(class)) === nothing || class in (CircleProblem, EllipseProblem)
             # each scorer takes its own width key only (TOML), and a bare width keyword is refused (function level)
             TH, OH = "thres" * "hold", "outlier_halfwidth"   # (spelled apart: no Student-t is called a threshold here)
-            @test_throws ArgumentError scoring_from_toml(Dict("type" => "student_t_uniform", TH => 3.0); problem = P)
-            @test_throws ArgumentError scoring_from_toml(Dict("type" => "student_t_uniform", OH => 3.0, TH => 3.0); problem = P)
-            @test_throws ArgumentError scoring_from_toml(Dict("type" => "msac", OH => 3.0); problem = P)
-            @test_throws ArgumentError scoring_from_toml(Dict("type" => "msac", TH => 3.0, OH => 3.0); problem = P)
-            @test_throws ArgumentError scoring_from_toml(Dict("type" => "msac"); problem = P)                  # missing
-            @test_throws ArgumentError scoring_from_toml(Dict("type" => "student_t_uniform"); problem = P)     # missing
+            @test_throws ArgumentError scoring_from_toml(P, Dict("type" => "student_t_uniform", TH => 3.0))
+            @test_throws ArgumentError scoring_from_toml(P, Dict("type" => "student_t_uniform", OH => 3.0, TH => 3.0))
+            @test_throws ArgumentError scoring_from_toml(P, Dict("type" => "msac", OH => 3.0))
+            @test_throws ArgumentError scoring_from_toml(P, Dict("type" => "msac", TH => 3.0, OH => 3.0))
+            @test_throws ArgumentError scoring_from_toml(P, Dict("type" => "msac"))                  # missing
+            @test_throws ArgumentError scoring_from_toml(P, Dict("type" => "student_t_uniform"))     # missing
             @test_throws ArgumentError run(p, (; scoring = st, Symbol(TH) => 3.0))
             @test_throws ArgumentError run(p, (; scoring = MsacScoring(p; threshold = τ), Symbol(OH) => 3.0))
             @test_throws ArgumentError run(p, (; Symbol(TH) => τ))
@@ -193,9 +193,9 @@ end
         end
     end
     # the messages name each scorer's own key
-    err = try scoring_from_toml(Dict("type" => "student_t_uniform", "thres" * "hold" => 3.0); problem = HomographyProblem{Float64}) catch e; e end
+    err = try scoring_from_toml(HomographyProblem{Float64}, Dict("type" => "student_t_uniform", "thres" * "hold" => 3.0)) catch e; e end
     @test occursin("takes `outlier_halfwidth`", err.msg)
-    err = try scoring_from_toml(Dict("type" => "msac", "outlier_halfwidth" => 3.0); problem = HomographyProblem{Float64}) catch e; e end
+    err = try scoring_from_toml(HomographyProblem{Float64}, Dict("type" => "msac", "outlier_halfwidth" => 3.0)) catch e; e end
     @test occursin("takes `threshold`", err.msg)
     # a [<problem>.ransac] table holds the class's scorer and strategy, never a bare width; the problem's own
     # defaults (hand-eye's motion pairs, the radial homography's lift seed) are the problem table's, beside it

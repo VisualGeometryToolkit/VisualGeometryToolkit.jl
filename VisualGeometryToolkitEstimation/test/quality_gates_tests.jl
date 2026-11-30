@@ -27,3 +27,20 @@ VgtkCore.test_quality_gates(
     jet_bound = 0,
 )
 end
+
+# Calling conventions (conventions/signatures.md): VisualGeometryToolkitCore's vendored argorder_check.jl — a type
+# argument positional in slot (4), never a keyword (the class of `optimization_strategy_from_toml(class, table)`,
+# `lo_from_toml(T, class, table)`, the `lo_resolve_efficiency_constant(T, K, class, v)` hook and the problem of
+# `scoring_from_toml(problem, table)`; audit4 N1), no public function that mutates an argument without `!`. It finds
+# nothing here, so there is no .argorder_allow; an allowlist, if one is ever needed, only shrinks.
+@testitem "quality: calling conventions" begin
+    using Test
+    using VisualGeometryToolkitEstimation
+    import VisualGeometryToolkitCore
+
+    include(joinpath(pkgdir(VisualGeometryToolkitCore), "test", "argorder_check.jl"))
+    allow = read_allowlist(joinpath(pkgdir(VisualGeometryToolkitEstimation), ".argorder_allow"))
+    bad = [f for f in check(VisualGeometryToolkitEstimation) if (f[1], f[2]) ∉ allow]
+    isempty(bad) || foreach(f -> @warn("argument-order finding", f), bad)
+    @test isempty(bad)
+end

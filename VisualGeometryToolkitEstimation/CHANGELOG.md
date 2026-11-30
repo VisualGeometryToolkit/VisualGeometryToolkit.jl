@@ -9,10 +9,13 @@ docs/design/core-0.14-spec.md in the monorepo). Numerics are unchanged: the gold
 
 ### A class is named by its problem type (the owner's ruling, 2026-11-30)
 
-`optimization_strategy_from_toml(table; class)`, `lo_from_toml(T, table; class)` and the
-`lo_resolve_efficiency_constant(T, K, v; class)` hook take the class as a TYPE (`class = HomographyProblem`; a table that
-configures another type names it, `CameraPosesProblem`, `AbsoluteRotations`, `LinearModel`), never a Symbol
-(`class = :homography`). The class table has one owner here, and its public reading is `class_tag(P)` (new, public): the
+`optimization_strategy_from_toml(class, table)`, `lo_from_toml(T, class, table)` and the
+`lo_resolve_efficiency_constant(T, K, class, v)` hook take the class as a positional TYPE argument (signatures.md's slot
+(4); `HomographyProblem`; a table that configures another type names it, `CameraPosesProblem`, `AbsoluteRotations`,
+`LinearModel`), never a Symbol and never a keyword (was `…(table; class = :homography)`). On the same rule
+`scoring_from_toml(problem, table)` takes its problem type positionally (was `scoring_from_toml(table; problem)`; a
+downstream scorer's reader is `scoring_from_toml(T, problem, table; section)`). Core's `argorder_check.jl` now runs in
+this package's quality gate. The class table has one owner here, and its public reading is `class_tag(P)` (new, public): the
 tag rule's name of a family problem type with `Problem` stripped (`class_tag(FundMatProblem) == "fund_mat"`), the key a
 downstream package's per-class record stores (LocalOptimizationDoneRight's tuning constants). Bits `===`.
 

@@ -244,7 +244,7 @@ end
         name in (:rigid_alignment, :robot_world_hand_eye) && continue   # their default is least squares (no table strategy)
         section = name === :rotation_averaging ? "rotation_averaging" : "reweighted_least_squares.$name"
         CLASS = (; rotation = RotMatrix{3}, linear = LinearModel, rotation_averaging = AbsoluteRotations)   # each table's class: the type it fits
-        lo = optimization_strategy_from_toml(_dflt(section, "optimization_strategy"); class = CLASS[name])
+        lo = optimization_strategy_from_toml(CLASS[name], _dflt(section, "optimization_strategy"))
         @test lo isa Irls{HuberShape}                                   # Huber where accuracy matters (owner's ruling)
         @test lo.max_iter == (name === :rotation_averaging ? 100 : 50)  # the table's, not a bare Irls's 25
         a = fit((; scale = 0.02)); b = fit((; optimization_strategy = lo, scale = 0.02))

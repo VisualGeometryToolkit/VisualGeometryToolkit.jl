@@ -275,8 +275,7 @@ points (`efficiency_constant = "cross_validated"`) are LocalOptimizationDoneRigh
 using VisualGeometryToolkitEstimation: optimization_strategy_from_toml, OPTIMIZATION_STRATEGY_TAGS
 import LocalOptimizationDoneRight
 
-lo = optimization_strategy_from_toml(table; class = HomographyProblem,
-                                  tags = merge(OPTIMIZATION_STRATEGY_TAGS, LocalOptimizationDoneRight.LODR_STRATEGY_TAGS))
+lo = optimization_strategy_from_toml(HomographyProblem, table; tags = merge(OPTIMIZATION_STRATEGY_TAGS, LocalOptimizationDoneRight.LODR_STRATEGY_TAGS))
 ```
 
 The scorer is selected the same way, by one reader through a tag registry
@@ -285,7 +284,7 @@ RANSACScoringDoneRight's), every key required:
 
 ```julia
 using VisualGeometryToolkitEstimation: scoring_from_toml
-scoring = scoring_from_toml(Dict("type" => "msac", "threshold" => 3.0); problem = HomographyProblem)
+scoring = scoring_from_toml(HomographyProblem, Dict("type" => "msac", "threshold" => 3.0))
 ```
 
 ### Registering strategies

@@ -1508,10 +1508,12 @@ These are done in Core 0.14, each with its own commit:
   is opaque (its words are a mutex's state); record.jl, record_platform.jl and the replayed comparison take a group's
   entries from one `case_entries`. The framework tests round-trip a replayed set (a lock, an exception, a closure) `===`.
   The thetis set is recorded again from the next desktop-confirmed commit.
-- 2026-11-30 (owner, LODR N2 and the class Symbol, option (a)): a problem class is named by its problem TYPE. Estimation's
-  public `class` keyword (`optimization_strategy_from_toml(table; class)`, `lo_from_toml`) and the
-  `lo_resolve_efficiency_constant(T, K, v; class)` hook take the type (`class = HomographyProblem`; a non-family table's
-  class is the type it configures: `CameraPosesProblem`, `AbsoluteRotations`, `LinearModel`, PanoramaStitching's
+- 2026-11-30 (owner, LODR N2 and the class Symbol, option (a); positional per audit4 N1): a problem class is named by its
+  problem TYPE, a positional type argument in slot (4) (signatures.md: never a keyword). Estimation's
+  `optimization_strategy_from_toml(class, table)`, `lo_from_toml(T, class, table)`, the
+  `lo_resolve_efficiency_constant(T, K, class, v)` hook and, on the same rule, `scoring_from_toml(problem, table)` (its
+  per-scorer hook `scoring_from_toml(T, problem, table)`) take the type positionally (`HomographyProblem`; a non-family
+  table's class is the type it configures: `CameraPosesProblem`, `AbsoluteRotations`, `LinearModel`, PanoramaStitching's
   `RotationBundleProblem`), and every caller follows (Estimation, LocalOptimizationDoneRight, RC experiments, CaliBlobs,
   PanoramaStitching, BlobBoards: `board_ransac_from_toml(P, d)`, the class `P` itself). The class table has ONE owner,
   Estimation's `_CLASS_TABLE` (problem type, tag, extent check); its public reading is `class_tag(P)`, the tag rule's name
@@ -1520,7 +1522,9 @@ These are done in Core 0.14, each with its own commit:
   its registry by `class_tag(P)`; its stored tags follow the tag rule through its converter, configuration version 4: a
   `values` step moves `[[tuning_constants]] problem` (Estimation's old class Symbols, "fundmat") to
   `[[class_tuning_constants]] class` ("fund_mat"), tested on the stored config of record at version 3. No public name was
-  renamed (no RETIRED_NAMES row); `features`/`dataset` stay provenance labels. Bits `===`.
+  renamed (no RETIRED_NAMES row); `features`/`dataset` stay provenance labels. Core's `argorder_check.jl` runs in
+  Estimation's quality gate (no allowlist). The same rule names Core's `Synthetic.epipolar_band_trial` model by its type,
+  `epipolar_band_trial(EssentialMat; …)` / `(FundMat; …)` (was the Symbol `:E`/`:F`; audit4 N2). Bits `===`.
 - 2026-11-30 (owner, RC NEW-1 follow-up): an `EstimationCache`'s fields are public readings (§2), so RadiometricCamera's
   drivers read the started problem as `init(EstimationProblem(CalibrationEstimate, data), alg).cache.prob`: the
   calibration's `__init` returns its refinement stage's `init`, documented by RC. One construction path.

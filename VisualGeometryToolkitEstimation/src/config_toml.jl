@@ -6,7 +6,7 @@
 # config_defaults.jl). This file is the other half of the contract:
 #
 #   * LOADERS build config values from a TOML a caller supplies —
-#     `RansacConfig(path)` and `optimization_strategy_from_toml(table; class)`.
+#     `RansacConfig(path)` and `optimization_strategy_from_toml(class, table)`.
 #     Absent keys inherit the shipped file (the ONE default authority); present
 #     keys are typed overrides; UNKNOWN keys are refused, never ignored.
 #   * The WRITER (`config_dict`) is derived from the structs by walking
@@ -125,7 +125,7 @@ _width_keys(::Type{<:Union{Irls{GaussianShape}, Triggs{GaussianShape}}}) = ()
 _from_toml(::Type{T}, ::Val{F}, v) where {T <: AbstractOptimizationStrategy, F} = lo_field_from_toml(T, Val(F), v)
 
 """
-    lo_resolve_efficiency_constant(T, K, value; class::Type) -> Float64
+    lo_resolve_efficiency_constant(T, K, class, value) -> Float64
 
 A TOML `efficiency_constant` of strategy `T`, read for loss shape `K`
 ([`lo_efficiency_constant_shape`](@extref VisualGeometryToolkitCore.lo_efficiency_constant_shape)) in the pipeline's class `class`, named by its type (a family
@@ -136,8 +136,8 @@ given. A string is refused here: `"cross_validated"` names the accv2026
 operating points, LocalOptimizationDoneRight's tuning constants, which its
 strategies resolve with a method of this hook.
 """
-lo_resolve_efficiency_constant(::Type, ::Type, v::Real; class::Type) = Float64(v)
-lo_resolve_efficiency_constant(::Type, ::Type, v::AbstractString; class::Type) = throw(ArgumentError(
+lo_resolve_efficiency_constant(::Type, ::Type, ::Type, v::Real) = Float64(v)
+lo_resolve_efficiency_constant(::Type, ::Type, ::Type, v::AbstractString) = throw(ArgumentError(
     v == "cross_validated" ?
     "efficiency_constant = \"cross_validated\" is resolved by LocalOptimizationDoneRight's tuning " *
         "constants: load the strategy through its tags (tags = merge(VisualGeometryToolkitEstimation.OPTIMIZATION_STRATEGY_TAGS, " *
@@ -151,22 +151,22 @@ function _loss_of(d::AbstractDict, section)
 end
 
 """
-    optimization_strategy_from_toml(table; class::Type, section = "optimization_strategy", tags = OPTIMIZATION_STRATEGY_TAGS) -> AbstractOptimizationStrategy
+    optimization_strategy_from_toml(class, table; section = "optimization_strategy", tags = OPTIMIZATION_STRATEGY_TAGS) -> AbstractOptimizationStrategy
 
 Build a local-optimization strategy from its TOML table (see the registry
 comment above). `tags` is the strategy registry the `type` is looked up in —
 [`OPTIMIZATION_STRATEGY_TAGS`](@ref), or its merge with a downstream package's
 (`merge(OPTIMIZATION_STRATEGY_TAGS, LocalOptimizationDoneRight.LODR_STRATEGY_TAGS)`); the entry is then
-built by [`lo_from_toml`](@ref). `class` is the pipeline's class, named by its type (`class = HomographyProblem`; a
+built by [`lo_from_toml`](@ref). `class` is the pipeline's class, named by its type, a positional type argument (`HomographyProblem`; a
 downstream `efficiency_constant = "cross_validated"` resolves through it). Unknown
 `type`, `loss`, or keys are refused.
 """
-function optimization_strategy_from_toml(d::AbstractDict; class::Type, section::AbstractString = "optimization_strategy",
+function optimization_strategy_from_toml(class::Type, d::AbstractDict; section::AbstractString = "optimization_strategy",
                                       tags::TagRegistry = OPTIMIZATION_STRATEGY_TAGS)
     haskey(d, "type") || throw(ArgumentError("[$section] needs a `type` (one of $(sort(collect(keys(tags)))))"))
     T = tags[d["type"]]     # an unknown or retired tag is refused here, a retired one naming its successor
     T === nothing && (_check_keys(d, ("type",), section); return nothing)   # "none": no local optimization
-    return lo_from_toml(T, d; class, section, tags)
+    return lo_from_toml(T, class, d; section, tags)
 end
 
 """
@@ -184,7 +184,7 @@ lo_concrete(::Type{T}, d::AbstractDict, sec::AbstractString; tags::TagRegistry =
     lo_parametric(T) ? (T{_loss_of(d, sec)}, ("type", "loss")) : (T, ("type",))
 
 """
-    lo_from_toml(T, table; class::Type, section = "optimization_strategy", tags = OPTIMIZATION_STRATEGY_TAGS) -> AbstractOptimizationStrategy
+    lo_from_toml(T, class, table; section = "optimization_strategy", tags = OPTIMIZATION_STRATEGY_TAGS) -> AbstractOptimizationStrategy
 
 The strategy of registry entry `T` (a type or a loss-parametric family,
 registered by any package with [`@lo_registry`](@extref `VisualGeometryToolkitCore.@lo_registry-Tuple{Any, Vararg{Any}}`)) from its TOML table —
@@ -196,7 +196,7 @@ required, every other absent key inherits the defaults. A `efficiency_constant`
 goes through [`lo_resolve_efficiency_constant`](@ref) at
 [`lo_efficiency_constant_shape`](@extref VisualGeometryToolkitCore.lo_efficiency_constant_shape).
 """
-function lo_from_toml(T::Type, d::AbstractDict; class::Type, section::AbstractString = "optimization_strategy",
+function lo_from_toml(T::Type, class::Type, d::AbstractDict; section::AbstractString = "optimization_strategy",
                       tags::TagRegistry = OPTIMIZATION_STRATEGY_TAGS)
     tag = d["type"]
     sec = "$section.$tag"
@@ -220,14 +220,14 @@ function lo_from_toml(T::Type, d::AbstractDict; class::Type, section::AbstractSt
         throw(ArgumentError("[$sec] give `efficiency_constant` or `loss_width`, not both"))
     haskey(d, "loss_width") && return lo_construct(C; defaults, kw..., loss_width = Float64(d["loss_width"]))
     haskey(d, "efficiency_constant") || return lo_construct(C; defaults, kw...)
-    efficiency_constant = lo_resolve_efficiency_constant(C, lo_efficiency_constant_shape(C), d["efficiency_constant"]; class)
+    efficiency_constant = lo_resolve_efficiency_constant(C, lo_efficiency_constant_shape(C), class, d["efficiency_constant"])
     return lo_construct(C; defaults, kw..., efficiency_constant)
 end
 
 # The terminal placement's table names its strategy in a nested `inner` table,
 # read through the same registry (so a downstream inner strategy loads when
 # its tags are merged in); `type` and `inner` are its only keys.
-function lo_from_toml(::Type{<:TerminalLO}, d::AbstractDict; class::Type,
+function lo_from_toml(::Type{<:TerminalLO}, class::Type, d::AbstractDict;
                       section::AbstractString = "optimization_strategy", tags::TagRegistry = OPTIMIZATION_STRATEGY_TAGS)
     sec = "$section.$(d["type"])"
     _check_keys(d, ["type", "inner"], sec)
@@ -235,7 +235,7 @@ function lo_from_toml(::Type{<:TerminalLO}, d::AbstractDict; class::Type,
     inner = d["inner"]
     inner isa AbstractDict ||
         throw(ArgumentError("[$sec] `inner` must be a strategy table ({ type = …, … }), got $(repr(inner))"))
-    return TerminalLO(optimization_strategy_from_toml(inner; class, section = "$sec.inner", tags))
+    return TerminalLO(optimization_strategy_from_toml(class, inner; section = "$sec.inner", tags))
 end
 
 # -----------------------------------------------------------------------------
@@ -249,8 +249,8 @@ end
 # table read by its owner's method of the same generic.
 
 """
-    scoring_from_toml(table; problem, section = "scoring", tags = SCORING_TAGS) -> AbstractScoring
-    scoring_from_toml(T, table; problem, section)
+    scoring_from_toml(problem, table; section = "scoring", tags = SCORING_TAGS) -> AbstractScoring
+    scoring_from_toml(T, problem, table; section)
 
 The RANSAC scorer of its TOML table: `type` looked up in `tags`
 (VisualGeometryToolkitCore's `SCORING_TAGS`, or a downstream merge of it), then
@@ -266,12 +266,12 @@ downstream family).
 Unknown `type` or keys, and a missing key, are an `ArgumentError`.
 [`config_dict`](@ref) writes the table back.
 """
-function scoring_from_toml(d::AbstractDict; problem::Type, section::AbstractString = "scoring",
+function scoring_from_toml(problem::Type, d::AbstractDict; section::AbstractString = "scoring",
                            tags::TagRegistry = VgtkCore.SCORING_TAGS)
     haskey(d, "type") || throw(ArgumentError("[$section] needs a `type` (one of $(sort(collect(keys(tags)))))"))
-    return scoring_from_toml(tags[d["type"]], d; problem, section = "$section.$(d["type"])")
+    return scoring_from_toml(tags[d["type"]], problem, d; section = "$section.$(d["type"])")
 end
-function scoring_from_toml(::Type{T}, d::AbstractDict; problem::Type, section::AbstractString) where {T <: AbstractThresholdScoring}
+function scoring_from_toml(::Type{T}, problem::Type, d::AbstractDict; section::AbstractString) where {T <: AbstractThresholdScoring}
     _refuse_other_width(d, "outlier_halfwidth", "threshold", "a threshold scorer", "the Student-t + uniform scorer's", section)
     _check_keys(d, ("type", "threshold"), section)
     haskey(d, "threshold") || throw(ArgumentError("[$section] needs `threshold` (a scorer's width is its config's)"))
@@ -284,7 +284,7 @@ _refuse_other_width(d::AbstractDict, other, own, who, whose, section) =
     haskey(d, other) && throw(ArgumentError(
         "[$section] `$other` is $whose width, not $(who)'s: $who takes `$own`"))
 
-scoring_from_toml(::Type{T}, ::AbstractDict; problem::Type, section::AbstractString) where {T} =
+scoring_from_toml(::Type{T}, ::Type, ::AbstractDict; section::AbstractString) where {T} =
     throw(ArgumentError("[$section] scorer $T has no TOML reader (its package adds a `scoring_from_toml` method)"))
 
 config_dict(sc::AbstractThresholdScoring{Float64}; tags::TagRegistry = VgtkCore.SCORING_TAGS) =
@@ -326,7 +326,7 @@ function _label_prior_from_toml(d::AbstractDict, section::AbstractString)
     return L(params...)
 end
 
-function scoring_from_toml(::Type{<:StudentTUniformScoring}, d::AbstractDict; problem::Type, section::AbstractString)
+function scoring_from_toml(::Type{<:StudentTUniformScoring}, problem::Type, d::AbstractDict; section::AbstractString)
     _refuse_other_width(d, "threshold", "outlier_halfwidth", "the Student-t + uniform scorer", "a threshold scorer's", section)
     _check_keys(d, _STUDENT_T_KEYS, section)
     haskey(d, "outlier_halfwidth") || throw(ArgumentError("[$section] needs `outlier_halfwidth` (a scorer's width is its config's)"))
@@ -347,7 +347,7 @@ never restated by a caller. Core's `StudentTUniformScoring(P, h; scale_prior,
 label_prior)` takes both priors explicitly; this is the one place they default.
 """
 default_student_t_uniform_scoring(::Type{P}, outlier_halfwidth::Real) where {P} = scoring_from_toml(
-    Dict{String, Any}("type" => "student_t_uniform", "outlier_halfwidth" => Float64(outlier_halfwidth)); problem = P)
+    P, Dict{String, Any}("type" => "student_t_uniform", "outlier_halfwidth" => Float64(outlier_halfwidth)))
 
 # The writer states both priors (a written table reads back the same scorer whatever the defaults file says). The
 # model-certain scorer at a supplied width only: a predictive scorer, or an outlier model that estimates the support,
@@ -369,7 +369,7 @@ end
 # The default strategy of a pipeline — read from the shipped file's
 # [<problem>.ransac] table. This is what every find's `ClassDefault()` resolves to.
 _dflt_lo(class::Type) =
-    optimization_strategy_from_toml(_dflt("$(_class_table(class)).ransac", "local_optimization_strategy"); class,
+    optimization_strategy_from_toml(class, _dflt("$(_class_table(class)).ransac", "local_optimization_strategy");
                                     section = "$(_class_table(class)).ransac.local_optimization_strategy")
 
 # -----------------------------------------------------------------------------

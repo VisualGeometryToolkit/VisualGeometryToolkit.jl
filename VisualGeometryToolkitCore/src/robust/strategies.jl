@@ -276,7 +276,7 @@ scale_interface(::Union{Irls{GaussianShape}, Triggs{GaussianShape}}) = NoScale()
 # (LocalOptimizationDoneRight) registers its strategies with the same macro,
 # against its own defaults table, and states its exceptions as methods of the
 # hooks below — never a copy of the machinery. A caller loading both merges
-# the registries: `optimization_strategy_from_toml(d; class, tags = merge(OPTIMIZATION_STRATEGY_TAGS, Downstream.OPTIMIZATION_STRATEGY_TAGS))`.
+# the registries: `optimization_strategy_from_toml(class, d; tags = merge(OPTIMIZATION_STRATEGY_TAGS, Downstream.OPTIMIZATION_STRATEGY_TAGS))`.
 #
 # The keyword constructor is driven by `fieldnames` and the tag: a field's
 # keyword is the field's name; its default is the strategy's table key

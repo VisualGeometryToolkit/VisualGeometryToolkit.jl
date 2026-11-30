@@ -7,6 +7,11 @@
 implementation spec `docs/design/core-0.14-spec.md`. Every removed name below is in `check_naming`'s
 `RETIRED_NAMES` with its replacement; there are no aliases.
 
+### `Synthetic.epipolar_band_trial` names its model by type
+
+`epipolar_band_trial(EssentialMat; …)` / `epipolar_band_trial(FundMat; …)` (was the Symbol `:E` / `:F`; audit4 N2): a
+model class is a positional type argument, as every class in the stack. Bits `===`.
+
 ### A cache's fields are public readings
 
 `init`'s `EstimationCache` documents its fields as public readings, as a SciML cache's (`cache.prob`): `prob` and `alg`,

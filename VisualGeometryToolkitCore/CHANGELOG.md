@@ -10,7 +10,7 @@ implementation spec `docs/design/core-0.14-spec.md`. Every removed name below is
 ### The LM gate resolves the package's bindings of NLLSsolver (audit3 A1)
 
 `check_duplication`'s `:lm_primitive` found NLLSsolver's solver API only under the literal module name, so `import
-NLLSsolver as NL; NL.optimize!(…)` passed. It now resolves the package's aliases (`import NLLSsolver as NL`, `const NL =
+NLLSsolver as NL; NL.optimize!(…)` went unflagged. It now resolves the package's aliases (`import NLLSsolver as NL`, `const NL =
 NLLSsolver`) and bare imports (`using NLLSsolver: optimize!`, the API names under a whole-module `using NLLSsolver`),
 learned once over the package's files with the private-name gate's readers (`_learn_aliases!`, and `_import_lists`, now the
 one parser of `using`/`import` lists both gates read). NLLSsolver's residual protocol (`getvars`, `computeresjac`, …) is

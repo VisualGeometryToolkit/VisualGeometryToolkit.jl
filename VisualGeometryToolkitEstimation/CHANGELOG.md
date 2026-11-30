@@ -7,6 +7,15 @@ A breaking release on VisualGeometryToolkitCore 0.14 (`[compat]` VisualGeometryT
 docs/design/core-0.14-spec.md in the monorepo). Numerics are unchanged: the golden records of 0.12.2 replay bit for bit
 (`ci/golden/`), the deliberate exceptions listed in `ci/golden/intended_changes.toml`.
 
+### A class is named by its problem type (the owner's ruling, 2026-11-30)
+
+`optimization_strategy_from_toml(table; class)`, `lo_from_toml(T, table; class)` and the
+`lo_resolve_efficiency_constant(T, K, v; class)` hook take the class as a TYPE (`class = HomographyProblem`; a table that
+configures another type names it, `CameraPosesProblem`, `AbsoluteRotations`, `LinearModel`), never a Symbol
+(`class = :homography`). The class table has one owner here, and its public reading is `class_tag(P)` (new, public): the
+tag rule's name of a family problem type with `Problem` stripped (`class_tag(FundMatProblem) == "fund_mat"`), the key a
+downstream package's per-class record stores (LocalOptimizationDoneRight's tuning constants). Bits `===`.
+
 ### `consensus_posterior!` (audit3 M1)
 
 `consensus_posterior(pws, problem, cs, buf, scoring, a)` re-seeds `pws` in place, so it is `consensus_posterior!` (the

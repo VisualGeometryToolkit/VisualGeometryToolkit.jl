@@ -101,7 +101,7 @@ CameraPosesProblem(correspondences; settings...) = CameraPosesProblem(correspond
 const _CAMERA_POSES_STOPS = LmStops(; max_iter = _dflt("camera_poses_problem", "max_iter"), ftol = _dflt("camera_poses_problem", "ftol"),
                                     xtol = _dflt("camera_poses_problem", "xtol"))
 default_stops(::CameraPosesProblem) = _CAMERA_POSES_STOPS
-default_optimization_strategy(::CameraPosesProblem) = _dflt_strategy("camera_poses_problem", :camera_poses_problem)
+default_optimization_strategy(::CameraPosesProblem) = _dflt_strategy("camera_poses_problem", CameraPosesProblem)
 # The block contract (Core's multi-block LM): the bundle stated ONCE at the guess by the one pipeline of every
 # parametrization (`_camera_poses`) — its blocks, its variables and the assembly of its result (`block_structure`) —
 # and the result assembled from that statement with Core's solution and residual summary (`block_result`): the

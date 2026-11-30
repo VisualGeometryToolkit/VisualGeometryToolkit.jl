@@ -46,18 +46,18 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
         # following the scorer — the circle and the ellipse the robustified LM
         # at its stated multiple. (The strategies' tables and their cross-validated operating
         # points are LocalOptimizationDoneRight's.)
-        for class in map(row -> row[2], VgtkEstimation._CLASS_TABLE)
-            @test _dflt_lo(class) == (class in (:circle, :ellipse) ? Triggs{WelschShape}(efficiency_constant = 2.5) :
-                                      class === :bearing_pose ? Irls{GaussianShape}() : Irls{TLSShape}())
+        for class in map(first, VgtkEstimation._CLASS_TABLE)
+            @test _dflt_lo(class) == (class in (CircleProblem, EllipseProblem) ? Triggs{WelschShape}(efficiency_constant = 2.5) :
+                                      class === BearingPoseProblem ? Irls{GaussianShape}() : Irls{TLSShape}())
         end
         @test !haskey(_TOML_DEFAULTS, "tuning_constants")
     end
 
     @testset "a cross-validated efficiency constant is LocalOptimizationDoneRight's to resolve" begin
         lo_from(loss, efficiency_constant) = optimization_strategy_from_toml(
-            Dict("type" => "irls", "loss" => loss, "efficiency_constant" => efficiency_constant); class = :homography
+            Dict("type" => "irls", "loss" => loss, "efficiency_constant" => efficiency_constant); class = HomographyProblem
         )
-        for class in map(row -> row[2], VgtkEstimation._CLASS_TABLE)
+        for class in map(first, VgtkEstimation._CLASS_TABLE)
             @test _dflt_lo(class) isa AbstractOptimizationStrategy
         end
         # The core has no tuning constants: the request is refused with the way
@@ -79,10 +79,10 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
         # The retired spellings fail loudly: an old `k` or `kernel` key is an
         # unknown key, never silently read.
         @test_throws ArgumentError optimization_strategy_from_toml(
-            Dict("type" => "irls", "kernel" => "welsch", "efficiency_constant" => 1.0); class = :homography
+            Dict("type" => "irls", "kernel" => "welsch", "efficiency_constant" => 1.0); class = HomographyProblem
         )
         @test_throws ArgumentError optimization_strategy_from_toml(
-            Dict("type" => "irls", "loss" => "welsch", "k" => 1.0); class = :homography
+            Dict("type" => "irls", "loss" => "welsch", "k" => 1.0); class = HomographyProblem
         )
     end
 
@@ -128,7 +128,7 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
                 @test !haskey(tbl, toml_key(Any, f))
             end
         end
-        for (_, _, table, _) in VgtkEstimation._CLASS_TABLE
+        for table in (VgtkEstimation._class_table(row[1]) for row in VgtkEstimation._CLASS_TABLE)
             tbl = _TOML_DEFAULTS[table]["ransac"]
             @test haskey(tbl, "scoring")              # the class's scorer table (scoring_from_toml)
             @test !haskey(tbl, "threshold") && !haskey(tbl, "outlier_halfwidth")   # never a bare width: it is its scorer's
@@ -158,12 +158,12 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
 
             # A strategy table from the file: present keys override, absent inherit.
             run = TOML.parsefile(p)
-            h = optimization_strategy_from_toml(run["homography_problem"]["ransac"]["local_optimization_strategy"]; class = :homography)
+            h = optimization_strategy_from_toml(run["homography_problem"]["ransac"]["local_optimization_strategy"]; class = HomographyProblem)
             @test h isa Irls{HuberShape}
             @test sm(h) == 2.0
             @test h.max_iter == VgtkCore.lo_defaults(Irls)["irls"]["max_iter"]   # inherited
 
-            e = optimization_strategy_from_toml(run["essential_problem"]["ransac"]["local_optimization_strategy"]; class = :essential)
+            e = optimization_strategy_from_toml(run["essential_problem"]["ransac"]["local_optimization_strategy"]; class = EssentialProblem)
             @test e isa Irls{WelschShape}
             @test e.max_iter == 7
             @test VgtkCore.lo_width(e) === nothing                 # no width: follows the scorer
@@ -185,7 +185,7 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
             @test_throws ArgumentError RansacConfig(success_prob = 0.0)
             @test_throws ArgumentError RansacConfig(success_prob = 1.5)
             @test RansacConfig(success_prob = 1.0).success_prob == 1.0
-            lo_bad(tbl) = optimization_strategy_from_toml(tbl; class = :homography)
+            lo_bad(tbl) = optimization_strategy_from_toml(tbl; class = HomographyProblem)
             @test_throws ArgumentError lo_bad(Dict("type" => "irls", "loss" => "welch", "efficiency_constant" => 1.0))               # unknown loss
             @test_throws ArgumentError lo_bad(Dict("type" => "irlss", "loss" => "welsch", "efficiency_constant" => 1.0))             # unknown type
             @test_throws ArgumentError lo_bad(Dict("type" => "irls", "efficiency_constant" => 1.0))                                  # no loss
@@ -216,18 +216,18 @@ using VisualGeometryToolkitEstimation: _dflt, _TOML_DEFAULTS, _dflt_lo
                 takes_efficiency_constant && (tbl["efficiency_constant"] = 1.0)
                 hasfield(T, :inner) &&
                     (tbl["inner"] = Dict{String, Any}("type" => "irls", "loss" => "welsch", "efficiency_constant" => 1.0))
-                lo = optimization_strategy_from_toml(tbl; class = :homography)
+                lo = optimization_strategy_from_toml(tbl; class = HomographyProblem)
                 d = config_dict(lo)
                 for f in fieldnames(T)
                     f in VgtkCore.toml_skip_fields(T) && continue   # scale interface: not a config key
                     @test haskey(d, toml_key(Any, f))
                 end
-                @test optimization_strategy_from_toml(d; class = :homography) == lo
+                @test optimization_strategy_from_toml(d; class = HomographyProblem) == lo
             end
             # the null strategy and a width given as an absolute loss width round-trip too
-            @test optimization_strategy_from_toml(config_dict(nothing); class = :homography) == nothing
+            @test optimization_strategy_from_toml(config_dict(nothing); class = HomographyProblem) == nothing
             lw = Irls{WelschShape}(loss_width = 2.5)
-            @test optimization_strategy_from_toml(config_dict(lw); class = :homography) == lw
+            @test optimization_strategy_from_toml(config_dict(lw); class = HomographyProblem) == lw
         end
     end
 

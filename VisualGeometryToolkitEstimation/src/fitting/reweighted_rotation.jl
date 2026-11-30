@@ -77,7 +77,7 @@ function __solve(
     who = "ReweightedLeastSquares (rotation)"
     n = length(cs)
     n >= 2 || throw(ArgumentError("$who needs at least 2 direction pairs, got $n"))
-    optimization_strategy, tol = _reweighted_settings(alg, "reweighted_least_squares.rotation", who)
+    optimization_strategy, tol = _reweighted_settings(alg, RotMatrix{3}, "reweighted_least_squares.rotation", who)
     f = _fit_irls(who, optimization_strategy, scale, width, 2)
     as = SVector{3, Float64}[_unit_direction(a, i) for (i, a) in enumerate(sources(cs))]
     bs = SVector{3, Float64}[_unit_direction(b, i) for (i, b) in enumerate(targets(cs))]

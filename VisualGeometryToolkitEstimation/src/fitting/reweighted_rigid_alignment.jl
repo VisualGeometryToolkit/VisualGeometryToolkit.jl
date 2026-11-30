@@ -71,7 +71,7 @@ function _rigid_alignment_plain(cs::AbstractVector{<:Correspondence{<:StaticVect
                                 alg::ReweightedLeastSquares; scale = nothing, width::Union{Nothing, Real} = nothing)
     who = "ReweightedLeastSquares (rigid alignment)"
     n = length(cs)
-    optimization_strategy, tol = _reweighted_settings(alg, "reweighted_least_squares.rigid_alignment", who; strategy = false)
+    optimization_strategy, tol = _reweighted_settings(alg, EuclideanMap{3}, "reweighted_least_squares.rigid_alignment", who; strategy = false)
     f = _fit_irls(who, optimization_strategy, scale, width, 3)
     as = SVector{3, Float64}[SVector{3, Float64}(a) for a in sources(cs)]
     bs = SVector{3, Float64}[SVector{3, Float64}(b) for b in targets(cs)]

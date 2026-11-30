@@ -125,17 +125,19 @@ _width_keys(::Type{<:Union{Irls{GaussianShape}, Triggs{GaussianShape}}}) = ()
 _from_toml(::Type{T}, ::Val{F}, v) where {T <: AbstractOptimizationStrategy, F} = lo_field_from_toml(T, Val(F), v)
 
 """
-    lo_resolve_efficiency_constant(T, K, value; class::Symbol) -> Float64
+    lo_resolve_efficiency_constant(T, K, value; class::Type) -> Float64
 
 A TOML `efficiency_constant` of strategy `T`, read for loss shape `K`
-([`lo_efficiency_constant_shape`](@extref VisualGeometryToolkitCore.lo_efficiency_constant_shape)) in pipeline model class `class`. A number
+([`lo_efficiency_constant_shape`](@extref VisualGeometryToolkitCore.lo_efficiency_constant_shape)) in the pipeline's class `class`, named by its type (a family
+problem type such as `HomographyProblem`, whose [`class_tag`](@ref) keys per-class records; or the type a
+configuration table belongs to, `CameraPosesProblem`). A number
 is the caller's own and claims nothing about provenance, so it is taken as
 given. A string is refused here: `"cross_validated"` names the accv2026
 operating points, LocalOptimizationDoneRight's tuning constants, which its
 strategies resolve with a method of this hook.
 """
-lo_resolve_efficiency_constant(::Type, ::Type, v::Real; class::Symbol) = Float64(v)
-lo_resolve_efficiency_constant(::Type, ::Type, v::AbstractString; class::Symbol) = throw(ArgumentError(
+lo_resolve_efficiency_constant(::Type, ::Type, v::Real; class::Type) = Float64(v)
+lo_resolve_efficiency_constant(::Type, ::Type, v::AbstractString; class::Type) = throw(ArgumentError(
     v == "cross_validated" ?
     "efficiency_constant = \"cross_validated\" is resolved by LocalOptimizationDoneRight's tuning " *
         "constants: load the strategy through its tags (tags = merge(VisualGeometryToolkitEstimation.OPTIMIZATION_STRATEGY_TAGS, " *
@@ -149,17 +151,17 @@ function _loss_of(d::AbstractDict, section)
 end
 
 """
-    optimization_strategy_from_toml(table; class::Symbol, section = "optimization_strategy", tags = OPTIMIZATION_STRATEGY_TAGS) -> AbstractOptimizationStrategy
+    optimization_strategy_from_toml(table; class::Type, section = "optimization_strategy", tags = OPTIMIZATION_STRATEGY_TAGS) -> AbstractOptimizationStrategy
 
 Build a local-optimization strategy from its TOML table (see the registry
 comment above). `tags` is the strategy registry the `type` is looked up in —
 [`OPTIMIZATION_STRATEGY_TAGS`](@ref), or its merge with a downstream package's
 (`merge(OPTIMIZATION_STRATEGY_TAGS, LocalOptimizationDoneRight.LODR_STRATEGY_TAGS)`); the entry is then
-built by [`lo_from_toml`](@ref). `class` is the pipeline's model class (a
+built by [`lo_from_toml`](@ref). `class` is the pipeline's class, named by its type (`class = HomographyProblem`; a
 downstream `efficiency_constant = "cross_validated"` resolves through it). Unknown
 `type`, `loss`, or keys are refused.
 """
-function optimization_strategy_from_toml(d::AbstractDict; class::Symbol, section::AbstractString = "optimization_strategy",
+function optimization_strategy_from_toml(d::AbstractDict; class::Type, section::AbstractString = "optimization_strategy",
                                       tags::TagRegistry = OPTIMIZATION_STRATEGY_TAGS)
     haskey(d, "type") || throw(ArgumentError("[$section] needs a `type` (one of $(sort(collect(keys(tags)))))"))
     T = tags[d["type"]]     # an unknown or retired tag is refused here, a retired one naming its successor
@@ -182,7 +184,7 @@ lo_concrete(::Type{T}, d::AbstractDict, sec::AbstractString; tags::TagRegistry =
     lo_parametric(T) ? (T{_loss_of(d, sec)}, ("type", "loss")) : (T, ("type",))
 
 """
-    lo_from_toml(T, table; class::Symbol, section = "optimization_strategy", tags = OPTIMIZATION_STRATEGY_TAGS) -> AbstractOptimizationStrategy
+    lo_from_toml(T, table; class::Type, section = "optimization_strategy", tags = OPTIMIZATION_STRATEGY_TAGS) -> AbstractOptimizationStrategy
 
 The strategy of registry entry `T` (a type or a loss-parametric family,
 registered by any package with [`@lo_registry`](@extref `VisualGeometryToolkitCore.@lo_registry-Tuple{Any, Vararg{Any}}`)) from its TOML table —
@@ -194,7 +196,7 @@ required, every other absent key inherits the defaults. A `efficiency_constant`
 goes through [`lo_resolve_efficiency_constant`](@ref) at
 [`lo_efficiency_constant_shape`](@extref VisualGeometryToolkitCore.lo_efficiency_constant_shape).
 """
-function lo_from_toml(T::Type, d::AbstractDict; class::Symbol, section::AbstractString = "optimization_strategy",
+function lo_from_toml(T::Type, d::AbstractDict; class::Type, section::AbstractString = "optimization_strategy",
                       tags::TagRegistry = OPTIMIZATION_STRATEGY_TAGS)
     tag = d["type"]
     sec = "$section.$tag"
@@ -225,7 +227,7 @@ end
 # The terminal placement's table names its strategy in a nested `inner` table,
 # read through the same registry (so a downstream inner strategy loads when
 # its tags are merged in); `type` and `inner` are its only keys.
-function lo_from_toml(::Type{<:TerminalLO}, d::AbstractDict; class::Symbol,
+function lo_from_toml(::Type{<:TerminalLO}, d::AbstractDict; class::Type,
                       section::AbstractString = "optimization_strategy", tags::TagRegistry = OPTIMIZATION_STRATEGY_TAGS)
     sec = "$section.$(d["type"])"
     _check_keys(d, ["type", "inner"], sec)
@@ -366,7 +368,7 @@ end
 
 # The default strategy of a pipeline — read from the shipped file's
 # [<problem>.ransac] table. This is what every find's `ClassDefault()` resolves to.
-_dflt_lo(class::Symbol) =
+_dflt_lo(class::Type) =
     optimization_strategy_from_toml(_dflt("$(_class_table(class)).ransac", "local_optimization_strategy"); class,
                                     section = "$(_class_table(class)).ransac.local_optimization_strategy")
 

@@ -21,32 +21,45 @@
 # The class of a family problem, and its configuration of record
 # -----------------------------------------------------------------------------
 
-# THE table of the family problems' classes: the problem type, its class (the name the per-class tuning constants are
-# keyed by, LocalOptimizationDoneRight's too), its `configs/default.toml` table — the problem type's tag (`snake_case`
-# of its name: `[<problem>.ransac]`, `[<problem>.levenberg_marquardt]`) — and whether its model class has an extent
-# check (a context `extent` of any other problem is refused). One row per class; `_problem_class`, `_REFINE_CLASSES`,
-# `_class_table` and `_takes_extent` read it.
+# THE table of the family problems' classes, its one owner: the problem type, its CLASS TAG (the tag rule's name of the
+# type with its `Problem` suffix stripped: "homography", "fund_mat", …; the per-class tuning constants are keyed by it,
+# LocalOptimizationDoneRight's too, through `class_tag`), and whether its model class has an extent check (a context
+# `extent` of any other problem is refused). A class is named by its problem TYPE everywhere (`class = HomographyProblem`);
+# its `configs/default.toml` tables are `[<tag>_problem.ransac]` and `[<tag>_problem.levenberg_marquardt]`. One row per
+# class; `_problem_class`, `class_tag`, `_class_table`, `_takes_extent` and the refine defaults read it. (The tags are
+# written here, not derived from `nameof`: four of the types are aliases of `MinimalSolveProblem`.)
 const _CLASS_TABLE = (
-    (HomographyProblem, :homography, "homography_problem", true), (FundMatProblem, :fundmat, "fund_mat_problem", false),
-    (EssentialProblem, :essential, "essential_problem", false), (RotationProblem, :rotation, "rotation_problem", false),
-    (CircleProblem, :circle, "circle_problem", false), (EllipseProblem, :ellipse, "ellipse_problem", false),
-    (AbsolutePoseProblem, :absolute_pose, "absolute_pose_problem", true),
-    (BearingPoseProblem, :bearing_pose, "bearing_pose_problem", false),
-    (RadialHomographyProblem, :radial_homography, "radial_homography_problem", true),
-    (RadialCameraProblem, :radial_camera, "radial_camera_problem", true), (HandEyeProblem, :hand_eye, "hand_eye_problem", false))
-# The class of a problem type, or `nothing` (no class: a caller's own problem, the line problems, a pool-frame problem
-# names its scorer).
+    (HomographyProblem, "homography", true), (FundMatProblem, "fund_mat", false), (EssentialProblem, "essential", false),
+    (RotationProblem, "rotation", false), (CircleProblem, "circle", false), (EllipseProblem, "ellipse", false),
+    (AbsolutePoseProblem, "absolute_pose", true), (BearingPoseProblem, "bearing_pose", false),
+    (RadialHomographyProblem, "radial_homography", true), (RadialCameraProblem, "radial_camera", true),
+    (HandEyeProblem, "hand_eye", false))
+# The class of a problem (or problem type): its family problem type, or `nothing` (no class: a caller's own problem, the
+# line problems, a pool-frame problem names its scorer).
 _problem_class(p) = _problem_class(typeof(p))
 _problem_class(::Type) = nothing
 _problem_class(::Type{<:BoundedProblem{P}}) where {P} = _problem_class(P)
 _takes_extent(_f) = false
-for (P, class, _, extent) in _CLASS_TABLE
-    @eval _problem_class(::Type{<:$P}) = $(QuoteNode(class))
+
+"""
+    class_tag(P::Type) -> String
+
+The class tag of the family problem type `P` (`class_tag(FundMatProblem) == "fund_mat"`): the tag rule's name of the
+type with its `Problem` suffix stripped. A configuration names a problem class by it (its tables are
+`[<tag>_problem.ransac]` and `[<tag>_problem.levenberg_marquardt]`; a downstream package's per-class records, such as
+LocalOptimizationDoneRight's `[[tuning_constants]] problem`, store it), and code names the class by the type itself
+(`optimization_strategy_from_toml(table; class = HomographyProblem)`). A type without a class of record is an
+`ArgumentError` naming the classes.
+"""
+class_tag(P::Type) = throw(ArgumentError(string(P, " has no problem class of record; the classes are ",
+    join((string(row[1], " (\"", row[2], "\")") for row in _CLASS_TABLE), ", "))))
+for (P, tag, extent) in _CLASS_TABLE
+    @eval _problem_class(::Type{<:$P}) = $P
+    @eval class_tag(::Type{<:$P}) = $tag
     extent && @eval _takes_extent(::$P) = true
 end
 # A class's configuration table, its problem's tag.
-const _CLASS_TABLES = NamedTuple{map(row -> row[2], _CLASS_TABLE)}(map(row -> row[3], _CLASS_TABLE))
-_class_table(class::Symbol) = getfield(_CLASS_TABLES, class)::String
+_class_table(P::Type) = class_tag(P) * "_problem"
 
 # The scorer a find runs: the algorithm's, or (`ClassDefault()`) the class's scorer of record — configs/default.toml
 # `[<problem>.ransac] scoring`, read by the one scorer reader for the problem's type — its width in the problem's
@@ -56,7 +69,7 @@ _class_scoring(problem, ::ClassDefault) = _class_scoring(problem, _problem_class
 _class_scoring(problem, ::Nothing, ::ClassDefault) = throw(ArgumentError(
     "a $(nameof(typeof(problem))) has no class of record to default its scorer from: give `Ransac(; scoring = …)` " *
         "(a threshold scorer such as MsacScoring, the Student-t + uniform scorer with its outlier half-width, …)"))
-_class_scoring(problem, class::Symbol, ::ClassDefault) =
+_class_scoring(problem, class::Type, ::ClassDefault) =
     _in_problem_unit(scoring_from_toml(_dflt("$(_class_table(class)).ransac", "scoring"); problem = typeof(problem),
                                        section = "$(_class_table(class)).ransac.scoring"), problem)
 
@@ -66,7 +79,7 @@ _class_scoring(problem, class::Symbol, ::ClassDefault) =
 _class_lo(_problem, lo, _scoring) = lo
 _class_lo(problem, ::ClassDefault, scoring) = _class_lo(_problem_class(problem), scoring)
 _class_lo(::Nothing, scoring) = default_local_optimization_strategy(scoring)
-_class_lo(class::Symbol, _scoring) = _dflt_lo(class)
+_class_lo(class::Type, _scoring) = _dflt_lo(class)
 
 # The unit of a class's file width (`threshold` or `outlier_halfwidth`): the problem's residual unit (pixels) for every
 # pixel-data class — E and PnP included, whose residuals are whitened into pixels by the cameras — where the file value
@@ -87,19 +100,20 @@ _width_unit(_problem) = nothing   # a unit-free class's width unit is its proble
 
 # The strategy of record of a refine class: configs/default.toml [<problem>.levenberg_marquardt] `optimization_strategy`. Read once,
 # into the constant `_REFINE_STRATEGY_DEFAULTS` (after config_toml.jl), and looked up by a class known at compile time
-# (`Val`), so the default is inferred.
-const _REFINE_CLASSES = map(row -> row[2], _CLASS_TABLE)
-_dflt_strategy(section::AbstractString, class::Symbol) =
+# (a method per class, indexing the constant tuple), so the default is inferred.
+_dflt_strategy(section::AbstractString, class::Type) =
     optimization_strategy_from_toml(_dflt(section, "optimization_strategy"); class, section = "$section.optimization_strategy")
 _read_refine_strategy_defaults() =
-    NamedTuple{_REFINE_CLASSES}(map(c -> _dflt_strategy("$(_class_table(c)).levenberg_marquardt", c), _REFINE_CLASSES))
-_refine_default(::Val{C}) where {C} = getfield(_REFINE_STRATEGY_DEFAULTS, C)
+    map(row -> _dflt_strategy("$(_class_table(row[1])).levenberg_marquardt", row[1]), _CLASS_TABLE)
+for (i, (P, _, _)) in enumerate(_CLASS_TABLE)
+    @eval _refine_default(::Type{<:$P}) = _REFINE_STRATEGY_DEFAULTS[$i]
+end
 
 # The LevenbergMarquardt refine's `ClassDefault()` of a family problem (Core's contract generic); a problem without a
 # class has none (Core's refusal: "has no class of record").
 default_optimization_strategy(p::AbstractRansacProblem) = _refine_default(p, _problem_class(p))
 _refine_default(p, ::Nothing) = @invoke default_optimization_strategy(p::Any)
-_refine_default(_p, class::Symbol) = _refine_default(Val(class))
+_refine_default(_p, class::Type) = _refine_default(class)
 
 # The one parameter-holding keyword is `fixed` (the owner's ruling, 2026-11-11: NLLSsolver's word), naming the
 # exceptions; its other spellings, `free`, `fix`, `fixed_params` and `hold`, are refused by Core's one refusal of a

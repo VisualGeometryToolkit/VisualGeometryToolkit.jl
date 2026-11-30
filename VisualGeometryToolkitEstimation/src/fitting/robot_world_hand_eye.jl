@@ -600,7 +600,7 @@ function _robot_world_plain(markers::_PlainMarkers{K}, p, alg::ReweightedLeastSq
     σ_rot isa Union{Nothing, Real} && σ_trans isa Union{Nothing, Real} || throw(ArgumentError(
         "ReweightedLeastSquares (robot-world hand-eye): σ_rot and σ_trans are plain numbers beside plain poses (or nothing)"))
     who = "ReweightedLeastSquares (robot-world hand-eye)"
-    optimization_strategy, tol = _reweighted_settings(alg, "reweighted_least_squares.robot_world_hand_eye_calibration", who; strategy = false)
+    optimization_strategy, tol = _reweighted_settings(alg, RobotWorldHandEyeCalibration, "reweighted_least_squares.robot_world_hand_eye_calibration", who; strategy = false)
     f = _fit_irls(who, optimization_strategy, scale, width, 6)
     f === nothing || (σ_rot !== nothing && σ_trans !== nothing) || throw(ArgumentError(
         "$who: a robust fit needs `σ_rot` and `σ_trans` — the whitening its scale is in; " *

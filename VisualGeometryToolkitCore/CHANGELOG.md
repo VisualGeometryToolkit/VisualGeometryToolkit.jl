@@ -7,6 +7,12 @@
 implementation spec `docs/design/core-0.14-spec.md`. Every removed name below is in `check_naming`'s
 `RETIRED_NAMES` with its replacement; there are no aliases.
 
+### A cache's fields are public readings
+
+`init`'s `EstimationCache` documents its fields as public readings, as a SciML cache's (`cache.prob`): `prob` and `alg`,
+what it solves now, and `cache`, the algorithm's own cache, whose type its owner documents (a staged `__init` that returns
+its next stage's `init`: `c.cache.prob` is that stage's problem). Only `reinit!` changes them.
+
 ### The LM gate resolves the package's bindings of NLLSsolver (audit3 A1)
 
 `check_duplication`'s `:lm_primitive` found NLLSsolver's solver API only under the literal module name, so `import

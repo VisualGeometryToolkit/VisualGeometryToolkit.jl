@@ -8,18 +8,18 @@
     # strategies_tests); this item holds what this package owns: its registry and its TOML reader and writer.
     using Test
     using VisualGeometryToolkitCore: CauchyShape
-    using VisualGeometryToolkitEstimation: OPTIMIZATION_STRATEGY_TAGS, optimization_strategy_from_toml, config_dict
+    using VisualGeometryToolkitEstimation: OPTIMIZATION_STRATEGY_TAGS, optimization_strategy_from_toml, config_dict, CircleProblem
     using VisualGeometryToolkitCore: Triggs
     lo = Triggs{CauchyShape}(efficiency_constant = 2.5)
     @test OPTIMIZATION_STRATEGY_TAGS["triggs"] === Triggs
     @test optimization_strategy_from_toml(Dict{String, Any}("type" => "triggs", "loss" => "cauchy", "efficiency_constant" => 2.5);
-                                       class = :circle) == lo
-    @test optimization_strategy_from_toml(config_dict(lo); class = :circle) == lo
+                                       class = CircleProblem) == lo
+    @test optimization_strategy_from_toml(config_dict(lo); class = CircleProblem) == lo
     # a table with no constant reads the strategy with none (a refine's efficiency_constant(K, d))
-    @test optimization_strategy_from_toml(Dict{String, Any}("type" => "triggs", "loss" => "cauchy"); class = :circle) ==
+    @test optimization_strategy_from_toml(Dict{String, Any}("type" => "triggs", "loss" => "cauchy"); class = CircleProblem) ==
         Triggs{CauchyShape}()
     @test_throws ArgumentError optimization_strategy_from_toml(Dict{String, Any}("type" => "triggs", "loss" => "cauchy", "loss_width" => 2.0);
-                                                            class = :circle)
+                                                            class = CircleProblem)
 end
 
 @testitem "Triggs: the homography and the circle refit with it" setup = [HomographyScenes] begin
@@ -66,7 +66,7 @@ end
     using VisualGeometryToolkitEstimation: CircleProblem
     using Test, StableRNGs, LinearAlgebra, StaticArrays
     using VisualGeometryToolkitCore: GaussianShape, Point2, Circle
-    using VisualGeometryToolkitEstimation: optimization_strategy_from_toml, config_dict
+    using VisualGeometryToolkitEstimation: optimization_strategy_from_toml, config_dict, CircleProblem
     using VisualGeometryToolkitCore: Triggs, Irls
     import VisualGeometryToolkitCore as VgtkCore
     admits(f) = try
@@ -88,8 +88,8 @@ end
         n_admitted += 1
         lo = Triggs{K}(; width...)
         toml = Dict{String, Any}("type" => "triggs", "loss" => tag, (K === GaussianShape ? () : ("efficiency_constant" => 2.5,))...)
-        @test optimization_strategy_from_toml(toml; class = :circle) == lo
-        @test optimization_strategy_from_toml(config_dict(lo); class = :circle) == lo
+        @test optimization_strategy_from_toml(toml; class = CircleProblem) == lo
+        @test optimization_strategy_from_toml(config_dict(lo); class = CircleProblem) == lo
         # outlier-free points at σ = 0.3 px: to the noise level (σ/√100 ≈ 0.03 px)
         r = K === GaussianShape ? nothing : solve(RefineProblem(CircleProblem(pts), g), LevenbergMarquardt(; optimization_strategy = lo); scale = 0.3)
         r === nothing && continue          # (least squares is spelled `nothing` on a refine: refine_contract_tests.jl)

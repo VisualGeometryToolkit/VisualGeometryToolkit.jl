@@ -55,6 +55,10 @@ Built.
 - The constructor is `FitResult(u, retcode, stop_rule, stats, rms, n, metadata; resid, prob, alg, original)`.
 - `SolveStats(; nsteps, nf, njacs, nfactors, nsolve)`, immutable.
 - `with_problem(r, prob, alg)` sets `prob` and `alg`; only the front end calls it.
+- **A cache's fields are public readings** (owner, 2026-11-30, SciML's `cache.prob`): `init`'s `EstimationCache` holds
+  `prob` and `alg`, what it solves now, and `cache`, the algorithm's own cache, whose type and readings its owner
+  documents (a staged `__init` returning its next stage's `init`: `c.cache.prob` that stage's problem). Only `reinit!`
+  changes them.
 - **Read fields by field:** `r.u`, `r.retcode`, `r.stats.nsteps`, `r.stop_rule`, `r.rms`, `r.n`, `r.resid`,
   `r.metadata.<field>`. The success test is `successful_retcode(r)`.
 - **Read cross-type contract quantities by their function ONLY:** `noise_scale`, `scale_source`, `weights`,
@@ -1497,3 +1501,19 @@ These are done in Core 0.14, each with its own commit:
   - VisualRadiometryToolkitCore 0.2.0: `VignettingLeastSquares` takes the camera as the problem's context,
     `EstimationProblem(typeof(field), (f, field), (; camera))`, read by `read_context` (N1).
   - PanoramaStitching: the example README names the bundle's termination record (`ReturnCode`, `StopRule`) (P2).
+- 2026-11-30 (owner, LODR N2 and the class Symbol, option (a)): a problem class is named by its problem TYPE. Estimation's
+  public `class` keyword (`optimization_strategy_from_toml(table; class)`, `lo_from_toml`) and the
+  `lo_resolve_efficiency_constant(T, K, v; class)` hook take the type (`class = HomographyProblem`; a non-family table's
+  class is the type it configures: `CameraPosesProblem`, `AbsoluteRotations`, `LinearModel`, PanoramaStitching's
+  `RotationBundleProblem`), and every caller follows (Estimation, LocalOptimizationDoneRight, RC experiments, CaliBlobs,
+  PanoramaStitching, BlobBoards: `board_ransac_from_toml(P, d)`, the class `P` itself). The class table has ONE owner,
+  Estimation's `_CLASS_TABLE` (problem type, tag, extent check); its public reading is `class_tag(P)`, the tag rule's name
+  of the type with `Problem` stripped ("fund_mat"), stated in the table because four of the types are aliases of
+  `MinimalSolveProblem`. LocalOptimizationDoneRight's `tuning_constant(P, shape; features, dataset)` takes the type and keys
+  its registry by `class_tag(P)`; its stored tags follow the tag rule through its converter, configuration version 4: a
+  `values` step moves `[[tuning_constants]] problem` (Estimation's old class Symbols, "fundmat") to
+  `[[class_tuning_constants]] class` ("fund_mat"), tested on the stored config of record at version 3. No public name was
+  renamed (no RETIRED_NAMES row); `features`/`dataset` stay provenance labels. Bits `===`.
+- 2026-11-30 (owner, RC NEW-1 follow-up): an `EstimationCache`'s fields are public readings (§2), so RadiometricCamera's
+  drivers read the started problem as `init(EstimationProblem(CalibrationEstimate, data), alg).cache.prob`: the
+  calibration's `__init` returns its refinement stage's `init`, documented by RC. One construction path.

@@ -61,10 +61,12 @@ ReweightedLeastSquares(; optimization_strategy = ClassDefault(), tol = ClassDefa
 estimator_kind(::ReweightedLeastSquares) = FitKind()
 
 # The algorithm's settings on a problem class: the caller's, or (`ClassDefault()`) the class's of record — its
-# configs/default.toml table `section` (`strategy = false`: the class's default strategy is `nothing`).
-function _reweighted_settings(alg::ReweightedLeastSquares, section::AbstractString, who::AbstractString; strategy::Bool = true)
+# configs/default.toml table `section`, the class named by its model type `class` (`strategy = false`: the class's
+# default strategy is `nothing`).
+function _reweighted_settings(alg::ReweightedLeastSquares, class::Type, section::AbstractString, who::AbstractString;
+                              strategy::Bool = true)
     lo = alg.optimization_strategy isa ClassDefault ?
-        (strategy ? _check_irls_strategy(who, _dflt_strategy(section, Symbol(section))) : nothing) :
+        (strategy ? _check_irls_strategy(who, _dflt_strategy(section, class)) : nothing) :
         alg.optimization_strategy
     tol = alg.tol isa ClassDefault ? _dflt(section, "tol")::Float64 : alg.tol
     lo isa Union{Nothing, AbstractOptimizationStrategy} || throw(ArgumentError(

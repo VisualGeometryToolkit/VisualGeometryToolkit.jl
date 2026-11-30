@@ -43,14 +43,14 @@ function same_run(r_default, r_explicit)
 end
 
 @testset "the class scorers of record: MSAC at the threshold conventions" begin
-    for class in (:homography, :fundmat, :essential, :rotation, :circle, :ellipse, :absolute_pose, :bearing_pose,
-                  :radial_homography, :radial_camera, :hand_eye)
+    for class in (HomographyProblem, FundMatProblem, EssentialProblem, RotationProblem, CircleProblem, EllipseProblem, AbsolutePoseProblem, BearingPoseProblem,
+                  RadialHomographyProblem, RadialCameraProblem, HandEyeProblem)
         @test _dflt("$(_class_table(class)).ransac", "scoring")["type"] == "msac"
         @test !haskey(_dflt("$(_class_table(class)).ransac", "scoring"), "outlier_halfwidth")
     end
-    @test (thr(:homography), thr(:fundmat), thr(:essential), thr(:absolute_pose)) == (3.0, 3.0, 1.0, 8.0)
-    @test (thr(:radial_homography), thr(:radial_camera), thr(:hand_eye)) == (3.0, 3.0, 0.01)
-    for class in (:homography, :fundmat, :essential, :absolute_pose, :radial_homography, :radial_camera, :hand_eye)
+    @test (thr(HomographyProblem), thr(FundMatProblem), thr(EssentialProblem), thr(AbsolutePoseProblem)) == (3.0, 3.0, 1.0, 8.0)
+    @test (thr(RadialHomographyProblem), thr(RadialCameraProblem), thr(HandEyeProblem)) == (3.0, 3.0, 0.01)
+    for class in (HomographyProblem, FundMatProblem, EssentialProblem, AbsolutePoseProblem, RadialHomographyProblem, RadialCameraProblem, HandEyeProblem)
         @test _dflt_lo(class) == Irls{TLSShape}()                     # follows MSAC's threshold
     end
     # the default scorer, and the workspace a problem type is pre-allocated for
@@ -67,7 +67,7 @@ end
         cs, n_in = h_scene()
         p = HomographyProblem(cs)
         r = solve(EstimationProblem(HomographyProblem(cs)), Ransac(); rng = StableRNG(1))
-        same_run(r, solve(EstimationProblem(HomographyProblem(cs)), Ransac(; scoring = MsacScoring(p; threshold = thr(:homography))); rng = StableRNG(1)))
+        same_run(r, solve(EstimationProblem(HomographyProblem(cs)), Ransac(; scoring = MsacScoring(p; threshold = thr(HomographyProblem))); rng = StableRNG(1)))
         @test count(inlier_mask(r)[1:n_in]) > 0.9 * n_in && count(inlier_mask(r)[(n_in + 1):end]) < 10
         @test r.metadata.lo_retcode != VgtkCore.ReturnCode.Default                   # the default LO ran
     end
@@ -75,7 +75,7 @@ end
         u₁, u₂, n_in = stereo_scene(PCAM)
         cs = StructArray(u₁ .=> u₂)
         r = solve(EstimationProblem(FundMatProblem(cs)), Ransac(); rng = StableRNG(2))
-        same_run(r, solve(EstimationProblem(FundMatProblem(cs)), Ransac(; scoring = MsacScoring(FundMatProblem(cs); threshold = thr(:fundmat))); rng = StableRNG(2)))
+        same_run(r, solve(EstimationProblem(FundMatProblem(cs)), Ransac(; scoring = MsacScoring(FundMatProblem(cs); threshold = thr(FundMatProblem))); rng = StableRNG(2)))
         @test count(inlier_mask(r)[1:n_in]) > 0.75 * n_in && count(inlier_mask(r)[(n_in + 1):end]) < 15
     end
     @testset "essential" begin
@@ -83,14 +83,14 @@ end
         cs = correspondences(u₁, u₂)
         r = solve(EstimationProblem(EssentialProblem(ECAM, ECAM, cs)), Ransac(); rng = StableRNG(3))
         p = EssentialProblem(ECAM, ECAM, cs)
-        same_run(r, solve(EstimationProblem(EssentialProblem(ECAM, ECAM, cs)), Ransac(; scoring = MsacScoring(p; threshold = thr(:essential))); rng = StableRNG(3)))
+        same_run(r, solve(EstimationProblem(EssentialProblem(ECAM, ECAM, cs)), Ransac(; scoring = MsacScoring(p; threshold = thr(EssentialProblem))); rng = StableRNG(3)))
         @test count(inlier_mask(r)[1:n_in]) > 0.75 * n_in && count(inlier_mask(r)[(n_in + 1):end]) < 15
     end
     @testset "absolute pose" begin
         cs = pnp_scene()
         r = solve(EstimationProblem(AbsolutePoseProblem(PCAM, cs)), Ransac(); rng = StableRNG(4))
         p = AbsolutePoseProblem(PCAM, cs)
-        same_run(r, solve(EstimationProblem(AbsolutePoseProblem(PCAM, cs)), Ransac(; scoring = MsacScoring(p; threshold = thr(:absolute_pose))); rng = StableRNG(4)))
+        same_run(r, solve(EstimationProblem(AbsolutePoseProblem(PCAM, cs)), Ransac(; scoring = MsacScoring(p; threshold = thr(AbsolutePoseProblem))); rng = StableRNG(4)))
         @test count(inlier_mask(r)[1:120]) > 100
         @test rotation_error_deg(r.u, R_PNP) < 1.0 && translation_error(r.u, T_PNP) < 0.05
     end
@@ -99,14 +99,14 @@ end
         c = (RW / 2, RH / 2)
         r = solve(EstimationProblem(RadialHomographyProblem(pairs; center = c)), Ransac(); rng = StableRNG(5))
         p = RadialHomographyProblem(pairs; center = c)
-        same_run(r, solve(EstimationProblem(RadialHomographyProblem(pairs; center = c)), Ransac(; scoring = MsacScoring(p; threshold = thr(:radial_homography))); rng = StableRNG(5)))
+        same_run(r, solve(EstimationProblem(RadialHomographyProblem(pairs; center = c)), Ransac(; scoring = MsacScoring(p; threshold = thr(RadialHomographyProblem))); rng = StableRNG(5)))
         @test count(inlier_mask(r) .& gt) >= count(gt) - 3 && count(inlier_mask(r) .& .!gt) <= 2
     end
     @testset "radial camera" begin
         pairs, gt = radial_camera_pairs()
         r = solve(EstimationProblem(RadialCameraProblem(pairs; center = RC_CENTER)), Ransac(); rng = StableRNG(6))
         p = RadialCameraProblem(pairs; center = RC_CENTER)
-        same_run(r, solve(EstimationProblem(RadialCameraProblem(pairs; center = RC_CENTER)), Ransac(; scoring = MsacScoring(p; threshold = thr(:radial_camera))); rng = StableRNG(6)))
+        same_run(r, solve(EstimationProblem(RadialCameraProblem(pairs; center = RC_CENTER)), Ransac(; scoring = MsacScoring(p; threshold = thr(RadialCameraProblem))); rng = StableRNG(6)))
         @test count(inlier_mask(r) .& gt) >= count(gt) - 2 && count(inlier_mask(r) .& .!gt) == 0
     end
     @testset "hand-eye (a fraction of the characteristic length)" begin
@@ -114,7 +114,7 @@ end
         r = solve(EstimationProblem(HandEyeProblem(cs)), Ransac(); rng = StableRNG(7))
         p = HandEyeProblem(cs; min_rel_angle = deg2rad(_dflt("hand_eye_problem", "min_rel_angle_deg")))
         @test _width_unit(p) == p.char_length
-        same_run(r, solve(EstimationProblem(HandEyeProblem(cs)), Ransac(; scoring = MsacScoring(p; threshold = thr(:hand_eye) * p.char_length)); rng = StableRNG(7)))
+        same_run(r, solve(EstimationProblem(HandEyeProblem(cs)), Ransac(; scoring = MsacScoring(p; threshold = thr(HandEyeProblem) * p.char_length)); rng = StableRNG(7)))
         @test norm(translation(r.u) - translation(X)) < 0.01
     end
 end
@@ -141,8 +141,8 @@ end
 # uniform scorer built from a table reaches the pipeline with exactly its outlier half-width and runs as `ransac` on
 # the class's problem; each scorer takes its own width key, and a bare width keyword is refused.
 @testset "Ransac: the one scorer schema, every class" begin
-    TODAY = Dict(:homography => 3.0, :fundmat => 3.0, :essential => 1.0, :rotation => 1.0, :circle => 1.0,
-                 :ellipse => 1.0, :absolute_pose => 8.0, :radial_homography => 3.0, :radial_camera => 3.0, :hand_eye => 0.01)
+    TODAY = Dict(HomographyProblem => 3.0, FundMatProblem => 3.0, EssentialProblem => 1.0, RotationProblem => 1.0, CircleProblem => 1.0,
+                 EllipseProblem => 1.0, AbsolutePoseProblem => 8.0, RadialHomographyProblem => 3.0, RadialCameraProblem => 3.0, HandEyeProblem => 0.01)
     cs_h, _ = h_scene()
     u₁, u₂, _ = stereo_scene(PCAM); cs_f = StructArray(u₁ .=> u₂)
     v₁, v₂, _ = stereo_scene(ECAM; seed = 14); cs_e = correspondences(v₁, v₂)
@@ -155,17 +155,17 @@ end
     cs_r = rotation_scene(Xoshiro(35), RotMatrix(RotXYZ(0.1, -0.2, 0.3)), 120; outl = 0.3)[1]
     min_rel_angle = deg2rad(_dflt("hand_eye_problem", "min_rel_angle_deg"))
     cases = (   # class, the class's family problem on its data
-        (:homography, HomographyProblem(cs_h)), (:fundmat, FundMatProblem(cs_f)), (:essential, EssentialProblem(ECAM, ECAM, cs_e)),
-        (:rotation, RotationProblem(FISHEYE, FISHEYE, cs_r)), (:circle, CircleProblem(pts_c)), (:ellipse, EllipseProblem(pts_e)),
-        (:absolute_pose, AbsolutePoseProblem(PCAM, cs_p)), (:radial_homography, RadialHomographyProblem(rh; center = c_rh)),
-        (:radial_camera, RadialCameraProblem(rc; center = RC_CENTER)), (:hand_eye, HandEyeProblem(he; min_rel_angle)),
+        (HomographyProblem, HomographyProblem(cs_h)), (FundMatProblem, FundMatProblem(cs_f)), (EssentialProblem, EssentialProblem(ECAM, ECAM, cs_e)),
+        (RotationProblem, RotationProblem(FISHEYE, FISHEYE, cs_r)), (CircleProblem, CircleProblem(pts_c)), (EllipseProblem, EllipseProblem(pts_e)),
+        (AbsolutePoseProblem, AbsolutePoseProblem(PCAM, cs_p)), (RadialHomographyProblem, RadialHomographyProblem(rh; center = c_rh)),
+        (RadialCameraProblem, RadialCameraProblem(rc; center = RC_CENTER)), (HandEyeProblem, HandEyeProblem(he; min_rel_angle)),
     )
     for (seed, (class, p)) in enumerate(cases)
         @testset "$class" begin
             P = typeof(p)
             tbl = _dflt("$(_class_table(class)).ransac", "scoring")
             # the class's scorer of record: today's MSAC at today's value, in the problem's unit
-            τ = TODAY[class] * (class === :hand_eye ? p.char_length : 1.0)
+            τ = TODAY[class] * (class === HandEyeProblem ? p.char_length : 1.0)
             @test tbl == Dict("type" => "msac", "threshold" => TODAY[class])
             @test _class_scoring(p, VgtkCore.ClassDefault()) === MsacScoring(p; threshold = τ)
             @test deq(run(p, (; rng = StableRNG(seed))), run(p, (; scoring = MsacScoring(p; threshold = τ), rng = StableRNG(seed))))
@@ -176,7 +176,7 @@ end
             @test deq(run(p, (; scoring = st, rng = StableRNG(seed))),
                       solve(EstimationProblem(p), Ransac(; scoring = st, local_optimization_strategy = _dflt_lo(class), config = RansacConfig()); rng = StableRNG(seed)))
             # the LO follows the scorer: the class's strategy has no width of its own
-            @test VgtkCore.lo_width(_dflt_lo(class)) === nothing || class in (:circle, :ellipse)
+            @test VgtkCore.lo_width(_dflt_lo(class)) === nothing || class in (CircleProblem, EllipseProblem)
             # each scorer takes its own width key only (TOML), and a bare width keyword is refused (function level)
             TH, OH = "thres" * "hold", "outlier_halfwidth"   # (spelled apart: no Student-t is called a threshold here)
             @test_throws ArgumentError scoring_from_toml(Dict("type" => "student_t_uniform", TH => 3.0); problem = P)
@@ -199,9 +199,13 @@ end
     @test occursin("takes `threshold`", err.msg)
     # a [<problem>.ransac] table holds the class's scorer and strategy, never a bare width; the problem's own
     # defaults (hand-eye's motion pairs, the radial homography's lift seed) are the problem table's, beside it
-    for (_, class, table, _) in VgtkEstimation._CLASS_TABLE
+    for table in (VgtkEstimation._class_table(row[1]) for row in VgtkEstimation._CLASS_TABLE)
         @test issubset(keys(VgtkEstimation._TOML_DEFAULTS[table]["ransac"]), ("scoring", "local_optimization_strategy"))
     end
+    # a class is named by its problem type; its tag is the type's (the tag rule, `Problem` stripped), the one table of them
+    @test VgtkEstimation.class_tag(FundMatProblem) == "fund_mat" && VgtkEstimation.class_tag(HomographyProblem{Float64}) == "homography"
+    @test [VgtkEstimation.class_tag(row[1]) for row in VgtkEstimation._CLASS_TABLE] == [row[2] for row in VgtkEstimation._CLASS_TABLE]
+    @test_throws "has no problem class of record" VgtkEstimation.class_tag(CameraPosesProblem)
     @test VgtkEstimation._TOML_DEFAULTS["hand_eye_problem"]["motion_pairs"] == "consecutive"
     @test haskey(VgtkEstimation._TOML_DEFAULTS["radial_homography_problem"], "lift_seed")
 end
@@ -261,9 +265,9 @@ end
     @test Set(Base.kwarg_decl(m)) == Set([:scale, :width, :stops, :callback, :weights, :summary])
     @test fieldnames(LevenbergMarquardt) == (:optimization_strategy, :damping, :backend)
     # the class default of record: Triggs{Welsch}, no width of its own ([<problem>.levenberg_marquardt])
-    for class in (:homography, :fundmat, :essential, :rotation, :circle, :ellipse, :absolute_pose, :bearing_pose,
-                  :radial_homography, :radial_camera, :hand_eye)
-        @test VgtkEstimation._refine_default(Val(class)) == Triggs{WelschShape}()
+    for class in (HomographyProblem, FundMatProblem, EssentialProblem, RotationProblem, CircleProblem, EllipseProblem, AbsolutePoseProblem, BearingPoseProblem,
+                  RadialHomographyProblem, RadialCameraProblem, HandEyeProblem)
+        @test VgtkEstimation._refine_default(class) == Triggs{WelschShape}()
     end
     pts, _ = circle_scene(Xoshiro(33), 300; outl = 0.3)
     g = Circle(Point2(C₀ + SVector(1.0, -1.0)), R₀ + 1.0)
@@ -306,10 +310,10 @@ end
     rc, _ = radial_camera_pairs()
     hecs, _ = hand_eye_scene()
     cases = (
-        (:circle, CircleProblem(pts)), (:ellipse, EllipseProblem(epts)), (:homography, HomographyProblem(hcs)),
-        (:fundmat, FundMatProblem(fcs)), (:essential, EssentialProblem(ECAM, ECAM, ecs)), (:absolute_pose, AbsolutePoseProblem(PCAM, pcs)),
-        (:rotation, RotationProblem(FISHEYE, FISHEYE, rcs)), (:radial_homography, RadialHomographyProblem(rh; center = c)),
-        (:radial_camera, RadialCameraProblem(rc; center = RC_CENTER)), (:hand_eye, HandEyeProblem(hecs)),
+        (CircleProblem, CircleProblem(pts)), (EllipseProblem, EllipseProblem(epts)), (HomographyProblem, HomographyProblem(hcs)),
+        (FundMatProblem, FundMatProblem(fcs)), (EssentialProblem, EssentialProblem(ECAM, ECAM, ecs)), (AbsolutePoseProblem, AbsolutePoseProblem(PCAM, pcs)),
+        (RotationProblem, RotationProblem(FISHEYE, FISHEYE, rcs)), (RadialHomographyProblem, RadialHomographyProblem(rh; center = c)),
+        (RadialCameraProblem, RadialCameraProblem(rc; center = RC_CENTER)), (HandEyeProblem, HandEyeProblem(hecs)),
     )
     for (class, p) in cases
         raw_r = solve(EstimationProblem(p), Ransac(; local_optimization_strategy = nothing); rng = StableRNG(3))
@@ -317,12 +321,12 @@ end
         f = solve(EstimationProblem(p), Ransac(); rng = StableRNG(3))
         m = inlier_mask(f)
         for kws in ((;), (; optimization_strategy = Triggs{CauchyShape}(efficiency_constant = 2.5)))
-            class === :essential && kws !== (;) && continue
+            class === EssentialProblem && kws !== (;) && continue
             r = lm(p, raw; scale = raw_r, kws...)   # the search's own scale, handed on
-            @test successful_retcode(r) || (class === :fundmat && (r.retcode, r.stop_rule) === (VgtkCore.ReturnCode.MaxIters, VgtkCore.IterationCap))
+            @test successful_retcode(r) || (class === FundMatProblem && (r.retcode, r.stop_rule) === (VgtkCore.ReturnCode.MaxIters, VgtkCore.IterationCap))
             @test VgtkCore.scale_source(r) === VgtkCore.ScaleUpstream && VgtkCore.noise_scale(r) == VgtkCore.noise_scale(raw_r)
-            @test maximum(abs, Float64.(r.resid[m]) .- Float64.(f.resid[m])) < (class === :fundmat ? 0.65 : 0.3) * f.rms
-            @test isapprox(sqrt(sum(abs2, Float64.(r.resid[m])) / count(m)), f.rms; rtol = class === :fundmat ? 0.025 : 0.02)
+            @test maximum(abs, Float64.(r.resid[m]) .- Float64.(f.resid[m])) < (class === FundMatProblem ? 0.65 : 0.3) * f.rms
+            @test isapprox(sqrt(sum(abs2, Float64.(r.resid[m])) / count(m)), f.rms; rtol = class === FundMatProblem ? 0.025 : 0.02)
             τ = maximum(Float64.(f.resid[m]))   # find_*'s consensus is the residuals within its threshold
             @test count((Float64.(r.resid) .<= τ) .!= m) <= max(3, round(Int, 0.03 * count(m)))
         end

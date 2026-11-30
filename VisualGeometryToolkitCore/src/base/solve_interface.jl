@@ -313,6 +313,11 @@ owner's `reinit!(c.cache[, u0]; f, p[, alg][, settings...])` with BOTH of the ne
 each kept from the cache's problem where the call names none), the new algorithm and run settings only where the call
 names them, and records the problem and the algorithm it now solves.
 
+Its three fields are public readings, as a SciML cache's are (`cache.prob`): `c.prob` and `c.alg`, the problem and the
+algorithm it solves now (`reinit!` keeps them current), and `c.cache`, the algorithm's own cache, whose type and
+readings the algorithm's owner documents (a staged algorithm's `__init` may return its next stage's `init`, whose `prob`
+is then the problem that stage solves). Writing a field is no API: `reinit!` is the one way to point a cache elsewhere.
+
 A result of `solve!(c)` may ALIAS the cache's buffers (its owner documents which: a RANSAC result's `resid` and
 weights), valid until the next `solve!` of the same cache, as SciML's caches: a caller that keeps a result across
 solves copies it.

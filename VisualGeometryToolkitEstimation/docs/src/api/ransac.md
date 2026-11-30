@@ -275,7 +275,7 @@ points (`efficiency_constant = "cross_validated"`) are LocalOptimizationDoneRigh
 using VisualGeometryToolkitEstimation: optimization_strategy_from_toml, OPTIMIZATION_STRATEGY_TAGS
 import LocalOptimizationDoneRight
 
-lo = optimization_strategy_from_toml(table; class = :homography,
+lo = optimization_strategy_from_toml(table; class = HomographyProblem,
                                   tags = merge(OPTIMIZATION_STRATEGY_TAGS, LocalOptimizationDoneRight.LODR_STRATEGY_TAGS))
 ```
 
@@ -324,6 +324,7 @@ every strategy.
 ESTIMATION_CONFIG_VERSIONS
 default_config_path
 optimization_strategy_from_toml
+class_tag
 lo_from_toml
 scoring_from_toml
 default_student_t_uniform_scoring

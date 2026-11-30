@@ -146,7 +146,7 @@ function _rotation_averaging(relative::AbstractDict{<:Tuple{K, K}}, alg::Rotatio
         width::Union{Nothing, Real} = nothing, graph = nothing) where {K}
     who = "RotationAveraging"
     optimization_strategy = alg.optimization_strategy isa ClassDefault ?
-        _check_irls_strategy(who, _dflt_strategy("rotation_averaging", :rotation_averaging)) : alg.optimization_strategy
+        _check_irls_strategy(who, _dflt_strategy("rotation_averaging", VgtkCore.AbsoluteRotations)) : alg.optimization_strategy
     tol = alg.tol isa ClassDefault ? _dflt("rotation_averaging", "tol")::Float64 : alg.tol
     seed = alg.seed
     edges = sort!(collect(keys(relative)))

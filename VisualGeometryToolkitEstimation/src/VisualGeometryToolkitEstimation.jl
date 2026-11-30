@@ -386,7 +386,7 @@ public held_parameters   # the `fixed` that holds every parameter of a camera in
 public pixel_whitening_defect   # why a back-projection Jacobian cannot whiten a bearing residual into pixels (BearingPoseProblem's test of its M column)
 # Configuration: configs/default.toml is the config of record; these select a
 # strategy by tag and write a config value back as a table.
-public ESTIMATION_CONFIG_VERSIONS, default_config_path, optimization_strategy_from_toml, lo_from_toml, scoring_from_toml, default_student_t_uniform_scoring, config_dict, OPTIMIZATION_STRATEGY_TAGS, CONTRACT_GENERICS
+public ESTIMATION_CONFIG_VERSIONS, default_config_path, optimization_strategy_from_toml, lo_from_toml, class_tag, scoring_from_toml, default_student_t_uniform_scoring, config_dict, OPTIMIZATION_STRATEGY_TAGS, CONTRACT_GENERICS
 # The strategy machinery every package registers its strategies with — the
 # registry macro `@lo_registry`, `lo_construct`, `LOSS_TAGS` and the registry
 # hooks — is VisualGeometryToolkitCore's (its CONTRACT_GENERICS); a name is

@@ -126,7 +126,7 @@ const _PhysicalRigMarkers{K} = AbstractDict{K, <:AbstractVector{<:Correspondence
 RobotWorldHandEyeProblem(camera::CameraModel, markers::Union{_PlainRigMarkers, _PhysicalRigMarkers}) =
     RobotWorldHandEyeProblem{typeof(camera), typeof(markers)}(camera, markers)
 
-default_optimization_strategy(::RobotWorldHandEyeProblem) = _dflt_strategy("robot_world_hand_eye_problem", :robot_world_hand_eye_problem)
+default_optimization_strategy(::RobotWorldHandEyeProblem) = _dflt_strategy("robot_world_hand_eye_problem", RobotWorldHandEyeProblem)
 default_stops(::RobotWorldHandEyeProblem) = _CAMERA_POSES_STOPS   # the camera-and-poses bundle's (camera_poses.jl)
 
 # The block contract (Core's multi-block LM): the bundle stated ONCE at the guess — one pose variable each for Y and

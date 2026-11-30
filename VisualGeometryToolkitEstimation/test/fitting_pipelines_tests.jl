@@ -158,12 +158,12 @@ using VisualGeometryToolkitEstimation
         # Every pipeline's shipped default follows the scorer's inlier threshold.
         # (The paper's per-class Welsch HQ recipes, the defaults before
         # 2026-10, and their tuning constants are LocalOptimizationDoneRight's.)
-        for class in (:homography, :fundmat, :essential, :rotation, :absolute_pose, :radial_homography, :radial_camera, :hand_eye)
+        for class in (HomographyProblem, FundMatProblem, EssentialProblem, RotationProblem, AbsolutePoseProblem, RadialHomographyProblem, RadialCameraProblem, HandEyeProblem)
             @test VgtkEstimation._dflt_lo(class) == Irls{TLSShape}()
         end
         # the circle's and the ellipse's are the robustified LM (configs/default.toml [circle_problem.ransac], [ellipse_problem.ransac])
-        @test VgtkEstimation._dflt_lo(:circle) == Triggs{WelschShape}(efficiency_constant = 2.5)
-        @test VgtkEstimation._dflt_lo(:ellipse) == Triggs{WelschShape}(efficiency_constant = 2.5)
+        @test VgtkEstimation._dflt_lo(CircleProblem) == Triggs{WelschShape}(efficiency_constant = 2.5)
+        @test VgtkEstimation._dflt_lo(EllipseProblem) == Triggs{WelschShape}(efficiency_constant = 2.5)
     end
 
 end

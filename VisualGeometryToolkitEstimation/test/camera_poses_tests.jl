@@ -312,7 +312,7 @@ end
     @test noise_scale(ru) === 0.2 && scale_source(ru) === ScaleUpstream
     # the strategy from the TOML reader, and back
     t = Dict("type" => "triggs", "loss" => "welsch", "efficiency_constant" => 2.98)
-    lo = optimization_strategy_from_toml(t; class = :CameraPosesProblem, section = "CameraPosesProblem.optimization_strategy")
+    lo = optimization_strategy_from_toml(t; class = CameraPosesProblem, section = "CameraPosesProblem.optimization_strategy")
     @test lo == Triggs{WelschShape}(efficiency_constant = 2.98) && config_dict(lo) == t
     # refusals: a strategy anchored on a RANSAC consensus set; neither or both of scale and width; a scale for least
     # squares; a non-positive scale; a scorer (a refine takes none); the retired keywords

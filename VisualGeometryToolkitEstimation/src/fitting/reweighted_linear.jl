@@ -84,7 +84,7 @@ function __solve(prob::EstimationProblem{LinearModel, <:Tuple{AbstractMatrix{<:R
     m, n = size(A)
     length(y) == m || throw(DimensionMismatch("$who: $m rows of A, $(length(y)) values of y"))
     length(prior) == m || throw(DimensionMismatch("$who: $m rows, $(length(prior)) prior weights"))
-    optimization_strategy, tol = _reweighted_settings(alg, "reweighted_least_squares.linear", who)
+    optimization_strategy, tol = _reweighted_settings(alg, LinearModel, "reweighted_least_squares.linear", who)
     f = _fit_irls(who, optimization_strategy, scale, width, 1)
     p = Float64.(VgtkCore.check_weights(collect(prior)))
     Af = Matrix{Float64}(A); yf = Vector{Float64}(y)

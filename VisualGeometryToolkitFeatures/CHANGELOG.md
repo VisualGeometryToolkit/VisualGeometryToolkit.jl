@@ -1,6 +1,6 @@
 # VisualGeometryToolkitFeatures changelog
 
-## 0.10.0 (unreleased)
+## 0.10.0
 
 A breaking release on VisualGeometryToolkitCore 0.14 (`[compat]` VisualGeometryToolkitCore `"0.14"`, the weak dependency
 VisualGeometryToolkitEstimation `"0.13"`), whose estimators are `solve(problem, algorithm)`. A public name is removed.

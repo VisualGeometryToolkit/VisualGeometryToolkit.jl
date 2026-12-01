@@ -1,6 +1,6 @@
 # PoseLib changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0
 
 The breaking minor on VisualGeometryToolkitCore 0.14 (`[compat]` VisualGeometryToolkitCore `"0.14"`): every
 estimator is `solve(problem, algorithm)` on the stack's own types (VisualGeometryToolkitCore's SciML-style interface).

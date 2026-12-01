@@ -72,27 +72,14 @@ Each package builds on the ones above it (direct dependencies; edges implied thr
 
 ## Installation
 
-VisualGeometryToolkitCore, VisualGeometryToolkitIO, VisualGeometryToolkitFeatures
-and VisualGeometryToolkitEstimation are in the General registry:
+Every package of the toolkit (VisualGeometryToolkitCore, VisualGeometryToolkitIO,
+VisualGeometryToolkitFeatures, VisualGeometryToolkitEstimation,
+VisualGeometryToolkitEval and PoseLib) is in the General registry:
 
 ```julia
 using Pkg
 Pkg.add("VisualGeometryToolkitEstimation")      # pulls VisualGeometryToolkitCore
 ```
-
-VisualGeometryToolkitEval and PoseLib are in
-[CauRegistry](https://github.com/prittjam/CauRegistry.jl) until their General
-registrations merge. For them, add both registries once per depot (General
-first: Pkg adds it on its own only to an empty depot):
-
-```julia
-Pkg.Registry.add("General")
-Pkg.Registry.add(url = "https://github.com/prittjam/CauRegistry.jl")
-Pkg.add("VisualGeometryToolkitEval")
-```
-
-Manifests record each package by UUID, version and tree hash, never by
-registry, so an environment resolves the same from either registry.
 
 **The Schur complement of the LM driver.** The stack's Levenberg–Marquardt driver is NLLSsolver; release 5.3.1 contains our pull requests [#61](https://github.com/ojwoodford/NLLSsolver.jl/pull/61)–[#65](https://github.com/ojwoodford/NLLSsolver.jl/pull/65) (allocation-free copies, `OptimizeCache`, the trial-point reuse, a NaN trial rejected, a non-finite start stopped). One remains open, [#60](https://github.com/ojwoodford/NLLSsolver.jl/pull/60), the Schur-complement linear system for eliminable variables: without it, everything is correct but the bundles that eliminate variables (the relative-pose bundle, PanoramaStitching's rotation bundle) solve the full system and run slower. To use it now, pin our fork once in your environment:
 

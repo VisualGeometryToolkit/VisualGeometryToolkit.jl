@@ -1,6 +1,6 @@
 # VisualGeometryToolkitIO changelog
 
-## 0.12.0 (unreleased)
+## 0.12.0
 
 Breaking: on VisualGeometryToolkitCore 0.14 (`[compat]` `"0.14"`), whose `FitResult` is SciML's solution, read by field;
 four public names are removed, each in RETIRED_NAMES with its replacement and none aliased. The fixtures a writer

@@ -1,6 +1,6 @@
 # VisualGeometryToolkitCore changelog
 
-## Unreleased — 0.14.0
+## 0.14.0
 
 **Breaking: every estimator is `solve(problem, algorithm)`, SciML's interface over CommonSolve.jl's verbs, and a
 `FitResult` is SciML's solution, read by field.** The design record is `docs/design/sciml-mapping.md`; the

@@ -1,5 +1,17 @@
-docs-pass: afe5c6ff
-landing: VisualGeometryToolkit/visualgeometrytoolkit.github.io aa18513 (searched, not edited: no page names a run key, _content_key or a Float32)
+docs-pass: 502fe2467
+landing: VisualGeometryToolkit/visualgeometrytoolkit.github.io aa18513 (not edited in this pass: the site is the portal over each package's published docs, rebuilt by the release)
+
+# Core 0.14 release set (Core 0.14.0, IO 0.12.0, Features 0.10.0, Estimation 0.13.0, Eval 0.12.0, PoseLib 0.4.0) — at 502fe2467
+
+Every interface change of the migration and of audits 3–6 updated its docstrings, guides, README lines and CHANGELOG in the
+same commit (the positional class/problem type, `class_tag`, `epipolar_band_trial` by model type, the frame-leading
+`camera_json`/`camera_from_json`, the roster readers' leading problem type, the cache's public fields). The gates over the
+pages, all green at 26987a7fb (the tree of 502fe2467 differs only in `.release/`): each package's docs build
+(`checkdocs = :public`, doctests, linkcheck; cluster job 14122), the suites' `docs` items (undocumented public names,
+signature mismatches, detached docstrings), `readme`, `naming` and `agent docs` items (b10 jobs 14108–14113), and the
+fresh-clone gate from GitHub (14130).
+
+# (previous record) docs-pass: afe5c6ff
 
 # Eval 0.11.1: run keys accept Float32 values, hashed as their exact Float64 — at afe5c6ff
 

@@ -706,6 +706,7 @@ const RETIRED_NAMES = String[
     # (lead ruling).
     "𝐩" * "_of_pixel", "pixel" * "_of_𝐩", "𝐩" * "_sample", "𝐚" * "_sample", "𝐚" * "_weight", "𝐚" * "_border",
     "Θ_m" * "_nonlinear", "with" * "_μ", "Λ" * "_ggx",
+    "No" * "SpectralSensitivity",            # VRTK Core 0.3.0: `BroadbandSensitivity` (each colour channel one effective broadband measurement)
     # VisualGeometryToolkitCore 0.14, the Phase 1A breaking set (the conformance audit's Core rows): no Symbol records,
     # no estimator outside `solve`, the workspace the mutated positional argument
     "retcode" * "_from_symbol",              # C9: the producer records `(ReturnCode.T, StopRule)` directly (`lo_estimate(model, code, rule)`)

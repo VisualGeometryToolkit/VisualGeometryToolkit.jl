@@ -1,5 +1,12 @@
 # VisualGeometryToolkitCore changelog
 
+## Unreleased
+
+### RETIRED_NAMES gains VisualRadiometryToolkitCore 0.3.0's renamed default spectral sensitivity
+
+`NoSpectralSensitivity` is `BroadbandSensitivity` (VisualRadiometryToolkitCore 0.3.0, no alias): the default models
+each colour channel as one effective broadband measurement. Test extension only; no source or number changes.
+
 ## 0.14.0
 
 **Breaking: every estimator is `solve(problem, algorithm)`, SciML's interface over CommonSolve.jl's verbs, and a

@@ -1,0 +1,9 @@
+# A replayed golden record set (ci/golden/README.md): replay.jl's outputs at `commit`, whose replay on the
+# reference CPU was `===`, on `node`. Compared `===` by replay.jl on this CPU model only.
+kind = "replayed"
+cpu = "INTEL(R) XEON(R) PLATINUM 8570"
+commit = "26987a7fbadffd6660ee6b135d5b11987c73f2fc"
+node = "apollo"
+julia = "1.13.4"
+recorded = "2026-12-01T00:45:54.102"   # UTC
+cases = 5086

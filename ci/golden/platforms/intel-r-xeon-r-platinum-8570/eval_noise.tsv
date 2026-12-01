@@ -1,0 +1,865 @@
+# golden bit records, group eval_noise: id	path	type	value
+scale_prior/six_heavy_tail/jeffreys#fixture		array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/jeffreys		struct	VisualGeometryToolkitCore.FitResult{VisualGeometryToolkitCore.IGPrior, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}, Nothing}
+scale_prior/six_heavy_tail/jeffreys	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/six_heavy_tail/jeffreys	u.alpha0	Float64	0000000000000000
+scale_prior/six_heavy_tail/jeffreys	u.beta0	Float64	0000000000000000
+scale_prior/six_heavy_tail/jeffreys	resid	Nothing	nothing
+scale_prior/six_heavy_tail/jeffreys	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/six_heavy_tail/jeffreys	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/six_heavy_tail/jeffreys	stats.nsteps	Int64	0000000000000000
+scale_prior/six_heavy_tail/jeffreys	stats.nf	Int64	0000000000000000
+scale_prior/six_heavy_tail/jeffreys	stats.njacs	Int64	0000000000000000
+scale_prior/six_heavy_tail/jeffreys	stats.nfactors	Int64	0000000000000000
+scale_prior/six_heavy_tail/jeffreys	stats.nsolve	Int64	0000000000000000
+scale_prior/six_heavy_tail/jeffreys	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/six_heavy_tail/jeffreys	prob.f	array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/jeffreys	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/six_heavy_tail/jeffreys	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}
+scale_prior/six_heavy_tail/jeffreys	alg.family	singleton	VisualGeometryToolkitEval.Tuning.Jeffreys
+scale_prior/six_heavy_tail/jeffreys	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.Unfitted
+scale_prior/six_heavy_tail/jeffreys	original	Nothing	nothing
+scale_prior/six_heavy_tail/jeffreys	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/six_heavy_tail/jeffreys	rms	Float64	000000000000f87f
+scale_prior/six_heavy_tail/jeffreys	n	Int64	0000000000000000
+scale_prior/six_heavy_tail/jeffreys	metadata	Nothing	nothing
+scale_prior/six_heavy_tail/ig_robust_alpha1#fixture		array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/ig_robust_alpha1		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/six_heavy_tail/ig_robust_alpha1	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/six_heavy_tail/ig_robust_alpha1	u.alpha0	Float64	000000000000f03f
+scale_prior/six_heavy_tail/ig_robust_alpha1	u.beta0	Float64	d3fbc6d79e59323f
+scale_prior/six_heavy_tail/ig_robust_alpha1	resid	Nothing	nothing
+scale_prior/six_heavy_tail/ig_robust_alpha1	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/six_heavy_tail/ig_robust_alpha1	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/six_heavy_tail/ig_robust_alpha1	stats.nsteps	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha1	stats.nf	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha1	stats.njacs	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha1	stats.nfactors	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha1	stats.nsolve	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha1	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/six_heavy_tail/ig_robust_alpha1	prob.f	array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/ig_robust_alpha1	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/six_heavy_tail/ig_robust_alpha1	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/six_heavy_tail/ig_robust_alpha1	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/six_heavy_tail/ig_robust_alpha1	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/six_heavy_tail/ig_robust_alpha1	alg.fitting.alpha0	Float64	000000000000f03f
+scale_prior/six_heavy_tail/ig_robust_alpha1	original	Nothing	nothing
+scale_prior/six_heavy_tail/ig_robust_alpha1	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/six_heavy_tail/ig_robust_alpha1	rms	Float64	000000000000f87f
+scale_prior/six_heavy_tail/ig_robust_alpha1	n	Int64	0600000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha1	metadata	Nothing	nothing
+scale_prior/six_heavy_tail/ig_robust_alpha2.5#fixture		array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/ig_robust_alpha2.5		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	u.alpha0	Float64	0000000000000440
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	u.beta0	Float64	c8bab88d06f0463f
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	resid	Nothing	nothing
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	stats.nsteps	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	stats.nf	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	stats.njacs	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	stats.nfactors	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	stats.nsolve	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	prob.f	array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	alg.fitting.alpha0	Float64	0000000000000440
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	original	Nothing	nothing
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	rms	Float64	000000000000f87f
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	n	Int64	0600000000000000
+scale_prior/six_heavy_tail/ig_robust_alpha2.5	metadata	Nothing	nothing
+scale_prior/six_heavy_tail/ig_mle#fixture		array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/ig_mle		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}, Nothing}
+scale_prior/six_heavy_tail/ig_mle	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/six_heavy_tail/ig_mle	u.alpha0	Float64	4d062261988add3f
+scale_prior/six_heavy_tail/ig_mle	u.beta0	Float64	ed183142323e083f
+scale_prior/six_heavy_tail/ig_mle	resid	Nothing	nothing
+scale_prior/six_heavy_tail/ig_mle	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/six_heavy_tail/ig_mle	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/six_heavy_tail/ig_mle	stats.nsteps	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_mle	stats.nf	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_mle	stats.njacs	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_mle	stats.nfactors	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_mle	stats.nsolve	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_mle	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/six_heavy_tail/ig_mle	prob.f	array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/ig_mle	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/six_heavy_tail/ig_mle	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}
+scale_prior/six_heavy_tail/ig_mle	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/six_heavy_tail/ig_mle	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.MLE
+scale_prior/six_heavy_tail/ig_mle	original	Nothing	nothing
+scale_prior/six_heavy_tail/ig_mle	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/six_heavy_tail/ig_mle	rms	Float64	000000000000f87f
+scale_prior/six_heavy_tail/ig_mle	n	Int64	0600000000000000
+scale_prior/six_heavy_tail/ig_mle	metadata	Nothing	nothing
+scale_prior/six_tail_moved/jeffreys#fixture		array Base.Vector{Float64} [6]	791585bb6618e8628c803920c841816ad215c514e1eef8f3b11fdf9dfbcc57f3
+scale_prior/six_tail_moved/jeffreys		struct	VisualGeometryToolkitCore.FitResult{VisualGeometryToolkitCore.IGPrior, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}, Nothing}
+scale_prior/six_tail_moved/jeffreys	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/six_tail_moved/jeffreys	u.alpha0	Float64	0000000000000000
+scale_prior/six_tail_moved/jeffreys	u.beta0	Float64	0000000000000000
+scale_prior/six_tail_moved/jeffreys	resid	Nothing	nothing
+scale_prior/six_tail_moved/jeffreys	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/six_tail_moved/jeffreys	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/six_tail_moved/jeffreys	stats.nsteps	Int64	0000000000000000
+scale_prior/six_tail_moved/jeffreys	stats.nf	Int64	0000000000000000
+scale_prior/six_tail_moved/jeffreys	stats.njacs	Int64	0000000000000000
+scale_prior/six_tail_moved/jeffreys	stats.nfactors	Int64	0000000000000000
+scale_prior/six_tail_moved/jeffreys	stats.nsolve	Int64	0000000000000000
+scale_prior/six_tail_moved/jeffreys	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/six_tail_moved/jeffreys	prob.f	array Base.Vector{Float64} [6]	791585bb6618e8628c803920c841816ad215c514e1eef8f3b11fdf9dfbcc57f3
+scale_prior/six_tail_moved/jeffreys	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/six_tail_moved/jeffreys	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}
+scale_prior/six_tail_moved/jeffreys	alg.family	singleton	VisualGeometryToolkitEval.Tuning.Jeffreys
+scale_prior/six_tail_moved/jeffreys	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.Unfitted
+scale_prior/six_tail_moved/jeffreys	original	Nothing	nothing
+scale_prior/six_tail_moved/jeffreys	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/six_tail_moved/jeffreys	rms	Float64	000000000000f87f
+scale_prior/six_tail_moved/jeffreys	n	Int64	0000000000000000
+scale_prior/six_tail_moved/jeffreys	metadata	Nothing	nothing
+scale_prior/six_tail_moved/ig_robust_alpha1#fixture		array Base.Vector{Float64} [6]	791585bb6618e8628c803920c841816ad215c514e1eef8f3b11fdf9dfbcc57f3
+scale_prior/six_tail_moved/ig_robust_alpha1		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/six_tail_moved/ig_robust_alpha1	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/six_tail_moved/ig_robust_alpha1	u.alpha0	Float64	000000000000f03f
+scale_prior/six_tail_moved/ig_robust_alpha1	u.beta0	Float64	d3fbc6d79e59323f
+scale_prior/six_tail_moved/ig_robust_alpha1	resid	Nothing	nothing
+scale_prior/six_tail_moved/ig_robust_alpha1	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/six_tail_moved/ig_robust_alpha1	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/six_tail_moved/ig_robust_alpha1	stats.nsteps	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_robust_alpha1	stats.nf	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_robust_alpha1	stats.njacs	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_robust_alpha1	stats.nfactors	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_robust_alpha1	stats.nsolve	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_robust_alpha1	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/six_tail_moved/ig_robust_alpha1	prob.f	array Base.Vector{Float64} [6]	791585bb6618e8628c803920c841816ad215c514e1eef8f3b11fdf9dfbcc57f3
+scale_prior/six_tail_moved/ig_robust_alpha1	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/six_tail_moved/ig_robust_alpha1	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/six_tail_moved/ig_robust_alpha1	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/six_tail_moved/ig_robust_alpha1	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/six_tail_moved/ig_robust_alpha1	alg.fitting.alpha0	Float64	000000000000f03f
+scale_prior/six_tail_moved/ig_robust_alpha1	original	Nothing	nothing
+scale_prior/six_tail_moved/ig_robust_alpha1	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/six_tail_moved/ig_robust_alpha1	rms	Float64	000000000000f87f
+scale_prior/six_tail_moved/ig_robust_alpha1	n	Int64	0600000000000000
+scale_prior/six_tail_moved/ig_robust_alpha1	metadata	Nothing	nothing
+scale_prior/six_tail_moved/ig_robust_alpha2.5#fixture		array Base.Vector{Float64} [6]	791585bb6618e8628c803920c841816ad215c514e1eef8f3b11fdf9dfbcc57f3
+scale_prior/six_tail_moved/ig_robust_alpha2.5		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/six_tail_moved/ig_robust_alpha2.5	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/six_tail_moved/ig_robust_alpha2.5	u.alpha0	Float64	0000000000000440
+scale_prior/six_tail_moved/ig_robust_alpha2.5	u.beta0	Float64	c8bab88d06f0463f
+scale_prior/six_tail_moved/ig_robust_alpha2.5	resid	Nothing	nothing
+scale_prior/six_tail_moved/ig_robust_alpha2.5	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/six_tail_moved/ig_robust_alpha2.5	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/six_tail_moved/ig_robust_alpha2.5	stats.nsteps	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_robust_alpha2.5	stats.nf	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_robust_alpha2.5	stats.njacs	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_robust_alpha2.5	stats.nfactors	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_robust_alpha2.5	stats.nsolve	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_robust_alpha2.5	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/six_tail_moved/ig_robust_alpha2.5	prob.f	array Base.Vector{Float64} [6]	791585bb6618e8628c803920c841816ad215c514e1eef8f3b11fdf9dfbcc57f3
+scale_prior/six_tail_moved/ig_robust_alpha2.5	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/six_tail_moved/ig_robust_alpha2.5	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/six_tail_moved/ig_robust_alpha2.5	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/six_tail_moved/ig_robust_alpha2.5	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/six_tail_moved/ig_robust_alpha2.5	alg.fitting.alpha0	Float64	0000000000000440
+scale_prior/six_tail_moved/ig_robust_alpha2.5	original	Nothing	nothing
+scale_prior/six_tail_moved/ig_robust_alpha2.5	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/six_tail_moved/ig_robust_alpha2.5	rms	Float64	000000000000f87f
+scale_prior/six_tail_moved/ig_robust_alpha2.5	n	Int64	0600000000000000
+scale_prior/six_tail_moved/ig_robust_alpha2.5	metadata	Nothing	nothing
+scale_prior/six_tail_moved/ig_mle#fixture		array Base.Vector{Float64} [6]	791585bb6618e8628c803920c841816ad215c514e1eef8f3b11fdf9dfbcc57f3
+scale_prior/six_tail_moved/ig_mle		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}, Nothing}
+scale_prior/six_tail_moved/ig_mle	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/six_tail_moved/ig_mle	u.alpha0	Float64	2a3d676c3c73cd3f
+scale_prior/six_tail_moved/ig_mle	u.beta0	Float64	86a204cb782ef83e
+scale_prior/six_tail_moved/ig_mle	resid	Nothing	nothing
+scale_prior/six_tail_moved/ig_mle	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/six_tail_moved/ig_mle	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/six_tail_moved/ig_mle	stats.nsteps	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_mle	stats.nf	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_mle	stats.njacs	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_mle	stats.nfactors	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_mle	stats.nsolve	Int64	0000000000000000
+scale_prior/six_tail_moved/ig_mle	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/six_tail_moved/ig_mle	prob.f	array Base.Vector{Float64} [6]	791585bb6618e8628c803920c841816ad215c514e1eef8f3b11fdf9dfbcc57f3
+scale_prior/six_tail_moved/ig_mle	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/six_tail_moved/ig_mle	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}
+scale_prior/six_tail_moved/ig_mle	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/six_tail_moved/ig_mle	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.MLE
+scale_prior/six_tail_moved/ig_mle	original	Nothing	nothing
+scale_prior/six_tail_moved/ig_mle	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/six_tail_moved/ig_mle	rms	Float64	000000000000f87f
+scale_prior/six_tail_moved/ig_mle	n	Int64	0600000000000000
+scale_prior/six_tail_moved/ig_mle	metadata	Nothing	nothing
+scale_prior/single/jeffreys#fixture		array Base.Vector{Float64} [1]	f6e8cf62955f17afd21fb0a656a828d14ada19d3ea7c92b85a63953f974e36b7
+scale_prior/single/jeffreys		struct	VisualGeometryToolkitCore.FitResult{VisualGeometryToolkitCore.IGPrior, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}, Nothing}
+scale_prior/single/jeffreys	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/single/jeffreys	u.alpha0	Float64	0000000000000000
+scale_prior/single/jeffreys	u.beta0	Float64	0000000000000000
+scale_prior/single/jeffreys	resid	Nothing	nothing
+scale_prior/single/jeffreys	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/single/jeffreys	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/single/jeffreys	stats.nsteps	Int64	0000000000000000
+scale_prior/single/jeffreys	stats.nf	Int64	0000000000000000
+scale_prior/single/jeffreys	stats.njacs	Int64	0000000000000000
+scale_prior/single/jeffreys	stats.nfactors	Int64	0000000000000000
+scale_prior/single/jeffreys	stats.nsolve	Int64	0000000000000000
+scale_prior/single/jeffreys	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/single/jeffreys	prob.f	array Base.Vector{Float64} [1]	f6e8cf62955f17afd21fb0a656a828d14ada19d3ea7c92b85a63953f974e36b7
+scale_prior/single/jeffreys	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/single/jeffreys	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}
+scale_prior/single/jeffreys	alg.family	singleton	VisualGeometryToolkitEval.Tuning.Jeffreys
+scale_prior/single/jeffreys	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.Unfitted
+scale_prior/single/jeffreys	original	Nothing	nothing
+scale_prior/single/jeffreys	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/single/jeffreys	rms	Float64	000000000000f87f
+scale_prior/single/jeffreys	n	Int64	0000000000000000
+scale_prior/single/jeffreys	metadata	Nothing	nothing
+scale_prior/single/ig_robust_alpha1#fixture		array Base.Vector{Float64} [1]	f6e8cf62955f17afd21fb0a656a828d14ada19d3ea7c92b85a63953f974e36b7
+scale_prior/single/ig_robust_alpha1		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/single/ig_robust_alpha1	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/single/ig_robust_alpha1	u.alpha0	Float64	000000000000f03f
+scale_prior/single/ig_robust_alpha1	u.beta0	Float64	2d431cebe2361a3f
+scale_prior/single/ig_robust_alpha1	resid	Nothing	nothing
+scale_prior/single/ig_robust_alpha1	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/single/ig_robust_alpha1	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/single/ig_robust_alpha1	stats.nsteps	Int64	0000000000000000
+scale_prior/single/ig_robust_alpha1	stats.nf	Int64	0000000000000000
+scale_prior/single/ig_robust_alpha1	stats.njacs	Int64	0000000000000000
+scale_prior/single/ig_robust_alpha1	stats.nfactors	Int64	0000000000000000
+scale_prior/single/ig_robust_alpha1	stats.nsolve	Int64	0000000000000000
+scale_prior/single/ig_robust_alpha1	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/single/ig_robust_alpha1	prob.f	array Base.Vector{Float64} [1]	f6e8cf62955f17afd21fb0a656a828d14ada19d3ea7c92b85a63953f974e36b7
+scale_prior/single/ig_robust_alpha1	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/single/ig_robust_alpha1	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/single/ig_robust_alpha1	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/single/ig_robust_alpha1	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/single/ig_robust_alpha1	alg.fitting.alpha0	Float64	000000000000f03f
+scale_prior/single/ig_robust_alpha1	original	Nothing	nothing
+scale_prior/single/ig_robust_alpha1	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/single/ig_robust_alpha1	rms	Float64	000000000000f87f
+scale_prior/single/ig_robust_alpha1	n	Int64	0100000000000000
+scale_prior/single/ig_robust_alpha1	metadata	Nothing	nothing
+scale_prior/single/ig_robust_alpha2.5#fixture		array Base.Vector{Float64} [1]	f6e8cf62955f17afd21fb0a656a828d14ada19d3ea7c92b85a63953f974e36b7
+scale_prior/single/ig_robust_alpha2.5		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/single/ig_robust_alpha2.5	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/single/ig_robust_alpha2.5	u.alpha0	Float64	0000000000000440
+scale_prior/single/ig_robust_alpha2.5	u.beta0	Float64	fca9f1d24d62303f
+scale_prior/single/ig_robust_alpha2.5	resid	Nothing	nothing
+scale_prior/single/ig_robust_alpha2.5	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/single/ig_robust_alpha2.5	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/single/ig_robust_alpha2.5	stats.nsteps	Int64	0000000000000000
+scale_prior/single/ig_robust_alpha2.5	stats.nf	Int64	0000000000000000
+scale_prior/single/ig_robust_alpha2.5	stats.njacs	Int64	0000000000000000
+scale_prior/single/ig_robust_alpha2.5	stats.nfactors	Int64	0000000000000000
+scale_prior/single/ig_robust_alpha2.5	stats.nsolve	Int64	0000000000000000
+scale_prior/single/ig_robust_alpha2.5	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/single/ig_robust_alpha2.5	prob.f	array Base.Vector{Float64} [1]	f6e8cf62955f17afd21fb0a656a828d14ada19d3ea7c92b85a63953f974e36b7
+scale_prior/single/ig_robust_alpha2.5	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/single/ig_robust_alpha2.5	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/single/ig_robust_alpha2.5	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/single/ig_robust_alpha2.5	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/single/ig_robust_alpha2.5	alg.fitting.alpha0	Float64	0000000000000440
+scale_prior/single/ig_robust_alpha2.5	original	Nothing	nothing
+scale_prior/single/ig_robust_alpha2.5	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/single/ig_robust_alpha2.5	rms	Float64	000000000000f87f
+scale_prior/single/ig_robust_alpha2.5	n	Int64	0100000000000000
+scale_prior/single/ig_robust_alpha2.5	metadata	Nothing	nothing
+scale_prior/single/ig_mle#fixture		array Base.Vector{Float64} [1]	f6e8cf62955f17afd21fb0a656a828d14ada19d3ea7c92b85a63953f974e36b7
+scale_prior/single/ig_mle		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}, Nothing}
+scale_prior/single/ig_mle	u	Nothing	nothing
+scale_prior/single/ig_mle	resid	Nothing	nothing
+scale_prior/single/ig_mle	retcode	VisualGeometryToolkitCore.ReturnCode.T	08000000
+scale_prior/single/ig_mle	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/single/ig_mle	stats.nsteps	Int64	0000000000000000
+scale_prior/single/ig_mle	stats.nf	Int64	0000000000000000
+scale_prior/single/ig_mle	stats.njacs	Int64	0000000000000000
+scale_prior/single/ig_mle	stats.nfactors	Int64	0000000000000000
+scale_prior/single/ig_mle	stats.nsolve	Int64	0000000000000000
+scale_prior/single/ig_mle	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/single/ig_mle	prob.f	array Base.Vector{Float64} [1]	f6e8cf62955f17afd21fb0a656a828d14ada19d3ea7c92b85a63953f974e36b7
+scale_prior/single/ig_mle	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/single/ig_mle	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}
+scale_prior/single/ig_mle	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/single/ig_mle	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.MLE
+scale_prior/single/ig_mle	original	Nothing	nothing
+scale_prior/single/ig_mle	stop_rule	VisualGeometryToolkitCore.StopRule	00000000
+scale_prior/single/ig_mle	rms	Float64	000000000000f87f
+scale_prior/single/ig_mle	n	Int64	0000000000000000
+scale_prior/single/ig_mle	metadata	Nothing	nothing
+scale_prior/empty/jeffreys#fixture		array Base.Vector{Float64} [0]	353f204ff1b83eb636c147be008c0762c1bdc8755d1b2046333499e32a1a25c6
+scale_prior/empty/jeffreys		struct	VisualGeometryToolkitCore.FitResult{VisualGeometryToolkitCore.IGPrior, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}, Nothing}
+scale_prior/empty/jeffreys	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/empty/jeffreys	u.alpha0	Float64	0000000000000000
+scale_prior/empty/jeffreys	u.beta0	Float64	0000000000000000
+scale_prior/empty/jeffreys	resid	Nothing	nothing
+scale_prior/empty/jeffreys	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/empty/jeffreys	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/empty/jeffreys	stats.nsteps	Int64	0000000000000000
+scale_prior/empty/jeffreys	stats.nf	Int64	0000000000000000
+scale_prior/empty/jeffreys	stats.njacs	Int64	0000000000000000
+scale_prior/empty/jeffreys	stats.nfactors	Int64	0000000000000000
+scale_prior/empty/jeffreys	stats.nsolve	Int64	0000000000000000
+scale_prior/empty/jeffreys	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/empty/jeffreys	prob.f	array Base.Vector{Float64} [0]	353f204ff1b83eb636c147be008c0762c1bdc8755d1b2046333499e32a1a25c6
+scale_prior/empty/jeffreys	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/empty/jeffreys	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}
+scale_prior/empty/jeffreys	alg.family	singleton	VisualGeometryToolkitEval.Tuning.Jeffreys
+scale_prior/empty/jeffreys	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.Unfitted
+scale_prior/empty/jeffreys	original	Nothing	nothing
+scale_prior/empty/jeffreys	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/empty/jeffreys	rms	Float64	000000000000f87f
+scale_prior/empty/jeffreys	n	Int64	0000000000000000
+scale_prior/empty/jeffreys	metadata	Nothing	nothing
+scale_prior/empty/ig_robust_alpha1#fixture		array Base.Vector{Float64} [0]	353f204ff1b83eb636c147be008c0762c1bdc8755d1b2046333499e32a1a25c6
+scale_prior/empty/ig_robust_alpha1		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/empty/ig_robust_alpha1	u	Nothing	nothing
+scale_prior/empty/ig_robust_alpha1	resid	Nothing	nothing
+scale_prior/empty/ig_robust_alpha1	retcode	VisualGeometryToolkitCore.ReturnCode.T	08000000
+scale_prior/empty/ig_robust_alpha1	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/empty/ig_robust_alpha1	stats.nsteps	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha1	stats.nf	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha1	stats.njacs	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha1	stats.nfactors	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha1	stats.nsolve	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha1	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/empty/ig_robust_alpha1	prob.f	array Base.Vector{Float64} [0]	353f204ff1b83eb636c147be008c0762c1bdc8755d1b2046333499e32a1a25c6
+scale_prior/empty/ig_robust_alpha1	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/empty/ig_robust_alpha1	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/empty/ig_robust_alpha1	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/empty/ig_robust_alpha1	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/empty/ig_robust_alpha1	alg.fitting.alpha0	Float64	000000000000f03f
+scale_prior/empty/ig_robust_alpha1	original	Nothing	nothing
+scale_prior/empty/ig_robust_alpha1	stop_rule	VisualGeometryToolkitCore.StopRule	00000000
+scale_prior/empty/ig_robust_alpha1	rms	Float64	000000000000f87f
+scale_prior/empty/ig_robust_alpha1	n	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha1	metadata	Nothing	nothing
+scale_prior/empty/ig_robust_alpha2.5#fixture		array Base.Vector{Float64} [0]	353f204ff1b83eb636c147be008c0762c1bdc8755d1b2046333499e32a1a25c6
+scale_prior/empty/ig_robust_alpha2.5		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/empty/ig_robust_alpha2.5	u	Nothing	nothing
+scale_prior/empty/ig_robust_alpha2.5	resid	Nothing	nothing
+scale_prior/empty/ig_robust_alpha2.5	retcode	VisualGeometryToolkitCore.ReturnCode.T	08000000
+scale_prior/empty/ig_robust_alpha2.5	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/empty/ig_robust_alpha2.5	stats.nsteps	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha2.5	stats.nf	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha2.5	stats.njacs	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha2.5	stats.nfactors	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha2.5	stats.nsolve	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha2.5	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/empty/ig_robust_alpha2.5	prob.f	array Base.Vector{Float64} [0]	353f204ff1b83eb636c147be008c0762c1bdc8755d1b2046333499e32a1a25c6
+scale_prior/empty/ig_robust_alpha2.5	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/empty/ig_robust_alpha2.5	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/empty/ig_robust_alpha2.5	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/empty/ig_robust_alpha2.5	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/empty/ig_robust_alpha2.5	alg.fitting.alpha0	Float64	0000000000000440
+scale_prior/empty/ig_robust_alpha2.5	original	Nothing	nothing
+scale_prior/empty/ig_robust_alpha2.5	stop_rule	VisualGeometryToolkitCore.StopRule	00000000
+scale_prior/empty/ig_robust_alpha2.5	rms	Float64	000000000000f87f
+scale_prior/empty/ig_robust_alpha2.5	n	Int64	0000000000000000
+scale_prior/empty/ig_robust_alpha2.5	metadata	Nothing	nothing
+scale_prior/empty/ig_mle#fixture		array Base.Vector{Float64} [0]	353f204ff1b83eb636c147be008c0762c1bdc8755d1b2046333499e32a1a25c6
+scale_prior/empty/ig_mle		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}, Nothing}
+scale_prior/empty/ig_mle	u	Nothing	nothing
+scale_prior/empty/ig_mle	resid	Nothing	nothing
+scale_prior/empty/ig_mle	retcode	VisualGeometryToolkitCore.ReturnCode.T	08000000
+scale_prior/empty/ig_mle	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/empty/ig_mle	stats.nsteps	Int64	0000000000000000
+scale_prior/empty/ig_mle	stats.nf	Int64	0000000000000000
+scale_prior/empty/ig_mle	stats.njacs	Int64	0000000000000000
+scale_prior/empty/ig_mle	stats.nfactors	Int64	0000000000000000
+scale_prior/empty/ig_mle	stats.nsolve	Int64	0000000000000000
+scale_prior/empty/ig_mle	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/empty/ig_mle	prob.f	array Base.Vector{Float64} [0]	353f204ff1b83eb636c147be008c0762c1bdc8755d1b2046333499e32a1a25c6
+scale_prior/empty/ig_mle	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/empty/ig_mle	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}
+scale_prior/empty/ig_mle	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/empty/ig_mle	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.MLE
+scale_prior/empty/ig_mle	original	Nothing	nothing
+scale_prior/empty/ig_mle	stop_rule	VisualGeometryToolkitCore.StopRule	00000000
+scale_prior/empty/ig_mle	rms	Float64	000000000000f87f
+scale_prior/empty/ig_mle	n	Int64	0000000000000000
+scale_prior/empty/ig_mle	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k/jeffreys#fixture		array Base.Vector{Float64} [200000]	aea78f541b0f0ebc10ea17169264135792a67deab0c629c64df115da27074f08
+scale_prior/ig3_2e-3_200k/jeffreys		struct	VisualGeometryToolkitCore.FitResult{VisualGeometryToolkitCore.IGPrior, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}, Nothing}
+scale_prior/ig3_2e-3_200k/jeffreys	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k/jeffreys	u.alpha0	Float64	0000000000000000
+scale_prior/ig3_2e-3_200k/jeffreys	u.beta0	Float64	0000000000000000
+scale_prior/ig3_2e-3_200k/jeffreys	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k/jeffreys	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k/jeffreys	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k/jeffreys	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/jeffreys	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/jeffreys	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/jeffreys	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/jeffreys	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/jeffreys	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k/jeffreys	prob.f	array Base.Vector{Float64} [200000]	aea78f541b0f0ebc10ea17169264135792a67deab0c629c64df115da27074f08
+scale_prior/ig3_2e-3_200k/jeffreys	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k/jeffreys	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}
+scale_prior/ig3_2e-3_200k/jeffreys	alg.family	singleton	VisualGeometryToolkitEval.Tuning.Jeffreys
+scale_prior/ig3_2e-3_200k/jeffreys	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.Unfitted
+scale_prior/ig3_2e-3_200k/jeffreys	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k/jeffreys	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k/jeffreys	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k/jeffreys	n	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/jeffreys	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1#fixture		array Base.Vector{Float64} [200000]	aea78f541b0f0ebc10ea17169264135792a67deab0c629c64df115da27074f08
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	u.alpha0	Float64	000000000000f03f
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	u.beta0	Float64	301e565cc06c483f
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	prob.f	array Base.Vector{Float64} [200000]	aea78f541b0f0ebc10ea17169264135792a67deab0c629c64df115da27074f08
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	alg.fitting.alpha0	Float64	000000000000f03f
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha1	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5#fixture		array Base.Vector{Float64} [200000]	aea78f541b0f0ebc10ea17169264135792a67deab0c629c64df115da27074f08
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	u.alpha0	Float64	0000000000000440
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	u.beta0	Float64	bca56b73f0875e3f
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	prob.f	array Base.Vector{Float64} [200000]	aea78f541b0f0ebc10ea17169264135792a67deab0c629c64df115da27074f08
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	alg.fitting.alpha0	Float64	0000000000000440
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k/ig_robust_alpha2.5	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k/ig_mle#fixture		array Base.Vector{Float64} [200000]	aea78f541b0f0ebc10ea17169264135792a67deab0c629c64df115da27074f08
+scale_prior/ig3_2e-3_200k/ig_mle		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}, Nothing}
+scale_prior/ig3_2e-3_200k/ig_mle	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k/ig_mle	u.alpha0	Float64	dc7310dc0f1b0840
+scale_prior/ig3_2e-3_200k/ig_mle	u.beta0	Float64	ef472df2606c603f
+scale_prior/ig3_2e-3_200k/ig_mle	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k/ig_mle	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k/ig_mle	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k/ig_mle	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_mle	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_mle	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_mle	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_mle	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k/ig_mle	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k/ig_mle	prob.f	array Base.Vector{Float64} [200000]	aea78f541b0f0ebc10ea17169264135792a67deab0c629c64df115da27074f08
+scale_prior/ig3_2e-3_200k/ig_mle	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k/ig_mle	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}
+scale_prior/ig3_2e-3_200k/ig_mle	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k/ig_mle	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.MLE
+scale_prior/ig3_2e-3_200k/ig_mle	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k/ig_mle	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k/ig_mle	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k/ig_mle	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k/ig_mle	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1#fixture		array Base.Vector{Float64} [200000]	7c2474bec0c22a7462c7196ebb426b76cd093384d3f518fdf0a99d620a3cef50
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1		struct	VisualGeometryToolkitCore.FitResult{VisualGeometryToolkitCore.IGPrior, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	u.alpha0	Float64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	u.beta0	Float64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	prob.f	array Base.Vector{Float64} [200000]	7c2474bec0c22a7462c7196ebb426b76cd093384d3f518fdf0a99d620a3cef50
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	alg.family	singleton	VisualGeometryToolkitEval.Tuning.Jeffreys
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.Unfitted
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	n	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed1	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1#fixture		array Base.Vector{Float64} [200000]	7c2474bec0c22a7462c7196ebb426b76cd093384d3f518fdf0a99d620a3cef50
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	u.alpha0	Float64	000000000000f03f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	u.beta0	Float64	0004695da473483f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	prob.f	array Base.Vector{Float64} [200000]	7c2474bec0c22a7462c7196ebb426b76cd093384d3f518fdf0a99d620a3cef50
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	alg.fitting.alpha0	Float64	000000000000f03f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed1	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1#fixture		array Base.Vector{Float64} [200000]	7c2474bec0c22a7462c7196ebb426b76cd093384d3f518fdf0a99d620a3cef50
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	u.alpha0	Float64	0000000000000440
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	u.beta0	Float64	0045c3748d905e3f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	prob.f	array Base.Vector{Float64} [200000]	7c2474bec0c22a7462c7196ebb426b76cd093384d3f518fdf0a99d620a3cef50
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	alg.fitting.alpha0	Float64	0000000000000440
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed1	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1#fixture		array Base.Vector{Float64} [200000]	7c2474bec0c22a7462c7196ebb426b76cd093384d3f518fdf0a99d620a3cef50
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	u.alpha0	Float64	a55c3a2ee4ff0740
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	u.beta0	Float64	60484647a35d603f
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	prob.f	array Base.Vector{Float64} [200000]	7c2474bec0c22a7462c7196ebb426b76cd093384d3f518fdf0a99d620a3cef50
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.MLE
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed1	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2#fixture		array Base.Vector{Float64} [200000]	7d53c88e41c3c447157a34f755037a91741fc5eaf1d1fef1c4537ea5e1d43c23
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2		struct	VisualGeometryToolkitCore.FitResult{VisualGeometryToolkitCore.IGPrior, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	u.alpha0	Float64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	u.beta0	Float64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	prob.f	array Base.Vector{Float64} [200000]	7d53c88e41c3c447157a34f755037a91741fc5eaf1d1fef1c4537ea5e1d43c23
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	alg.family	singleton	VisualGeometryToolkitEval.Tuning.Jeffreys
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.Unfitted
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	n	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed2	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2#fixture		array Base.Vector{Float64} [200000]	7d53c88e41c3c447157a34f755037a91741fc5eaf1d1fef1c4537ea5e1d43c23
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	u.alpha0	Float64	000000000000f03f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	u.beta0	Float64	5850ba2c5977483f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	prob.f	array Base.Vector{Float64} [200000]	7d53c88e41c3c447157a34f755037a91741fc5eaf1d1fef1c4537ea5e1d43c23
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	alg.fitting.alpha0	Float64	000000000000f03f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed2	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2#fixture		array Base.Vector{Float64} [200000]	7d53c88e41c3c447157a34f755037a91741fc5eaf1d1fef1c4537ea5e1d43c23
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	u.alpha0	Float64	0000000000000440
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	u.beta0	Float64	6ee4e8772f955e3f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	prob.f	array Base.Vector{Float64} [200000]	7d53c88e41c3c447157a34f755037a91741fc5eaf1d1fef1c4537ea5e1d43c23
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	alg.fitting.alpha0	Float64	0000000000000440
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed2	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2#fixture		array Base.Vector{Float64} [200000]	7d53c88e41c3c447157a34f755037a91741fc5eaf1d1fef1c4537ea5e1d43c23
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	u.alpha0	Float64	e22135d1872a0840
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	u.beta0	Float64	9133de8a8f80603f
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	prob.f	array Base.Vector{Float64} [200000]	7d53c88e41c3c447157a34f755037a91741fc5eaf1d1fef1c4537ea5e1d43c23
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.MLE
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed2	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3#fixture		array Base.Vector{Float64} [200000]	9e6e578771fcf21c2ad218e9a0b87a3c9cc9a2263a22ab814e30cf3a73d5026f
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3		struct	VisualGeometryToolkitCore.FitResult{VisualGeometryToolkitCore.IGPrior, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	u.alpha0	Float64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	u.beta0	Float64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	prob.f	array Base.Vector{Float64} [200000]	9e6e578771fcf21c2ad218e9a0b87a3c9cc9a2263a22ab814e30cf3a73d5026f
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	alg.family	singleton	VisualGeometryToolkitEval.Tuning.Jeffreys
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.Unfitted
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	n	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/jeffreys/seed3	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3#fixture		array Base.Vector{Float64} [200000]	9e6e578771fcf21c2ad218e9a0b87a3c9cc9a2263a22ab814e30cf3a73d5026f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	u.alpha0	Float64	000000000000f03f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	u.beta0	Float64	071f1d9bc996483f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	prob.f	array Base.Vector{Float64} [200000]	9e6e578771fcf21c2ad218e9a0b87a3c9cc9a2263a22ab814e30cf3a73d5026f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	alg.fitting.alpha0	Float64	000000000000f03f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha1/seed3	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3#fixture		array Base.Vector{Float64} [200000]	9e6e578771fcf21c2ad218e9a0b87a3c9cc9a2263a22ab814e30cf3a73d5026f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	u.alpha0	Float64	0000000000000440
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	u.beta0	Float64	c966e4017cbc5e3f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	prob.f	array Base.Vector{Float64} [200000]	9e6e578771fcf21c2ad218e9a0b87a3c9cc9a2263a22ab814e30cf3a73d5026f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	alg.fitting.alpha0	Float64	0000000000000440
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k_noise/ig_robust_alpha2.5/seed3	metadata	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3#fixture		array Base.Vector{Float64} [200000]	9e6e578771fcf21c2ad218e9a0b87a3c9cc9a2263a22ab814e30cf3a73d5026f
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}, Nothing}
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	u.alpha0	Float64	d58a5507ea080840
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	u.beta0	Float64	714d0e3f4375603f
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	resid	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	stats.nsteps	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	stats.nf	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	stats.njacs	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	stats.nfactors	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	stats.nsolve	Int64	0000000000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	prob.f	array Base.Vector{Float64} [200000]	9e6e578771fcf21c2ad218e9a0b87a3c9cc9a2263a22ab814e30cf3a73d5026f
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.MLE
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	original	Nothing	nothing
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	rms	Float64	000000000000f87f
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	n	Int64	400d030000000000
+scale_prior/ig3_2e-3_200k_noise/ig_mle/seed3	metadata	Nothing	nothing
+scale_prior/no_data/jeffreys_family_form#fixture		Nothing	nothing
+scale_prior/no_data/jeffreys_family_form		struct	VisualGeometryToolkitCore.FitResult{VisualGeometryToolkitCore.IGPrior, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Nothing, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}, Nothing}
+scale_prior/no_data/jeffreys_family_form	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/no_data/jeffreys_family_form	u.alpha0	Float64	0000000000000000
+scale_prior/no_data/jeffreys_family_form	u.beta0	Float64	0000000000000000
+scale_prior/no_data/jeffreys_family_form	resid	Nothing	nothing
+scale_prior/no_data/jeffreys_family_form	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/no_data/jeffreys_family_form	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/no_data/jeffreys_family_form	stats.nsteps	Int64	0000000000000000
+scale_prior/no_data/jeffreys_family_form	stats.nf	Int64	0000000000000000
+scale_prior/no_data/jeffreys_family_form	stats.njacs	Int64	0000000000000000
+scale_prior/no_data/jeffreys_family_form	stats.nfactors	Int64	0000000000000000
+scale_prior/no_data/jeffreys_family_form	stats.nsolve	Int64	0000000000000000
+scale_prior/no_data/jeffreys_family_form	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Nothing, VisualGeometryToolkitCore.NullParameters}
+scale_prior/no_data/jeffreys_family_form	prob.f	Nothing	nothing
+scale_prior/no_data/jeffreys_family_form	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/no_data/jeffreys_family_form	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.Jeffreys, VisualGeometryToolkitEval.Tuning.Unfitted}
+scale_prior/no_data/jeffreys_family_form	alg.family	singleton	VisualGeometryToolkitEval.Tuning.Jeffreys
+scale_prior/no_data/jeffreys_family_form	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.Unfitted
+scale_prior/no_data/jeffreys_family_form	original	Nothing	nothing
+scale_prior/no_data/jeffreys_family_form	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/no_data/jeffreys_family_form	rms	Float64	000000000000f87f
+scale_prior/no_data/jeffreys_family_form	n	Int64	0000000000000000
+scale_prior/no_data/jeffreys_family_form	metadata	Nothing	nothing
+scale_prior/six_heavy_tail/ig_mle_family_form#fixture		array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/ig_mle_family_form		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}, Nothing}
+scale_prior/six_heavy_tail/ig_mle_family_form	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/six_heavy_tail/ig_mle_family_form	u.alpha0	Float64	4d062261988add3f
+scale_prior/six_heavy_tail/ig_mle_family_form	u.beta0	Float64	ed183142323e083f
+scale_prior/six_heavy_tail/ig_mle_family_form	resid	Nothing	nothing
+scale_prior/six_heavy_tail/ig_mle_family_form	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/six_heavy_tail/ig_mle_family_form	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/six_heavy_tail/ig_mle_family_form	stats.nsteps	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_mle_family_form	stats.nf	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_mle_family_form	stats.njacs	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_mle_family_form	stats.nfactors	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_mle_family_form	stats.nsolve	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_mle_family_form	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/six_heavy_tail/ig_mle_family_form	prob.f	array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/ig_mle_family_form	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/six_heavy_tail/ig_mle_family_form	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.MLE}
+scale_prior/six_heavy_tail/ig_mle_family_form	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/six_heavy_tail/ig_mle_family_form	alg.fitting	singleton	VisualGeometryToolkitEval.Tuning.MLE
+scale_prior/six_heavy_tail/ig_mle_family_form	original	Nothing	nothing
+scale_prior/six_heavy_tail/ig_mle_family_form	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/six_heavy_tail/ig_mle_family_form	rms	Float64	000000000000f87f
+scale_prior/six_heavy_tail/ig_mle_family_form	n	Int64	0600000000000000
+scale_prior/six_heavy_tail/ig_mle_family_form	metadata	Nothing	nothing
+scale_prior/six_heavy_tail/ig_robust_family_form#fixture		array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/ig_robust_family_form		struct	VisualGeometryToolkitCore.FitResult{Union{Nothing, VisualGeometryToolkitCore.IGPrior}, Nothing, Nothing, VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}, VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}, Nothing}
+scale_prior/six_heavy_tail/ig_robust_family_form	u	struct	VisualGeometryToolkitCore.IGPrior
+scale_prior/six_heavy_tail/ig_robust_family_form	u.alpha0	Float64	0000000000000440
+scale_prior/six_heavy_tail/ig_robust_family_form	u.beta0	Float64	c8bab88d06f0463f
+scale_prior/six_heavy_tail/ig_robust_family_form	resid	Nothing	nothing
+scale_prior/six_heavy_tail/ig_robust_family_form	retcode	VisualGeometryToolkitCore.ReturnCode.T	01000000
+scale_prior/six_heavy_tail/ig_robust_family_form	stats	struct	VisualGeometryToolkitCore.SolveStats
+scale_prior/six_heavy_tail/ig_robust_family_form	stats.nsteps	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_family_form	stats.nf	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_family_form	stats.njacs	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_family_form	stats.nfactors	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_family_form	stats.nsolve	Int64	0000000000000000
+scale_prior/six_heavy_tail/ig_robust_family_form	prob	struct	VisualGeometryToolkitCore.EstimationProblem{VisualGeometryToolkitCore.IGPrior, Base.Vector{Float64}, VisualGeometryToolkitCore.NullParameters}
+scale_prior/six_heavy_tail/ig_robust_family_form	prob.f	array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/six_heavy_tail/ig_robust_family_form	prob.p	singleton	VisualGeometryToolkitCore.NullParameters
+scale_prior/six_heavy_tail/ig_robust_family_form	alg	struct	VisualGeometryToolkitEval.Tuning.PriorSpec{VisualGeometryToolkitEval.Tuning.InverseGamma, VisualGeometryToolkitEval.Tuning.RobustFit}
+scale_prior/six_heavy_tail/ig_robust_family_form	alg.family	singleton	VisualGeometryToolkitEval.Tuning.InverseGamma
+scale_prior/six_heavy_tail/ig_robust_family_form	alg.fitting	struct	VisualGeometryToolkitEval.Tuning.RobustFit
+scale_prior/six_heavy_tail/ig_robust_family_form	alg.fitting.alpha0	Float64	0000000000000440
+scale_prior/six_heavy_tail/ig_robust_family_form	original	Nothing	nothing
+scale_prior/six_heavy_tail/ig_robust_family_form	stop_rule	VisualGeometryToolkitCore.StopRule	01000000
+scale_prior/six_heavy_tail/ig_robust_family_form	rms	Float64	000000000000f87f
+scale_prior/six_heavy_tail/ig_robust_family_form	n	Int64	0600000000000000
+scale_prior/six_heavy_tail/ig_robust_family_form	metadata	Nothing	nothing
+scale_prior/refused/jeffreys_mle#fixture		array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/refused/jeffreys_mle	exception	type	ArgumentError
+scale_prior/refused/jeffreys_mle	exception.msg	String	ArgumentError: Jeffreys family is parameterless; got fitting=VisualGeometryToolkitEval.Tuning.MLE. Use Unfitted().
+scale_prior/refused/jeffreys_robust#fixture		array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/refused/jeffreys_robust	exception	type	ArgumentError
+scale_prior/refused/jeffreys_robust	exception.msg	String	ArgumentError: Jeffreys family is parameterless; got fitting=VisualGeometryToolkitEval.Tuning.RobustFit. Use Unfitted().
+scale_prior/refused/ig_unfitted#fixture		array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/refused/ig_unfitted	exception	type	ArgumentError
+scale_prior/refused/ig_unfitted	exception.msg	String	ArgumentError: InverseGamma family requires a non-trivial fitting (RobustFit or MLE).
+scale_prior/refused/jeffreys_mle_family_form#fixture		array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/refused/jeffreys_mle_family_form	exception	type	ArgumentError
+scale_prior/refused/jeffreys_mle_family_form	exception.msg	String	ArgumentError: Jeffreys family is parameterless; got fitting=VisualGeometryToolkitEval.Tuning.MLE. Use Unfitted().
+scale_prior/refused/ig_unfitted_family_form#fixture		array Base.Vector{Float64} [6]	7695397415ce877dd903c17fe28bd1e1e0ff8b2d4f0d4ab9009a900d2f4531f7
+scale_prior/refused/ig_unfitted_family_form	exception	type	ArgumentError
+scale_prior/refused/ig_unfitted_family_form	exception.msg	String	ArgumentError: InverseGamma family requires a non-trivial fitting (RobustFit or MLE).

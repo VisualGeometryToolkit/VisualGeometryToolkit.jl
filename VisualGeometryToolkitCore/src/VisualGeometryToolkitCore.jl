@@ -496,6 +496,7 @@ export parse_unit, unit_string, strip_or_bare
 public strip_pixels, strip_point, attach_point, attach_length   # a pixel-sized argument as a plain number; a point's and a length's unit moves (what a carrier's ustrip / with_unit are built from)
 public has_units, with_unit, strip_meters   # plain or unitful; with_unit is ustrip's inverse on the stack's carriers, strip_meters the boundary's strip
 export Size2
+public ParametricFieldVector   # a FieldVector whose one parameter is its eltype: an eltype change keeps its type (base/size2.jl)
 export Gray, N0f8, N0f16  # Image types
 public filter_kwargs, validate_dir
 public stable_seed   # the seed of every random stream, keyed by name (base/utils.jl)

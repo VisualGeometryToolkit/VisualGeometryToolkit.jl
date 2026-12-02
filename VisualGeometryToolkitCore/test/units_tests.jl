@@ -18,6 +18,7 @@
         dimension, DimensionError, ConversionError,
         @ud_str, uparse, qparse, parse_unit, unit_string, strip_or_bare, Size2, Disc, EllipticFrame, aspect_ratio, area
     using FlexUnits: Dimensions, FixRat32, Quantity, UnitRegistry
+    using StaticArrays: similar_type, Size, SVector
     using VisualGeometryToolkitCore.StackUnits: StackUnits, @u_str
     using GeometryBasics: Point2, Rect2
     using CoordinateTransformations: Translation
@@ -101,6 +102,12 @@
             @test ustrip.(mm, sp) isa Size2
             # A mixed-unit-constructed Size2 is CONCRETE (dimensions are values)
             @test Size2(width = 10.0mm, height = 1.0inch) isa Size2{Quantity{Float64, Dimensions{FixRat32}}}
+            # ...through the one similar_type of a ParametricFieldVector: an eltype change keeps the type, another size
+            # is an SVector, as StaticArrays builds one for any FieldVector
+            @test Size2 <: VisualGeometryToolkitCore.ParametricFieldVector
+            @test Float32.(Size2(800, 600)) === Size2{Float32}(800, 600) && 2.5 .* Size2(2, 4) === Size2(5.0, 10.0)
+            @test similar_type(Size2{Int}, Float64) === Size2{Float64} && similar_type(Size2{Int}, Int) === Size2{Int}
+            @test similar_type(Size2{Int}, Float64, Size(3)) === SVector{3, Float64}
         end
 
         @testset "unit names from outside: parse_unit and unit_string" begin

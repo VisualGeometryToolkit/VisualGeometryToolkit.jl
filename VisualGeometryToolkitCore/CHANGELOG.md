@@ -1,6 +1,14 @@
 # VisualGeometryToolkitCore changelog
 
-## Unreleased
+## 0.14.1
+
+### `ParametricFieldVector`: the one `similar_type` of a FieldVector whose one parameter is its eltype
+
+`ParametricFieldVector{N, T}` (public, `src/base/size2.jl`) is a `FieldVector{N, T}` whose subtype `Name{T}` keeps its
+type when an operation changes the element type (`Float32.(s)`, `ustrip.(mm, s)`, `2.5 .* s` are `Name{T2}`s), through
+the stack's one `StaticArrays.similar_type` method for it. `Size2` is one (its own method pair deleted); a downstream
+package's parametric FieldVector subtypes it instead of repeating the pair (BlobBoards' `RulerTick`). Non-breaking:
+every `Size2` result is the type and the bits it was.
 
 ### RETIRED_NAMES gains VisualRadiometryToolkitCore 0.3.0's renamed default spectral sensitivity
 

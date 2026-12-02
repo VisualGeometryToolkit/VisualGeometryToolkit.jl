@@ -50,3 +50,33 @@ end
         @test VgtkIO.meters(x, u) === Float64(ustrip(m, VgtkIO.read_length(x, u)))
     end
 end
+
+@testitem "same_record and edited_copy: two parsed records the same, the envelope aside; a parsed record edited and written" begin
+    # BlobBoards' identity pins and PanoramaStitching's refusal tests restated them; IO's own migration checks are
+    # same_record(…; envelope = true, exact = true): one recursion, here.
+    using Test
+    import JSON, TOML
+    using VisualGeometryToolkitIO: VisualGeometryToolkitIO, same_record, edited_copy
+    @test Base.ispublic(VisualGeometryToolkitIO, :same_record) && Base.ispublic(VisualGeometryToolkitIO, :edited_copy)
+    a = JSON.parse("""{"schema": "x/k/v2.0", "generator": {"version": "1"}, "n": 3, "flag": true, "xs": [1, 2.5, "s"], "o": {"units": 1}}""")
+    b = JSON.parse("""{"schema": "x/k/v1", "n": 3.0, "flag": true, "xs": [1.0, 2.5, "s"], "o": {"units": 1.0}}""")
+    @test same_record(a, b)                                   # the envelope aside, a number by value
+    @test !same_record(a, b; envelope = true)                 # ... unless the envelope is asked for
+    @test !same_record(a, b; exact = true)                    # ... or the leaves' types (3 is not 3.0)
+    @test same_record(a, JSON.parse(JSON.json(a)); envelope = true, exact = true)
+    @test !same_record(JSON.parse("""{"a": true}"""), JSON.parse("""{"a": 1}"""))     # a Bool is a Bool
+    @test !same_record(JSON.parse("""{"a": 1}"""), JSON.parse("""{"a": 1, "b": 2}"""))
+    @test !same_record(JSON.parse("""{"o": {"units": 1}}"""), JSON.parse("""{"o": {}}"""))   # the envelope is top-level only
+    @test same_record(Dict(:n => 1), Dict("n" => 1.0)) && !same_record([1, 2], [1])
+    @test same_record(TOML.parse("xs = [\"a\"]"), Dict("xs" => Any["a"]); exact = true)   # an array's own type is not compared
+    mktempdir() do dir
+        # a parsed record, edited into a malformed one (the envelope too) and written; the record itself untouched
+        p = edited_copy(t -> (delete!(t, "generator"); t["o"]["units"] = "bad"), a, joinpath(dir, "bad.json"))
+        @test p == joinpath(dir, "bad.json") && haskey(a, "generator") && a["o"]["units"] == 1
+        back = JSON.parse(read(p, String))
+        @test !haskey(back, "generator") && back["o"]["units"] == "bad" && !same_record(back, a)
+        # the file method is the parsed one on the file's record
+        q = edited_copy(t -> (t["n"] = 4), p)
+        @test q == joinpath(dir, "edited.json") && JSON.parse(read(q, String))["n"] == 4
+    end
+end

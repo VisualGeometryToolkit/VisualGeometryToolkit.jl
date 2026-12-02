@@ -651,6 +651,20 @@ file written before the move reads with its owner; here a file of one is
 refused by name with that owner, unless the owner is loaded and answers for it
 (`validate`, `load_manifest` and `vgio_migrate` then run the owner's methods).
 
+An owner's tests use this package's test helpers, so the stack holds one copy
+of each.
+[`nested_roundtrip`](@ref VisualGeometryToolkitIO.nested_roundtrip)`(T, x;
+style)` reads a body back as a record that embeds it reads it.
+[`edited_copy`](@ref VisualGeometryToolkitIO.edited_copy)`(f, src_or_record,
+dst)` writes a valid record (its file, or the record already parsed), edited
+by `f`, as a record a reader is to refuse. Nothing is checked, the envelope
+included (`write_record` refuses a record that states its `units`).
+[`same_record`](@ref VisualGeometryToolkitIO.same_record)`(a, b)` compares two
+parsed records with the envelope left aside: a number by value, a `Bool`
+strictly. A re-save under a newer schema, or by a newer writer, is the same
+record. `envelope = true, exact = true` is the strict form that
+`vgio_migrate` checks a TOML rewrite with.
+
 `pose_json` / `pose_from_json`, `camera_json` / `camera_from_json` and
 `target_json` / `target_from_json` are the same bodies for a length unit or a
 pixel frame given directly. All of these are public and not exported. A

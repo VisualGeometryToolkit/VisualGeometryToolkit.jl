@@ -42,10 +42,10 @@
         return ["target_planar.json", "target_homographies.json"]
     end
 
-    rewrite(path, f; src = path) = (d = JSON.parse(read(src, String)); f(d); write(path, JSON.json(d)); path)
+    import VisualGeometryToolkitIO as VgtkIO
+    rewrite(path, f; src = path) = VgtkIO.edited_copy(f, src, path)
 
     # a reader of another owner's records, as an owner declares one (IO's extension point `validate_record`)
-    import VisualGeometryToolkitIO as VgtkIO
     VgtkIO.validate_record(::Val{:manifesttestowner}, path::String, ::String) =
         (VgtkIO.read_record(path).value > 0 || throw(ArgumentError("$(path): value must be positive")); nothing)
 end

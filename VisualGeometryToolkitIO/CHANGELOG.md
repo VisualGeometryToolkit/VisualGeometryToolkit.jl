@@ -1,5 +1,21 @@
 # VisualGeometryToolkitIO changelog
 
+## 0.12.1
+
+### Added
+- **`same_record(a, b; envelope = false, exact = false)`** (public, `src/kind_test_helpers.jl`): two PARSED records
+  the same, the envelope's top-level keys (`schema`, `generator`, `units`, `conventions`) left aside unless
+  `envelope = true`; a number equal by value, a `Bool` only to a `Bool`; `exact = true` asks every leaf's type too. It
+  is the one recursion over parsed records: the migrations' TOML round-trip check and the calibration manifest's
+  rewrite check are `same_record(…; envelope = true, exact = true)` (the private `_same_tree` is deleted), and
+  BlobBoards' identity pins use it in place of a copy of their own.
+- **`edited_copy(f, record::AbstractDict, dst)`**: the test helper also takes a record already parsed (a deep copy is
+  edited; the record is left as it is). The file form is the parsed form on the file's record. Nothing is checked, so
+  the copy may be any malformed record, its envelope included, which `write_record` refuses to write. This package's
+  tests (the spline-lens, observations, target and manifest refusals) use it in place of five hand copies, and so does
+  PanoramaStitching.
+- The fixtures a writer reproduces byte for byte name their generator 0.12.1.
+
 ## 0.12.0
 
 Breaking: on VisualGeometryToolkitCore 0.14 (`[compat]` `"0.14"`), whose `FitResult` is SciML's solution, read by field;

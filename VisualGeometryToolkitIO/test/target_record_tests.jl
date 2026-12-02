@@ -102,6 +102,7 @@ end
 end
 
 @testitem "target/v6.0: refusals — plain calibrations, malformed records, the v1 keys" setup = [VGIoFixtures, TargetRecordFixtures] begin
+    import VisualGeometryToolkitIO as VgtkIO
     using VisualGeometryToolkitCore: PlanarTarget, AbstractTarget, HeightField, Aspect, Skew, Scale, grid_nodes, EuclideanMap
     mktempdir() do dir
         p = joinpath(dir, "target.json")
@@ -115,10 +116,7 @@ end
         save(p, PlanarTarget(design_points(); calibration = kinds().calibration_chain))
         good = JSON.parse(read(p, String); dicttype = Dict{String, Any})
         function refused(f, key)
-            dd = deepcopy(good)
-            f(dd["target"]["calibration"])
-            q = joinpath(dir, "bad.json")
-            write(q, JSON.json(dd))
+            q = VgtkIO.edited_copy(t -> f(t["target"]["calibration"]), good, joinpath(dir, "bad.json"))
             e = try load(AbstractTarget, q); nothing catch e; e end
             return e isa ArgumentError && occursin(key, e.msg)
         end
@@ -460,7 +458,7 @@ end
         # malformed boards are refused
         q = joinpath(dir, "e.json")
         dd = JSON.parse(read(p, String); dicttype = Dict{String, Any})
-        refused(f) = (x = deepcopy(dd); f(x); write(q, JSON.json(x)); e = try load(AbstractTarget, q); nothing catch e; e end; e)
+        refused(f) = try load(AbstractTarget, VgtkIO.edited_copy(f, dd, q)); nothing catch e; e end
         e = refused(x -> (x["target"]["board"] = Dict("size" => Dict("width" => 150, "height" => 0), "origin" => [0, 0])))
         @test e isa ArgumentError && occursin("are > 0", e.msg)
         e = refused(x -> (x["target"]["board"] = Dict("size" => Dict("width" => 150, "height" => 77))))
@@ -511,6 +509,7 @@ end
 end
 
 @testitem "rig/v10.0, target/v6.0: a planar target's canvas and its texture — present and absent" setup = [VGIoFixtures, TargetRecordFixtures] begin
+    import VisualGeometryToolkitIO as VgtkIO
     using VisualGeometryToolkitCore: PlanarTarget, AbstractTarget, Board, Canvas, CanvasTexture, canvas, board, Rig, PosedTarget,
         TargetFrame, Rigid
     using VisualGeometryToolkitIO: content_id
@@ -551,7 +550,7 @@ end
         save(p, PlanarTarget(nothing, design_points(), Rigid(), bd, cv_tex))
         dd = JSON.parse(read(p, String); dicttype = Dict{String, Any})
         q = joinpath(dir, "e.json")
-        refused(f) = (x = deepcopy(dd); f(x); write(q, JSON.json(x)); e = try load(AbstractTarget, q); nothing catch e; e end; e)
+        refused(f) = try load(AbstractTarget, VgtkIO.edited_copy(f, dd, q)); nothing catch e; e end
         @test refused(x -> (x["target"]["canvas"]["texture"]["sha256"] = "ABC")) isa ArgumentError
         @test refused(x -> (x["target"]["canvas"]["texture"]["path"] = "/abs/board.png")) isa ArgumentError
         @test refused(x -> (x["target"]["canvas"]["size"]["width"] = -1.0)) isa ArgumentError

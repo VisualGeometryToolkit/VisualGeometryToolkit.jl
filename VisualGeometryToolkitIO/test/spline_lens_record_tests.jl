@@ -164,12 +164,13 @@ end
 
 @testitem "an old central record's domain becomes the lens coverage; its nominal pinhole the K" setup = [VGIoFixtures] begin
     using VisualGeometryToolkitCore: model, lens_coverage, Ellipse, Point2, backproject
+    using VisualGeometryToolkitIO: edited_copy
     src = joinpath(@__DIR__, "fixtures", "units", "generic_camera_masked.json")
     base = JSON.parse(read(src, String))
     ell = Any[32.25, 23.875, 33.2, 30.5, 0.125]
     nominal = Any[31.7, 31.9, 32.25, 23.875, 0.0]
     mktempdir() do dir
-        write_with(f) = (t = deepcopy(base); f(t); q = joinpath(dir, "v3.json"); write(q, JSON.json(t)); q)
+        write_with(f) = edited_copy(f, base, joinpath(dir, "v3.json"))
         p = write_with(t -> (t["domain"] = Dict("ellipse" => ell); t["nominal_intrinsics"] = nominal))
         bc = load(BoundedCamera, p)
         @test lens_coverage(bc) == Ellipse(Point2(32.25, 23.875), 33.2, 30.5, 0.125)
@@ -184,7 +185,7 @@ end
         full = JSON.parse(read(joinpath(@__DIR__, "fixtures", "units", "generic_camera.json"), String))
         full["type"] = "CentralGenericModel"
         delete!(full, "point_grid"); delete!(full, "length_unit")
-        write_full(f) = (t = deepcopy(full); f(t); q = joinpath(dir, "full.json"); write(q, JSON.json(t)); q)
+        write_full(f) = edited_copy(f, full, joinpath(dir, "full.json"))
         a = model(load(BoundedCamera, write_full(t -> nothing)))
         b = model(load(BoundedCamera, write_full(t -> (t["nominal_intrinsics"] = Any[61.7, 58.9, 30.25, 22.5, 0.0]))))
         @test a.intrinsics.K != b.intrinsics.K && b.intrinsics.K[1, 1] == 61.7

@@ -459,7 +459,7 @@ function _migrate_toml(path, tree, out, dry_run, s, before_rename)
             throw(ArgumentError("$(path): the migrated record cannot be written as TOML ($(err.msg)); nothing written"))
         end
         back = TOML.parsefile(staged)
-        _same_tree(back, migrated) ||
+        same_record(back, migrated; envelope = true, exact = true) ||
             throw(ArgumentError("$(path): the migrated record does not read back from TOML.print as itself (a value TOML.print cannot reproduce exactly); nothing written"))
         r = (; path = String(path), out = dry_run ? nothing : String(out), from = String(s),
             to = String(migrated["schema"]), comments_dropped)
@@ -467,13 +467,6 @@ function _migrate_toml(path, tree, out, dry_run, s, before_rename)
         r
     end
 end
-
-# Equal AND of the same type throughout (`1 == 1.0` is not enough), element by
-# element: not `same_value`, whose container check is `typeof` too, and a TOML
-# round trip turns an array's `Vector{Any}` into a `Vector{String}`.
-_same_tree(a::AbstractDict, b::AbstractDict) = keys(a) == keys(b) && all(_same_tree(a[k], b[k]) for k in keys(a))
-_same_tree(a::AbstractVector, b::AbstractVector) = length(a) == length(b) && all(_same_tree(x, y) for (x, y) in zip(a, b))
-_same_tree(a, b) = typeof(a) === typeof(b) && isequal(a, b)
 
 const _STAGE_PREFIX = ".vgio_migrate_"
 
@@ -1474,7 +1467,7 @@ function _migrate_manifest(src, dst)
     t = migrate_record(_raw_tree(src))
     _write_manifest(dst, t)
     back = _raw_tree(dst)
-    _verify(_same_tree(merge(back, Dict("generator" => t["generator"])), t), src, "the calibration manifest")
+    _verify(same_record(merge(back, Dict("generator" => t["generator"])), t; envelope = true, exact = true), src, "the calibration manifest")
     return (; to = _schema("calibration"))
 end
 # A current manifest record `t` (a parsed tree), written by its kind's writer.

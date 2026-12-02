@@ -125,6 +125,7 @@ end
 end
 
 @testitem "observations: refusals" setup = [VGIoFixtures] begin
+    using VisualGeometryToolkitIO: edited_copy
     using VisualGeometryToolkitCore: TargetObservations, WorldFrame, correspondences, withattrs
     h = repeat("ef", 32)
     mktempdir() do dir
@@ -149,7 +150,7 @@ end
         good = TargetObservations{PixelFrame{:colmap}}(px2; sensors = "cam", images = Dict(1 => "a.png"), targets = [h])
         save(p, good)
         j = JSON.parse(read(p, String); dicttype = Dict{String, Any})
-        refused(f) = (q = joinpath(dir, "bad.json"); t = deepcopy(j); f(t); write(q, JSON.json(t)); try load(TargetObservations, q); false catch e; e isa ArgumentError end)
+        refused(f) = try load(TargetObservations, edited_copy(f, j, joinpath(dir, "bad.json"))); false catch e; e isa ArgumentError end
         set1(t) = t["frames"][1]["observations"][1]
         @test refused(t -> t["payload"] = Dict("file" => "x.arrow", "sha256" => "0"))
         @test refused(t -> set1(t)["index"] = [1, 1])                                          # unique

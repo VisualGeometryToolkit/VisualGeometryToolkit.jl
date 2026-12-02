@@ -506,6 +506,7 @@ end
 # `schema`, another package's kind), from the file's style.
 _envelope(kind::AbstractString, style, v = _schema_version(kind)) = (schema = _schema(kind, v), _envelope_tail(style)...)
 _envelope_tail(style) = (generator = _generator_json(), units = _units_json(style), conventions = _CONVENTIONS_JSON)
+const _ENVELOPE_KEYS = ("schema", "generator", "units", "conventions")   # the envelope's keys, in their order
 const _CONVENTIONS_JSON = (rotation_encoding = _ROTATION_ENCODING, transform_convention = _TRANSFORM_CONVENTION,
                            matrix_layout = MATRIX_LAYOUT, grid_layout = _GRID_LAYOUT, index_base = _INDEX_BASE)
 
@@ -772,7 +773,7 @@ function write_record(path::AbstractString, record; style::VgioStyle = VgioStyle
     pairs_ = record isa NamedTuple ? collect(Pair{Symbol, Any}, pairs(record)) : Pair{Symbol, Any}[Symbol(k) => v for (k, v) in record]
     names = first.(pairs_)
     :schema in names || throw(ArgumentError("write_record: the record states its `schema` (\"<owner>/<kind>/v<major>.<minor>\")"))
-    for k in (:generator, :units, :conventions)
+    for k in Symbol.(_ENVELOPE_KEYS[2:end])
         k in names && throw(ArgumentError("write_record: `$(k)` is the envelope's, written from the style; the record does not state it"))
     end
     rest = [p for p in pairs_ if p.first !== :schema]

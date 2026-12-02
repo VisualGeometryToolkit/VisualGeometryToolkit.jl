@@ -1,4 +1,21 @@
-docs-pass: 502fe2467
+docs-pass: 8202d39fa
+landing: VisualGeometryToolkit/visualgeometrytoolkit.github.io aa18513 (not edited: the portal links each package's published docs, rebuilt by the release; no page names Size2's similar_type, edited_copy or _same_tree)
+
+# Core 0.14.1 (ParametricFieldVector; RETIRED_NAMES' NoSpectralSensitivity) and IO 0.12.1 (same_record; edited_copy of a parsed record) — at 8202d39fa
+
+- Public API against Core 0.14.0: `ParametricFieldVector{N, T}` added (public, not exported; docstring with a
+  doctest, in the Units and Quantities section of api/core.md through `base/size2.jl`'s @autodocs); `Size2`'s
+  supertype is it (still a `FieldVector{2, T}`). Nothing removed or re-signatured.
+- Public API against IO 0.12.0: `same_record(a, b; envelope, exact)` added (public, `kind_test_helpers.jl`, in
+  api/native.md's @autodocs); `edited_copy` gains the `(f, record::AbstractDict, dst)` method, documented in its
+  docstring. The private `_same_tree` is deleted. Guide: kinds.md's "A kind of another package" section names the three
+  test helpers (nested_roundtrip, edited_copy, same_record).
+- CHANGELOGs: Core 0.14.1, IO 0.12.1 (and the fixtures' generator 0.12.1).
+- Gates: the fresh-clone gate on the cluster (registration lint, both suites with --depwarn=error, both docs builds,
+  argorder, upstream duplication + naming, floor check) and the in-repo dependents' suites at 8202d39fa (see the release
+  report).
+
+# (previous record) docs-pass: 502fe2467
 landing: VisualGeometryToolkit/visualgeometrytoolkit.github.io aa18513 (not edited in this pass: the site is the portal over each package's published docs, rebuilt by the release)
 
 # Core 0.14 release set (Core 0.14.0, IO 0.12.0, Features 0.10.0, Estimation 0.13.0, Eval 0.12.0, PoseLib 0.4.0) — at 502fe2467

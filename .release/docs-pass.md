@@ -1,3 +1,18 @@
+docs-pass: 0b3893cab
+landing: VisualGeometryToolkit/visualgeometrytoolkit.github.io 2351ef1 (local branch julia-1.13.4-floor: the lead says "The packages require Julia 1.13.4 or later."; the package cards name the latest registered version and move when these register)
+
+# Julia 1.13.4 floor: Core 0.14.2, IO 0.12.2, Features 0.10.1, Estimation 0.13.1, Eval 0.12.1, PoseLib 0.4.1 — at 0b3893cab
+
+- API diff since the registered versions: none. No file under src/ or ext/ changed; docstrings unchanged.
+- Every statement of the required Julia version says 1.13.4: the six READMEs, each package's docs/src/index.md, Core's and
+  Estimation's guide/getting-started.md, and the CI and Nightly workflow comments (their `'1.13'` selects the newest 1.13
+  release and stays). frames.md's "Julia 1.12 and 1.13 chose differently" is history and stays.
+- CHANGELOG: one 1.13.4 entry per package with the reason (NLLSsolver 5.3.4's `updatesymA!` on Julia 1.13.0, macOS).
+- IO's byte-pinned fixtures name their generator 0.12.2 (0b3893cab), as 0.12.1's bump did.
+- Docs builds: green for all six in the fresh-clone gates on Julia 1.13.4 (vcai jobs 17494 and 17478).
+
+---
+
 docs-pass: 8202d39fa
 landing: VisualGeometryToolkit/visualgeometrytoolkit.github.io aa18513 (not edited: the portal links each package's published docs, rebuilt by the release; no page names Size2's similar_type, edited_copy or _same_tree)
 

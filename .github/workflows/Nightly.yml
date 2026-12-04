@@ -1,4 +1,4 @@
-# Nightly (DESIGN D14): all six packages on Linux with Julia 1.13, the stack's
+# Nightly (DESIGN D14): all six packages on Linux with Julia 1.13 (1.13.4 or newer), the stack's
 # only supported version, under --depwarn=error; PoseLib on macOS and Windows (OFF, below); the
 # downstream contract job (RANSACScoringDoneRight, LocalOptimizationDoneRight,
 # BlobBoards against this workspace).

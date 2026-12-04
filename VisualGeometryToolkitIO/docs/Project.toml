@@ -9,7 +9,7 @@ VisualGeometryToolkitIO = "0a7ae7e7-e931-45f8-9bba-03d07899cebc"
 VisualGeometryToolkitIO = {path = ".."}
 
 [compat]
-julia = "1.13"
+julia = "1.13.4"
 Documenter = "1.20"
 FlexUnits = "0.6.16"
 JSON = "1.13.4"

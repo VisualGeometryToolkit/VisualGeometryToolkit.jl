@@ -5,7 +5,7 @@ documentation assumes.
 
 ## Installation
 
-Install VisualGeometryToolkitCore from the General registry (Julia 1.13+):
+Install VisualGeometryToolkitCore from the General registry (Julia 1.13.4+):
 
 ```julia
 using Pkg

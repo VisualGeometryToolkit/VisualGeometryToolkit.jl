@@ -10,7 +10,7 @@ VisualGeometryToolkitCore = {path = ".."}
 
 [compat]
 Makie = "0.24.17"
-julia = "1.13"
+julia = "1.13.4"
 Documenter = "1.20"
 DocumenterCitations = "1.5"
 DocumenterInterLinks = "1.1"

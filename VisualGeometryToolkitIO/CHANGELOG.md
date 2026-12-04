@@ -1,5 +1,13 @@
 # VisualGeometryToolkitIO changelog
 
+## 0.12.2
+
+- **Julia 1.13.4 or newer** (`julia = "1.13.4"`, was `"1.13"`), the stack's one Julia floor. On Julia 1.13.0 (macOS,
+  Apple silicon) NLLSsolver 5.3.4's `updatesymA!` raises an `ArgumentError` from `Base.unaliascopy` of a
+  `StaticArrays.SizedArray` under VisualGeometryToolkitCore's Levenberg–Marquardt route; on the same runners Julia
+  1.13.4 runs it without error (RadiometricCamera 0.6.2, General #178313's review). The test, docs and benchmark
+  environments carry the same floor. No API change, no record change.
+
 ## 0.12.1
 
 ### Added

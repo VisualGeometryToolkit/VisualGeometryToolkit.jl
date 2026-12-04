@@ -1,6 +1,6 @@
 name = "VisualGeometryToolkitCore"
 uuid = "96820d6b-1dad-4e77-ad4a-8276f2ec1ce7"
-version = "0.14.1"
+version = "0.14.2"
 authors = ["James Pritts <jbpritts@gmail.com>"]
 
 [deps]
@@ -111,7 +111,7 @@ Statistics = "1.11.5"
 StructArrays = "0.7.4"
 TOML = "1"
 Test = "1"
-julia = "1.13"
+julia = "1.13.4"
 
 [workspace]
 projects = ["test", "docs", "benchmark", "benchmark/lenses"]

@@ -17,7 +17,8 @@ argument, because the value already carries it.
 
 ## The envelope
 
-Every vgio file opens with the same four keys, then holds its kind's body, then
+Every vgio file opens with the same four keys,
+[`ENVELOPE_KEYS`](@ref VisualGeometryToolkitIO.ENVELOPE_KEYS) in their order, then holds its kind's body, then
 the optional free-form `provenance`:
 
 ```json

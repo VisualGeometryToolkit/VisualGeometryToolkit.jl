@@ -1,5 +1,13 @@
 # VisualGeometryToolkitIO changelog
 
+## 0.12.3
+
+### Added
+- **`ENVELOPE_KEYS`** (public, `src/validate.jl`): the envelope's keys in their order, `("schema", "generator",
+  "units", "conventions")`, until now the private `_ENVELOPE_KEYS`. Another package's record that checks its own
+  top-level keys starts its list with them instead of restating them (CaliBlobs' session record, which held a copy).
+  `same_record` and `write_record` read the same constant. No record change.
+
 ## 0.12.2
 
 - **Julia 1.13.4 or newer** (`julia = "1.13.4"`, was `"1.13"`), the stack's one Julia floor. On Julia 1.13.0 (macOS,

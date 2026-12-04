@@ -58,7 +58,7 @@ never compared (a TOML round trip turns a `Vector{Any}` into a `Vector{String}`)
 Not [`same_value`](@ref), which compares TYPED records (a length within the
 codec's ulps); this compares the trees a file parses to.
 """
-same_record(a, b; envelope::Bool = false, exact::Bool = false) = _same_record(a, b, exact, envelope ? () : _ENVELOPE_KEYS)
+same_record(a, b; envelope::Bool = false, exact::Bool = false) = _same_record(a, b, exact, envelope ? () : ENVELOPE_KEYS)
 
 function _same_record(a::AbstractDict, b::AbstractDict, exact::Bool, aside)
     ka = Dict(String(k) => k for k in keys(a) if !(String(k) in aside))

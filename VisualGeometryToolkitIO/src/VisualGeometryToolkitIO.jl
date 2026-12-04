@@ -280,6 +280,7 @@ public json_schema                    # a kind's JSON Schema (draft 2020-12), ge
 public migrate_schema, validate_record, CONTRACT_GENERICS   # the per-schema migration and the record check a schema owner extends (its declared extension points)
 public schema_versions, with_caller   # the versions each kind reads (from its steps); the calling package a file's generator names
 public migrate_envelope               # a pre-0.10 record's envelope as the 0.10 one: an owner's version step
+public ENVELOPE_KEYS                  # the envelope's keys in their order: another package's record starts its own key list with them
 # A kind of another package with its table (kind_spec.jl): the kind, its two file boundaries, the table's combinators,
 # the tables and the 0.9 → 0.10 steps of the bodies this package writes, the file form of an owner's version step.
 public KindSpec, write_kind, read_kind, migrate_file, migrate_body

@@ -2,7 +2,7 @@
     "schema": "vgio/trajectory/v5.0",
     "generator": {
         "name": "VisualGeometryToolkitIO",
-        "version": "0.12.1"
+        "version": "0.12.2"
     },
     "units": {
         "length": "mm",

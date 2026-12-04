@@ -1,3 +1,17 @@
+docs-pass: aac69f135
+landing: VisualGeometryToolkit/visualgeometrytoolkit.github.io (not edited: the portal links each package's published docs, rebuilt by the release; its card moves to 0.12.3 when it registers)
+
+# VisualGeometryToolkitIO 0.12.3 (ENVELOPE_KEYS public) — at aac69f135
+
+- Public API against IO 0.12.2: `ENVELOPE_KEYS` added (public, not exported; docstring in `validate.jl`, in
+  api/native.md's @autodocs), the former private `_ENVELOPE_KEYS`. The kinds guide's "The envelope" section names it.
+  Nothing removed or re-signatured.
+- CHANGELOG 0.12.3; the byte-pinned fixtures name their generator 0.12.3.
+- Gate on Julia 1.13.4: the registration lint `--subsequent`, IO's suite with `--depwarn=error`, argorder and the docs
+  build (vcai job 17574); upstream duplication and naming of all six packages, and the floor check (job 17608).
+
+---
+
 docs-pass: 0b3893cab
 landing: VisualGeometryToolkit/visualgeometrytoolkit.github.io 2351ef1 (local branch julia-1.13.4-floor: the lead says "The packages require Julia 1.13.4 or later."; the package cards name the latest registered version and move when these register)
 

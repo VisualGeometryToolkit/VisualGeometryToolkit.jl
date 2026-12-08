@@ -16,7 +16,8 @@ of [VisualGeometryToolkitCore](https://visualgeometrytoolkit.github.io/VisualGeo
 pkg> add VisualGeometryToolkitFeatures
 ```
 
-Julia 1.13.4 or later. Every dependency is in the General registry.
+VisualGeometryToolkitFeatures requires Julia 1.13.4 or later. It and every
+dependency are in Julia's General registry.
 
 ## Example
 

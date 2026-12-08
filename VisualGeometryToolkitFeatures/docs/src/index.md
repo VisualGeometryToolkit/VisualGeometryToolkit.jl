@@ -49,8 +49,8 @@ return index matches, never coordinates.
 pkg> add VisualGeometryToolkitFeatures
 ```
 
-Julia 1.13.4 or later; every dependency is in the General registry. Add
-VisualGeometryToolkitCore as well when you construct frames or points
+VisualGeometryToolkitFeatures requires Julia 1.13.4 or later. It and every
+dependency are in Julia's General registry. Add VisualGeometryToolkitCore as well when you construct frames or points
 yourself.
 
 ## A first example

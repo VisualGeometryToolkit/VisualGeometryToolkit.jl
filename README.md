@@ -72,23 +72,20 @@ Each package builds on the ones above it (direct dependencies; edges implied thr
 
 ## Installation
 
-Every package of the toolkit (VisualGeometryToolkitCore, VisualGeometryToolkitIO,
-VisualGeometryToolkitFeatures, VisualGeometryToolkitEstimation,
-VisualGeometryToolkitEval and PoseLib) is in the General registry:
+There is no meta-package: add the package for what you want to do, and its
+dependencies come with it.
 
-```julia
-using Pkg
-Pkg.add("VisualGeometryToolkitEstimation")      # pulls VisualGeometryToolkitCore
+```julia-repl
+pkg> add VisualGeometryToolkitEstimation
 ```
 
-**The Schur complement of the LM driver.** The stack's Levenberg–Marquardt driver is NLLSsolver; release 5.3.1 contains our pull requests [#61](https://github.com/ojwoodford/NLLSsolver.jl/pull/61)–[#65](https://github.com/ojwoodford/NLLSsolver.jl/pull/65) (allocation-free copies, `OptimizeCache`, the trial-point reuse, a NaN trial rejected, a non-finite start stopped). One remains open, [#60](https://github.com/ojwoodford/NLLSsolver.jl/pull/60), the Schur-complement linear system for eliminable variables: without it, everything is correct but the bundles that eliminate variables (the relative-pose bundle, PanoramaStitching's rotation bundle) solve the full system and run slower. To use it now, pin our fork once in your environment:
+The packages require Julia 1.13.4 or later. All six (VisualGeometryToolkitCore,
+VisualGeometryToolkitIO, VisualGeometryToolkitFeatures,
+VisualGeometryToolkitEstimation, VisualGeometryToolkitEval and PoseLib) and
+every dependency are in Julia's General registry. Each package's README has its
+own install line and example.
 
-```julia
-using Pkg
-Pkg.add(PackageSpec(url = "https://github.com/prittjam/NLLSsolver.jl", rev = "stack"))
-```
-
-`stack` is the latest upstream release plus #60. Verify with `using VisualGeometryToolkitCore; VisualGeometryToolkitCore.has_nlls_schur()` → `true`. When an upstream release contains #60, `Pkg.free("NLLSsolver")` returns the environment to the registry and this note is removed.
+**The Schur complement of the LM driver.** The stack's Levenberg–Marquardt driver is NLLSsolver 5 (compat `5.3.4`); release 5.3.1 contains our pull requests [#61](https://github.com/ojwoodford/NLLSsolver.jl/pull/61)–[#65](https://github.com/ojwoodford/NLLSsolver.jl/pull/65) (allocation-free copies, `OptimizeCache`, the trial-point reuse, a NaN trial rejected, a non-finite start stopped). The Schur-complement linear system for eliminable variables, [#60](https://github.com/ojwoodford/NLLSsolver.jl/pull/60), was closed upstream unmerged: NLLSsolver 6 provides the reduction through `NLLSModel` instead, which the stack does not use yet. Without it, everything is correct but the bundles that eliminate variables (the relative-pose bundle, PanoramaStitching's rotation bundle) solve the full system and run slower. `VisualGeometryToolkitCore.has_nlls_schur()` says whether the loaded NLLSsolver has it.
 
 ## Development
 

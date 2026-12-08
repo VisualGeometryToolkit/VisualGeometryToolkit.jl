@@ -5,29 +5,18 @@ documentation assumes.
 
 ## Installation
 
-Install VisualGeometryToolkitCore from the General registry (Julia 1.13.4+):
-
-```julia
-using Pkg
-Pkg.add("VisualGeometryToolkitCore")
+```julia-repl
+pkg> add VisualGeometryToolkitCore
 ```
+
+VisualGeometryToolkitCore requires Julia 1.13.4 or later. It and every
+dependency are in Julia's General registry. For visualization support, also add
+a Makie backend (`pkg> add GLMakie`); loading it activates the plotting
+extension.
 
 ### The Schur complement of the LM driver
 
-The stack's Levenberg–Marquardt driver is NLLSsolver. Release 5.3.1 contains our pull requests [#61](https://github.com/ojwoodford/NLLSsolver.jl/pull/61)–[#65](https://github.com/ojwoodford/NLLSsolver.jl/pull/65) (allocation-free copies, `OptimizeCache`, the trial-point reuse, a NaN trial rejected, a non-finite start stopped). One remains open, [#60](https://github.com/ojwoodford/NLLSsolver.jl/pull/60), the Schur-complement linear system for eliminable variables: without it everything is correct, but the relative-pose bundle solves the full system and runs about 2× slower. To use it now, pin our fork once in your environment:
-
-```julia
-using Pkg
-Pkg.add(PackageSpec(url = "https://github.com/prittjam/NLLSsolver.jl", rev = "stack"))
-```
-
-`stack` is the latest upstream release plus the unmerged pull requests, rebased onto each new release. Verify with `VisualGeometryToolkitCore.has_nlls_schur()` → `true` (the stack's one detection of it). For a run that feeds a figure, replace `rev = "stack"` by the commit sha so every machine resolves the same tree. When #60 is released, `Pkg.free("NLLSsolver")` returns the environment to the registry and this note is removed.
-
-For visualization support, also install GLMakie:
-
-```julia
-Pkg.add("GLMakie")
-```
+The stack's Levenberg–Marquardt driver is NLLSsolver 5 (compat `5.3.4`). Release 5.3.1 contains our pull requests [#61](https://github.com/ojwoodford/NLLSsolver.jl/pull/61)–[#65](https://github.com/ojwoodford/NLLSsolver.jl/pull/65) (allocation-free copies, `OptimizeCache`, the trial-point reuse, a NaN trial rejected, a non-finite start stopped). The Schur-complement linear system for eliminable variables, [#60](https://github.com/ojwoodford/NLLSsolver.jl/pull/60), was closed upstream unmerged: NLLSsolver 6 provides the reduction through `NLLSModel` instead, which the stack does not use yet. Without it everything is correct, but the relative-pose bundle solves the full system and runs about 2× slower. [`has_nlls_schur`](@ref VisualGeometryToolkitCore.has_nlls_schur)`()` says whether the loaded NLLSsolver has it (the stack's one detection of it).
 
 ## Basic Usage
 

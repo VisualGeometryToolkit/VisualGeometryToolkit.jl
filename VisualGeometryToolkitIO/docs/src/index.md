@@ -52,8 +52,8 @@ Three principles shape the files:
 pkg> add VisualGeometryToolkitCore VisualGeometryToolkitIO
 ```
 
-Julia 1.13.4 or later; every dependency is in the General registry.
-VisualGeometryToolkitCore defines the types that are saved and loaded.
+VisualGeometryToolkitIO requires Julia 1.13.4 or later. It and every dependency
+are in Julia's General registry. VisualGeometryToolkitCore defines the types that are saved and loaded.
 
 ## A first example
 

@@ -6,15 +6,13 @@ build.
 
 ## Installation
 
-Install VisualGeometryToolkitFeatures from the General registry (Julia 1.12 or
-later):
-
 ```julia-repl
 pkg> add VisualGeometryToolkitFeatures
 ```
 
-The geometric types come from VisualGeometryToolkitCore, which is installed as
-a dependency. Add it to your environment as well (`pkg> add VisualGeometryToolkitCore`)
+VisualGeometryToolkitFeatures requires Julia 1.13.4 or later. It and every
+dependency are in Julia's General registry. The geometric types come from
+VisualGeometryToolkitCore, which is installed as a dependency. Add it to your environment as well (`pkg> add VisualGeometryToolkitCore`)
 when you construct frames or points yourself.
 
 ## A synthetic image

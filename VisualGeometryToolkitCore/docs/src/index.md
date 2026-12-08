@@ -74,8 +74,8 @@ alias for a value whose attributes are a covariance or precision. See
 pkg> add VisualGeometryToolkitCore
 ```
 
-Julia 1.13.4 or later; every dependency is in the General registry. Any Makie
-backend (`pkg> add GLMakie`) loads the plotting extension.
+VisualGeometryToolkitCore requires Julia 1.13.4 or later. It and every
+dependency are in Julia's General registry. Any Makie backend (`pkg> add GLMakie`) loads the plotting extension.
 
 ## A first example
 

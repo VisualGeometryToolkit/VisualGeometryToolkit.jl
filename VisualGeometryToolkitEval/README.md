@@ -19,7 +19,10 @@ stack, shared by the stack's research projects.
 pkg> add VisualGeometryToolkitEval VisualGeometryToolkitCore VisualGeometryToolkitEstimation
 ```
 
-The package requires Julia 1.13.4 or later.
+VisualGeometryToolkitEval requires Julia 1.13.4 or later. It and every
+dependency are in Julia's General registry. The example also loads
+VisualGeometryToolkitCore (`solve`, `EstimationProblem`) and
+VisualGeometryToolkitEstimation (`Hyperparameter`).
 
 ## Example
 

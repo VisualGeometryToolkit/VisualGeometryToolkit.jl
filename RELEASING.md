@@ -11,14 +11,14 @@ breaks when an entry moves, since a Manifest records UUID, version and tree hash
 never the registry. Users add CauRegistry only for the packages not yet in
 General (README, "Installation").
 
-In General since 2026-10-29: VisualGeometryToolkitCore, VisualGeometryToolkitIO,
-VisualGeometryToolkitFeatures, VisualGeometryToolkitEstimation. In CauRegistry
-until their General registrations merge: VisualGeometryToolkitEval (#173735),
-PoseLib (0.1.2, its binaries from PoseLib_jll).
+All six packages are in General (VisualGeometryToolkitCore,
+VisualGeometryToolkitIO, VisualGeometryToolkitFeatures and
+VisualGeometryToolkitEstimation since 2026-10-29, then VisualGeometryToolkitEval
+and PoseLib); none is in CauRegistry, so a user adds no registry.
 
 ## NLLSsolver
 
-The stack's LM driver is NLLSsolver, from the registry: `[compat] NLLSsolver = "5.3.4"` (5.3.1 contains our pull requests #61–#65; 5.3.2 adds #66, so `optimize!` in a PrecompileTools workload precompiles; 5.3.3 adds #68, so the damping loop stops at a non-finite step; 5.3.4 adds #69, the run-time block views, so a residual block of a run-time size is assembled without a per-block allocation). The workspace no longer pins our fork. #60 (the Schur complement) is still open; the packages detect it at load (VisualGeometryToolkitCore's `has_nlls_schur()`) and fall back to the full linear system without it — correct, slower for the bundles that eliminate variables. A developer who wants it pins the fork in their own environment (README, "The Schur complement of the LM driver"); no registered package and no tracked file names the fork. When #60 is released, raise the `[compat]` floor to that release.
+The stack's LM driver is NLLSsolver, from the registry: `[compat] NLLSsolver = "5.3.4"` (5.3.1 contains our pull requests #61–#65; 5.3.2 adds #66, so `optimize!` in a PrecompileTools workload precompiles; 5.3.3 adds #68, so the damping loop stops at a non-finite step; 5.3.4 adds #69, the run-time block views, so a residual block of a run-time size is assembled without a per-block allocation). The workspace no longer pins our fork. #60 (the Schur complement) was closed upstream unmerged on 2026-11-28: NLLSsolver 6.0 provides the reduction through `NLLSModel`, outside the stack's compat. The packages detect it at load (VisualGeometryToolkitCore's `has_nlls_schur()`) and fall back to the full linear system without it — correct, slower for the bundles that eliminate variables. The fork's `stack` branch is at version 5.3.0, below the compat floor, so pinning it downgrades VisualGeometryToolkitCore to a release without that floor (0.3.0, checked 2026-12-08); the README no longer offers the pin. No registered package and no tracked file names the fork as a dependency. Reaching the reduction again means rebasing the fork onto 5.3.4 or moving the stack to NLLSsolver 6.
 
 ## Registration
 

@@ -2,13 +2,13 @@
 
 ## Installation
 
-VisualGeometryToolkitEstimation is registered in the General registry (Julia
-1.13.4+). The examples use the geometry types of VisualGeometryToolkitCore, so
-add both:
-
 ```julia-repl
 pkg> add VisualGeometryToolkitCore VisualGeometryToolkitEstimation
 ```
+
+VisualGeometryToolkitEstimation requires Julia 1.13.4 or later. It and every
+dependency are in Julia's General registry. The examples use the geometry types
+of VisualGeometryToolkitCore, so the line adds both packages.
 
 ## Problem and algorithm
 

@@ -24,8 +24,8 @@ by `LevenbergMarquardt()` on the same `CameraRegressionProblem`.
 pkg> add VisualGeometryToolkitCore VisualGeometryToolkitEstimation
 ```
 
-Julia 1.13.4 or later. Every dependency is in the General registry. The example
-uses the geometry types of VisualGeometryToolkitCore, so the line adds both
+VisualGeometryToolkitEstimation requires Julia 1.13.4 or later. It and every
+dependency are in Julia's General registry. The example uses the geometry types of VisualGeometryToolkitCore, so the line adds both
 packages.
 
 ## Example

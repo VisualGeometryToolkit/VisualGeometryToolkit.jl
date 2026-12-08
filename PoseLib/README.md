@@ -22,7 +22,8 @@ a guess).
 pkg> add PoseLib VisualGeometryToolkitCore
 ```
 
-Julia 1.13.4 or later. Every dependency is in the General registry. The C++
+PoseLib requires Julia 1.13.4 or later. It and every dependency are in Julia's
+General registry. The C++
 library is downloaded prebuilt, as the binary package `PoseLib_jll`, so no
 compiler is needed.
 

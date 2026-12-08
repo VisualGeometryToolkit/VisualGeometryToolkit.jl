@@ -17,7 +17,8 @@ contracts that their robust estimators implement.
 pkg> add VisualGeometryToolkitCore
 ```
 
-Julia 1.13.4 or later. Every dependency is in the General registry.
+VisualGeometryToolkitCore requires Julia 1.13.4 or later. It and every
+dependency are in Julia's General registry.
 
 ## Example
 

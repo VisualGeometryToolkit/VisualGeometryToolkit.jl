@@ -1,5 +1,5 @@
 # =============================================================================
-# Third-party calibration exports — OpenCV and MATLAB, load-only
+# Third-party calibration exports — OpenCV (read and written) and MATLAB (load-only)
 # =============================================================================
 #
 # A capture's baselines arrive as `calibration_opencv_<model>.json` and
@@ -130,7 +130,8 @@ end
 
 Write an OpenCV-shaped calibration export — THE INVERSE of
 [`load_opencv_calibration`](@ref), and the only writer for that shape, so the
-two cannot drift: `fx, fy, cx, cy`, the twelve distortion coefficients by name
+two cannot drift (its camera fields are [`save_opencv_camera`](@ref)'s, written
+by the same code): `fx, fy, cx, cy`, the twelve distortion coefficients by name
 (`k1`–`k6`, `p1`, `p2`, `s1`–`s4`, each written even when zero, which is what
 makes a default, rational or thin-prism fit one file shape), `rms` in pixels,
 one `{rvec, tvec}` per image — `null` for an image with no pose — and
@@ -164,7 +165,7 @@ function save_opencv_calibration(
         to_frame::Type{<:PixelFrame}, path::AbstractString, camera::CameraModel, poses::AbstractVector;
         rms::Real, to_unit::Units, images::AbstractVector{<:AbstractString},
     )
-    unit, pixel_frame = to_unit, pixel_origin(to_frame)
+    unit = to_unit
     dimension(unit) == dimension(m) || throw(
         ArgumentError("save_opencv_calibration: `to_unit` must be a length (mm, m, …), got $(unit)")
     )
@@ -174,29 +175,12 @@ function save_opencv_calibration(
                 "$(length(images)) names$(any(isempty, images) ? ", some empty" : "")"
         )
     )
-    lens = VgtkCore.lens(camera)
-    _refuse_spline_export(lens)
-    c = opencv_coefficients(lens)
-    K = SMatrix{3, 3, Float64}(camera.intrinsics.K)
-    # OpenCV's camera matrix in this shape is fx, fy, cx, cy — no skew — so a
-    # skewed K would be written as a different camera; refused, as
-    # `colmap_camera` refuses it.
-    iszero(K[1, 2]) || throw(
-        ArgumentError("save_opencv_calibration: this shape has no skew; the camera's K carries skew = $(K[1, 2])")
-    )
-    # The camera holds the principal point in the CANONICAL frame; put it back
-    # into the convention the file is written in (Core's one pixel-frame change of a K).
-    Kf = VgtkCore.Cameras.reframed_calibration(PixelFrame{:colmap}, PixelFrame{pixel_frame}, camera.intrinsics.K)
-    cx, cy = Float64(Kf[1, 3]), Float64(Kf[2, 3])
-    body = (
-        fx = Float64(K[1, 1]), fy = Float64(K[2, 2]), cx = cx, cy = cy,
+    record = (
         rms = Float64(rms),
         poses = [p === nothing ? nothing : _opencv_pose(p, unit) for p in poses],
         images = String.(images),
-        NamedTuple{_OPENCV_KEYS[1:length(c)]}(Tuple(c))...,
-        unit = string(unit), pixel_frame = String(pixel_frame),
     )
-    _write_json(path, body)
+    _write_json(path, _opencv_body(to_frame, camera; record, declared = (unit = string(unit),)))
     return path
 end
 
@@ -210,6 +194,46 @@ function save_opencv_calibration(
     return save_opencv_calibration(to_frame, path, cal.camera, cal.poses; rms = cal.reprojection_error, to_unit, images)
 end
 
+"""
+    save_opencv_camera([to_frame = PixelFrame{:opencv},] path, camera::CameraModel) -> path
+
+Write a camera alone in the OpenCV shape: `fx, fy, cx, cy`, the distortion
+coefficients by name, and `pixel_frame` — the camera fields of
+[`save_opencv_calibration`](@ref)'s file, written by the same code, with no
+`rms`, `poses`, `images` or `unit`: a camera that was not fitted to images here
+has no honest value for any of them. [`load_opencv_camera`](@ref) is the
+inverse.
+
+`to_frame` is the pixel frame `cx, cy` are written in, OpenCV's own by default,
+and is declared in the file under `pixel_frame`. The same cameras are refused as
+by [`opencv_parameters`](@ref): a skewed `K`, or a lens OpenCV's distortion
+model does not compute. The shape has no image size, so a `BoundedCamera`'s
+extent is not written; give it the camera's model.
+"""
+save_opencv_camera(path::AbstractString, camera::CameraModel) = save_opencv_camera(PixelFrame{:opencv}, path, camera)
+function save_opencv_camera(to_frame::Type{<:PixelFrame}, path::AbstractString, camera::CameraModel)
+    _write_json(path, _opencv_body(to_frame, camera))
+    return path
+end
+
+# The OpenCV shape, in the one key order every file of it is written in: the
+# camera's `fx, fy, cx, cy`; a calibration's `record` (`rms`, `poses`,
+# `images`); the distortion coefficients by name (the shortest OpenCV vector
+# holding the lens); a calibration's `declared` unit; the pixel frame of
+# `cx, cy`. The camera part is `opencv_parameters`' (the one skew and lens
+# refusal, the one pixel-frame change of a K), so a camera-only file and a
+# calibration hold the same camera fields by construction.
+function _opencv_body(to_frame::Type{<:PixelFrame}, camera::CameraModel; record::NamedTuple = (;), declared::NamedTuple = (;))
+    (; K, dist) = opencv_parameters(to_frame, camera)
+    return (
+        fx = Float64(K[1, 1]), fy = Float64(K[2, 2]), cx = Float64(K[1, 3]), cy = Float64(K[2, 3]),
+        record...,
+        NamedTuple{_OPENCV_KEYS[1:length(dist)]}(Tuple(dist))...,
+        declared...,
+        pixel_frame = String(pixel_origin(to_frame)),
+    )
+end
+
 # The unit's NAME, for the file, is FlexUnits' printing `string(u)`: a
 # registered unit's symbol, the word a consumer hands back to the reader; a
 # unit the registry has no symbol for still prints as FlexUnits shows it,
@@ -219,12 +243,15 @@ end
 # it declares them (`save_opencv_calibration` writes both; third-party exports
 # write neither). Compared by the name the writer spells them with, so a file
 # this package wrote agrees with exactly the caller that would write it again.
-function _check_declared(d, unit::Units, pixel_frame::Symbol, path)
+# `unit` is `nothing` for a camera alone (`load_opencv_camera`), whose file has no
+# lengths and so no unit key to check (it would be an unknown key there).
+function _check_declared(d, unit::Union{Nothing, Units}, pixel_frame::Symbol, path)
     # `unit` is this package's writer's key; `tvec_unit` a third-party exporter's
     (haskey(d, :pixel_frame) && haskey(d, _LEGACY_FRAME_KEY)) && throw(
         ArgumentError("$(path): the file declares its pixel frame twice, under `pixel_frame` and the legacy `$(_LEGACY_FRAME_KEY)`")
     )
-    for (key, expected) in ((:unit, string(unit)), (:tvec_unit, string(unit)), (:pixel_frame, String(pixel_frame)), (_LEGACY_FRAME_KEY, String(pixel_frame)))
+    units = unit === nothing ? () : ((:unit, string(unit)), (:tvec_unit, string(unit)))
+    for (key, expected) in (units..., (:pixel_frame, String(pixel_frame)), (_LEGACY_FRAME_KEY, String(pixel_frame)))
         haskey(d, key) || continue
         declared = d[key]
         declared isa AbstractString || throw(
@@ -247,13 +274,24 @@ const _LEGACY_FRAME_KEY = Symbol("image_origin")
 
 # OpenCV's distortion vector, entry by entry, as this shape names it.
 const _OPENCV_KEYS = (:k1, :k2, :p1, :p2, :k3, :k4, :k5, :k6, :s1, :s2, :s3, :s4, :tilt_x, :tilt_y)
-const _OPENCV_FILE_KEYS = (:fx, :fy, :cx, :cy, :rms, :poses, :images, :unit, :tvec_unit, :pixel_frame, _LEGACY_FRAME_KEY, _OPENCV_KEYS...)
+# A camera's keys (`save_opencv_camera`'s file), and a calibration's: the camera's and its record's.
+const _OPENCV_CAMERA_KEYS = (:fx, :fy, :cx, :cy, :pixel_frame, _LEGACY_FRAME_KEY, _OPENCV_KEYS...)
+const _OPENCV_FILE_KEYS = (_OPENCV_CAMERA_KEYS..., :rms, :poses, :images, :unit, :tvec_unit)
+
+# The camera a file states, in the COLMAP pixel frame: its declarations held to
+# the caller's, every key one of `allowed`, the distortion vector by name. The
+# one camera read of both OpenCV readers.
+function _opencv_file_camera(d, unit::Union{Nothing, Units}, pixel_frame::Symbol, path, what, allowed)
+    _check_declared(d, unit, pixel_frame, path)
+    lens = opencv_lens(_opencv_file_vector(d, path, what, allowed))
+    return _external_camera(d, lens, pixel_frame, path, what)
+end
 
 # The distortion vector a file states: the shortest OpenCV vector holding every
 # coefficient the file names (k1, k2, p1, p2 required), the others zero.
-function _opencv_file_vector(d, path, what)
+function _opencv_file_vector(d, path, what, allowed)
     for k in keys(d)
-        Symbol(k) in _OPENCV_FILE_KEYS || throw(
+        Symbol(k) in allowed || throw(
             ArgumentError("$(path): unknown key `$(k)` in an $(what) calibration — refusing to read the camera without it")
         )
     end
@@ -313,9 +351,7 @@ function load_opencv_calibration(
     unit, pixel_frame = file_unit, pixel_origin(file_frame)
     d = _read_json(path)::AbstractDict   # a JSON object
     what = "OpenCV"
-    _check_declared(d, unit, pixel_frame, path)
-    lens = opencv_lens(_opencv_file_vector(d, path, what))
-    camera = _external_camera(d, lens, pixel_frame, path, what)
+    camera = _opencv_file_camera(d, unit, pixel_frame, path, what, _OPENCV_FILE_KEYS)
     poses = _external_poses(_need(d, :poses, path, what)::Vector{Any}, unit, target, path)
     images = haskey(d, :images) ? String[n::String for n in d.images::Vector{Any}] : nothing
     (images === nothing || length(images) == length(poses)) || throw(
@@ -324,6 +360,24 @@ function load_opencv_calibration(
     return ExternalCalibration(
         :opencv, camera, poses, Float64(_need(d, :rms, path, what)::Real), :rms, String(path), images
     )
+end
+
+"""
+    load_opencv_camera([file_frame = PixelFrame{:opencv},] path) -> CameraModel
+
+Read a camera alone in the OpenCV shape — the file [`save_opencv_camera`](@ref)
+writes: `fx, fy, cx, cy` and the distortion coefficients by name, read exactly
+as [`load_opencv_calibration`](@ref) reads them (the same code), into a camera
+in VGC's canonical frame. `file_frame` is the pixel frame of `cx, cy`, OpenCV's
+own by default; a file that declares another (`pixel_frame`) is refused. Any
+key outside the camera's is refused, a calibration's `rms`, `poses`, `images`
+and `unit` included: a calibration is read by `load_opencv_calibration`, whose
+camera is then `cal.camera`.
+"""
+load_opencv_camera(path::AbstractString) = load_opencv_camera(PixelFrame{:opencv}, path)
+function load_opencv_camera(file_frame::Type{<:PixelFrame}, path::AbstractString)
+    d = _read_json(path)::AbstractDict   # a JSON object
+    return _opencv_file_camera(d, nothing, pixel_origin(file_frame), path, "OpenCV camera", _OPENCV_CAMERA_KEYS)
 end
 
 """

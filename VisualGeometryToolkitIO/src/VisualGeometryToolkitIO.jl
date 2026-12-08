@@ -222,7 +222,7 @@ include("schoeps.jl")      # Schöps et al.'s camera_calibration files (intrinsi
 include("correspondences.jl")  # export/correspondences/v2: observations + targets → per-(frame, target) point arrays for external calibrators
 include("assemble.jl")
 include("conventions.jl")  # OpenCV's and Kalibr's lens models as VGC lenses, exactly
-include("external_calibration.jl")  # OpenCV / MATLAB calibration exports (load-only)
+include("external_calibration.jl")  # OpenCV calibration exports (read and written) / MATLAB ones (load-only)
 include("exporters.jl")    # TUM, EuRoC, BOP, TRC: our kinds in the community formats (write-only)
 include("jsonl.jl")
 
@@ -254,9 +254,10 @@ export colmap_model, colmap_params
 export opencv_lens, opencv_coefficients, kalibr_lens   # the OpenCV and Kalibr lens conventions
 export opencv_camera, opencv_parameters                 # OpenCV's camera matrix (its pixel frame) ↔ a camera in the COLMAP frame
 
-# Third-party calibration exports (load-only): OpenCV and MATLAB files
+# Third-party calibration exports: OpenCV files (read and written) and MATLAB files (load-only)
 export ExternalCalibration, load_opencv_calibration, load_matlab_calibration, load_kalibr_camchain
 export save_opencv_calibration        # the inverse of load_opencv_calibration: our camera in the foreign shape
+export save_opencv_camera, load_opencv_camera   # a camera alone in that shape (no rms, poses or images), and its inverse
 
 # Public but UNEXPORTED — reached qualified (`VisualGeometryToolkitIO.load`, or
 # `import VisualGeometryToolkitIO as VgtkIO`), because the names are generic enough to

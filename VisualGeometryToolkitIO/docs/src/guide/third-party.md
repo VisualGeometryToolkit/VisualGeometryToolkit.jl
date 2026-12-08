@@ -72,6 +72,15 @@ state) to COLMAP's.
 shape. It is the one place where a pixel frame is a conversion target
 (`to_frame`) rather than a statement about a file.
 
+`save_opencv_camera([to_frame,] path, camera)` writes a camera alone in the
+same shape: `fx, fy, cx, cy`, the distortion coefficients by name and
+`pixel_frame`, with no `rms`, `poses`, `images` or `unit`, which a camera that
+was not fitted to images here has no value for. Its fields are the camera
+fields of `save_opencv_calibration`'s file, written by the same code, for a
+consumer that reads OpenCV's camera and nothing else (an OpenCV detector or
+`cv2.undistort`). `load_opencv_camera([file_frame,] path)` reads it back, through
+the camera read of `load_opencv_calibration`; it refuses a calibration's keys.
+
 ## The command line
 
 `bin/vgio_migrate.jl` converts a third-party calibration from the shell. It is

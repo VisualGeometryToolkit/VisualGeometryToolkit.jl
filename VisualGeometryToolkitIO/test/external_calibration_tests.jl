@@ -350,6 +350,59 @@
     end
 end
 
+# A camera alone in the OpenCV shape: the camera fields of a calibration export, written by the same code, read back by
+# the same code; nothing a bare camera has no value for (rms, poses, images, unit).
+@testitem "save_opencv_camera round-trips through load_opencv_camera" setup = [VGIoFixtures] begin
+    using VisualGeometryToolkitIO: save_opencv_camera, load_opencv_camera, save_opencv_calibration, opencv_lens,
+        opencv_parameters
+    using Rotations: RotationVec
+    mktempdir() do dir
+        # OpenCV's rational model, a thin prism and a tilt: every coefficient the shape names
+        dist = [0.3227, -0.462, 0.001024, 0.001357, -0.1251, 0.491, -0.4617, -0.1989,
+                -0.000553, 6.807e-6, -0.002196, 0.00011991, 0.01, -0.02]
+        K = SMatrix{3, 3, Float64}(2467.46, 0, 0, 0, 2464.95, 0, 2158.78, 1420.35, 1)
+        cam = CameraModel(CameraCalibrationMat(K); lens = opencv_lens(dist), pixel_frame = :opencv)
+        path = joinpath(dir, "camera_opencv.json")
+        @test save_opencv_camera(path, cam) == path
+        back = load_opencv_camera(path)
+        @test back == cam
+        @test VisualGeometryToolkitCore.lens(back) === VisualGeometryToolkitCore.lens(cam)
+        # The file pinned: OpenCV's K (its pixel frame, the file's), the fourteen coefficients by name, the frame; no more.
+        d = parse_json(read(path, String))
+        @test collect(keys(d)) == [:fx, :fy, :cx, :cy, :k1, :k2, :p1, :p2, :k3, :k4, :k5, :k6, :s1, :s2, :s3, :s4,
+                                    :tilt_x, :tilt_y, :pixel_frame]
+        @test (d.fx, d.fy, d.cx, d.cy) == (2467.46, 2464.95, 2158.78, 1420.35)
+        @test Float64[d[k] for k in keys(d) if k ∉ (:fx, :fy, :cx, :cy, :pixel_frame)] == dist
+        @test d.pixel_frame == "opencv"
+        p = opencv_parameters(cam)
+        @test (d.cx, d.cy) == (p.K[1, 3], p.K[2, 3]) && Float64[d[k] for k in keys(d) if k !== :pixel_frame][5:18] == p.dist
+        # The camera fields are a calibration export's, byte for byte: one writer of the camera part.
+        pose = EuclideanMap(RotMatrix{3, Float64}(RotationVec(0.1, -0.2, 0.3)), SVector(0.1m, 0.2m, 1.5m))
+        cal = joinpath(dir, "cal.json")
+        save_opencv_calibration(cal, cam, [pose]; rms = 0.25, to_unit = m, images = ["a.png"])
+        c = parse_json(read(cal, String))
+        @test all(c[k] == d[k] for k in keys(d))
+        @test Set(setdiff(keys(c), keys(d))) == Set([:rms, :poses, :images, :unit])
+        # The four-coefficient model names four coefficients; another frame is written and declared, and held on read.
+        short = CameraModel(CameraCalibrationMat(K); lens = opencv_lens(dist[1:4]), pixel_frame = :opencv)
+        jl = joinpath(dir, "julia.json")
+        save_opencv_camera(PixelFrame{:julia}, jl, short)
+        dj = parse_json(read(jl, String))
+        @test collect(keys(dj)) == [:fx, :fy, :cx, :cy, :k1, :k2, :p1, :p2, :pixel_frame]
+        @test dj.pixel_frame == "julia"
+        @test dj.cx ≈ 2158.78 + 1 atol = 1.0e-9
+        @test load_opencv_camera(PixelFrame{:julia}, jl) == short
+        @test_throws ArgumentError load_opencv_camera(jl)   # declared :julia, read as :opencv
+        # A calibration is not a camera: its record keys are refused, not dropped.
+        @test_throws ArgumentError load_opencv_camera(cal)
+        # The cameras the shape cannot hold are refused, as by `opencv_parameters`.
+        @test_throws ArgumentError save_opencv_camera(joinpath(dir, "kb.json"), CameraModel(CameraCalibrationMat(K); lens = KannalaBrandt(-0.3)))
+        skewed = CameraCalibrationMat(SMatrix{3, 3, Float64}(2467.46, 0, 0, 1.5, 2464.95, 0, 2158.78, 1420.35, 1))
+        @test_throws ArgumentError save_opencv_camera(joinpath(dir, "skew.json"), CameraModel(skewed; lens = opencv_lens(dist[1:4])))
+        @test !isfile(joinpath(dir, "kb.json")) && !isfile(joinpath(dir, "skew.json"))
+    end
+end
+
 # A Kalibr camchain: each camera block read through `kalibr_lens`, the principal point moved from OpenCV's pixel frame to COLMAP's,
 # the resolution the extent. Checked against Kalibr's equidistant projection written out (OpenCV's fisheye model) in OpenCV pixels.
 @testitem "Kalibr camchain (load_kalibr_camchain)" begin

@@ -1,5 +1,22 @@
 # VisualGeometryToolkitIO changelog
 
+## 0.12.4
+
+### Added
+- **`save_opencv_camera([to_frame = PixelFrame{:opencv},] path, camera)`** (exported, `src/external_calibration.jl`):
+  a camera alone in the OpenCV shape: `fx, fy, cx, cy`, the distortion coefficients by name, `pixel_frame`. These are
+  the camera fields of `save_opencv_calibration`'s file, written by the same code (`_opencv_body`, built on
+  `opencv_parameters`), with no `rms`, `poses`, `images` or `unit`, which a camera that was not fitted to images here
+  has no honest value for. A consumer that reads only OpenCV's camera matrix and distortion vector (an OpenCV
+  detector, `cv2.undistort`) takes it in place of a hand-written file (BlobBoards' bmvc2026 marker baselines held
+  one).
+- **`load_opencv_camera([file_frame = PixelFrame{:opencv},] path)`** (exported): its inverse, through the camera read
+  of `load_opencv_calibration` (`_opencv_file_camera`); a calibration's keys are refused.
+- `save_opencv_calibration` writes its camera fields through the same code: the skew and lens refusals are now
+  `opencv_parameters`' (an `ArgumentError` as before, its message naming `opencv_parameters`). Its files are byte for
+  byte the same (the chain-equivalence records reproduce).
+- The fixtures a writer reproduces byte for byte name their generator 0.12.4.
+
 ## 0.12.3
 
 ### Added
